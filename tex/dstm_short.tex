@@ -26,10 +26,10 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-For each vertex order of a finite simple graph on at least two vertices, insert one isolated vertex between each pair of successive vertices.
-The simplicial boundary of the resulting adjacency matrix $A$, defined as the alternating sum over $i$ of the principal submatrices obtained by deleting row $i$ and column $i$ of $A$, has full rank over $\mathbb F_2$ \textbf{exactly when the original order traces a Hamiltonian path}.
+For each vertex order $\pi$ of a finite simple graph on at least two vertices, insert one isolated vertex between each pair of successive vertices.
+The simplicial boundary of the resulting adjacency matrix $A$, defined as the alternating sum over $i$ of the principal submatrices obtained by deleting row $i$ and column $i$ of $A$, has full rank over $\mathbb F_2$ \textbf{exactly when $\pi$ traces a Hamiltonian path}.
 The number of orders giving full rank is therefore twice the number of Hamiltonian paths up to reversal.
-We compute the distribution of boundary ranks over all orders of the original vertices for the Petersen, $4\times4$ rook, and Shrikhande graphs.
+For the Petersen, $4\times4$ rook, and Shrikhande graphs, we compute the distribution of these boundary ranks as $\pi$ ranges over all vertex orders.
 The full-rank counts alone distinguish the cospectral rook and Shrikhande graphs.
 We give coordinate bases for the horn kernels and normalized chains of diagonal simplicial tensor modules.
 For each finite graph we construct vertex and edge tensors in a three-axis diagonal simplicial tensor module.
@@ -45,9 +45,9 @@ The GitHub repository \href{https://github.com/flengyel/SimplicialTensors}{\text
 In a diagonal simplicial tensor module, a simplex is a hypermatrix.
 The face $d_i$ deletes index $i$ on every axis, and the degeneracy $s_i$ repeats it.
 For an adjacency matrix, $d_i$ deletes row $i$ and column $i$.
-Take a finite simple graph on at least two vertices, order its vertices, and insert one isolated vertex between each pair of successive vertices.
+Take a finite simple graph on at least two vertices, choose an order $\pi$ of its vertices, and insert one isolated vertex between each pair of successive vertices.
 Sum the faces of the resulting adjacency matrix over $\mathbb F_2$.
-Proposition~\ref{prop:ordered-graph-ranks} shows that this sum is nonsingular exactly when the original order traces a Hamiltonian path.
+Proposition~\ref{prop:ordered-graph-ranks} shows that this sum is nonsingular exactly when $\pi$ traces a Hamiltonian path.
 
 Which entries of a hypermatrix can be recovered from all but one of its faces?
 An entry survives in the $i$th face precisely when none of its indices equals $i$.
