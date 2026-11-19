@@ -26,18 +26,18 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-For each vertex order $\pi$ of a finite simple graph on at least two vertices, insert one isolated vertex between successive vertices.
-The simplicial boundary of the resulting adjacency matrix $A$, defined as the alternating sum over $i$ of the principal submatrices obtained by deleting row $i$ and column $i$ of $A$, has full rank over $\mathbb F_2$ \textbf{exactly when $\pi$ traces a Hamiltonian path}.
-Each Hamiltonian path gives two full-rank orders, one in each direction.
-We compute the distribution of these boundary ranks over all vertex orders of the Petersen, $4\times4$ rook, and Shrikhande graphs.
-The full-rank counts distinguish the cospectral rook and Shrikhande graphs.
-For each finite graph, vertex and edge tensors generate a simplicial submodule of a three-axis diagonal simplicial tensor module. Its normalized chains form the graph's incidence complex and compute its homology.
+For each vertex order $\pi$ of a finite simple graph on at least two vertices, insert an isolated vertex between successive vertices.
+In the resulting adjacency matrix $A$, deleting row $i$ and column $i$ gives a principal submatrix $A_i$. The alternating sum of the $A_i$ is the simplicial boundary of $A$ and has full rank over $\mathbb F_2$ \textbf{exactly when $\pi$ traces a Hamiltonian path}.
+Each Hamiltonian path gives two full-rank orders.
+We tabulate boundary rank distributions over all vertex orders of the Petersen, $4\times4$ rook, and Shrikhande graphs.
+Full-rank counts distinguish the cospectral rook and Shrikhande graphs.
+For each finite graph, vertex and edge tensors in a three-axis diagonal simplicial tensor module generate a simplicial submodule whose normalized chains form the graph's incidence complex and compute its homology.
 
-Let $X$ be a diagonal simplicial tensor module with $k\geq1$ axes over a nonzero commutative ring with unit. We give coordinate bases for its horn kernels and normalized chains.
-A horn has a unique filler exactly when its degree exceeds $k$. Let $n$ be the simplicial dimension of a shape in $X$, one less than its shortest axis length. Then $X$ is an $n$-hypergroupoid exactly when $k\leq n$.
-In the dendroidal extension, a horn on a tree with $v$ vertices has at most one filler if $v>k$ and exactly one if $v>k+1$. The latter bound is sharp for $k\geq2$. For one axis the sharp bound is two vertices with edge indices alone and three with extra labels.
-Over a field, the relation spaces of normalized iterated faces give a map from a dense open set of hypermatrices of fixed shape and degree to a product of Grassmannians. The closure of its image is rational and, over $\mathbb C$, is a Schubert variety.
-Python code for the examples and both rank tables in this paper is at \url{https://github.com/flengyel/SimplicialTensors}.
+Let $X$ be a diagonal simplicial tensor module on $k\ge1$ axes over a nonzero unital commutative ring. We give coordinate bases for its horn kernels and normalized chains.
+A horn has a unique filler exactly when its degree exceeds $k$. For a shape in $X$ of simplicial dimension $n$ (shortest axis length $n+1$), the simplicial module $X$ is an $n$-hypergroupoid exactly when $k\le n$.
+Tree edges and fixed extra labels index each axis of our dendroidal module. A horn on a $v$-vertex rooted tree has at most one filler if $v>k$ and exactly one if $v>k+1$. The latter bound is sharp for $k\ge2$. For $k=1$ unique filling is guaranteed from two vertices without extra labels and three with them.
+Over a field, spaces of relations among normalized iterated faces define a map from a dense open set of hypermatrices of fixed shape and degree to a product of Grassmannians. Its reduced image closure is rational and over $\mathbb C$ is isomorphic to a Schubert variety.
+Python code for this paper's examples and rank tables is at \url{https://github.com/flengyel/SimplicialTensors}.
 \end{abstract}
 \setlength{\abovedisplayskip}{6pt plus 2pt minus 3pt}
 \setlength{\belowdisplayskip}{6pt plus 2pt minus 3pt}
@@ -56,11 +56,11 @@ Which entries of a hypermatrix can be recovered from all but one of its faces?
 An entry survives in the $i$th face precisely when none of its indices equals $i$.
 Section~\ref{sec:construction} defines the simplicial operators for hypermatrices of arbitrary shape.
 Section~\ref{sec:horn-kernels} uses the surviving entries to describe all fillers of a horn.
-Let $k$ be the number of axes of the diagonal simplicial tensor module. A horn has a unique filler exactly when its degree exceeds $k$.
-For a hypermatrix shape in this module, let $n$ be its simplicial dimension, one less than the length of its shortest axis. The ambient module is an $n$-hypergroupoid exactly when $k\leq n$.
+Let $X$ be a diagonal simplicial tensor module with $k$ axes. A horn has a unique filler exactly when its degree exceeds $k$.
+If a shape in $X$ has shortest axis length $n+1$, its simplicial dimension is $n$. The simplicial module $X$ is then an $n$-hypergroupoid exactly when $k\leq n$.
 
 The same description gives a basis for the normalized chains.
-Sections~\ref{sec:normalized} and~\ref{sec:contractions} compute the normalized complex and show that the ambient module has zero homology in positive degrees.
+Sections~\ref{sec:normalized} and~\ref{sec:contractions} compute the normalized complex and show that the ambient simplicial module has zero homology in positive degrees.
 Its simplicial submodules can have nonzero homology in those degrees.
 Over a field, Section~\ref{sec:generated} uses a hypermatrix and its iterated faces to compute the homology of the simplicial submodule it generates.
 It also characterizes the possible linear relations among the projections of these simplices to normalized chains.
@@ -69,9 +69,8 @@ For generators of fixed shape and degree, these spaces define a map from a dense
 In Section~\ref{sec:generated}, tensors assigned to the vertices and edges of a finite graph generate a simplicial submodule whose normalized chains form the incidence complex of the graph.
 For the adjacency matrices in Proposition~\ref{prop:ordered-graph-ranks}, the maximum boundary rank over all orders determines the minimum number of vertex-disjoint paths covering the vertices.
 
-Section~\ref{sec:tree-horns} returns to horn filling, with the edges of a rooted tree in place of the simplicial indices.
-With $k$ axes, a horn has at most one filler on a tree with at least $k+1$ vertices. Every horn fills uniquely on trees with at least $k+2$ vertices. For each $k\geq2$, a branching tree with $k+1$ vertices has an inner horn with no filler.
-For one axis the sharp bound for unique filling is two vertices if the axis is indexed by tree edges alone, and three if it has additional fixed labels.
+Section~\ref{sec:tree-horns} defines a dendroidal module of hypermatrices by indexing each axis by the edges of a rooted tree and a fixed finite set of extra labels. Numbering these labels identifies its restriction to linear trees with the diagonal simplicial tensor module of Section~\ref{sec:construction}.
+On trees with at least $k+1$ vertices a horn has at most one filler. On trees with at least $k+2$ vertices every horn fills uniquely. For each $k\geq2$, a branching tree with $k+1$ vertices has an unfillable inner horn. For one axis the sharp bound is two vertices without extra labels and three with them.
 
 The accompanying repository \cite{SimplicialTensors} gives \href{https://github.com/flengyel/SimplicialTensors/blob/c6802c6692215b688864dc18cd9ff3073b804d71/tex/README.md#reproduce-the-calculations}{commands} for reproducing the examples and the boundary rank distributions in Tables~\ref{tab:affine-ranks} and~\ref{tab:interleaved-ranks} of this paper.
 
@@ -262,7 +261,7 @@ For $r\geq0$, a simplicial $A$-module is an $r$-hypergroupoid if its
 underlying Kan complex has unique horn fillers in dimensions greater
 than $r$ \cite{Duskin1979,Glenn1982}. By Theorem~\ref{thm:hornbasis},
 the least such $r$ for $X$ is $k$.
-For a shape of simplicial dimension $n$, the ambient module is an
+For a shape of simplicial dimension $n$, the ambient simplicial module is an
 $n$-hypergroupoid exactly when $k\leq n$.
 
 \section{The normalized complex}\label{sec:normalized}
