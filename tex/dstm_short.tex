@@ -31,10 +31,15 @@ The simplicial boundary of the resulting adjacency matrix $A$, defined as the al
 The number of orders giving full rank is therefore twice the number of Hamiltonian paths up to reversal.
 For the Petersen, $4\times4$ rook, and Shrikhande graphs, we compute the distribution of these boundary ranks as $\pi$ ranges over all vertex orders.
 The full-rank counts alone distinguish the cospectral rook and Shrikhande graphs.
-We give coordinate bases for the horn kernels and normalized chains of diagonal simplicial tensor modules.
 For each finite graph we construct vertex and edge tensors in a three-axis diagonal simplicial tensor module.
 The normalized chains of the simplicial submodule they generate form the incidence complex of the graph and hence compute its ordinary homology.
-The GitHub repository \url{https://github.com/flengyel/SimplicialTensors} contains the Python programs for the examples and the two rank tables in this paper.
+
+Over a nonzero commutative ring with identity, we give coordinate bases for the horn kernels and normalized chains of diagonal simplicial tensor modules.
+On $k$ axes, a horn has a unique filler exactly when its degree exceeds $k$. Thus $k$ is the least $n$ for which the module is an $n$-hypergroupoid.
+In the dendroidal extension, horns on a tree with $v$ vertices have at most one filler for $v\geq k+1$ and exactly one for $v\geq k+2$. The latter bound is sharp for $k\geq2$.
+For hypermatrices of fixed shape and degree over a field, the spaces of linear relations among their normalized iterated faces define a map from a dense open set to a product of Grassmannians.
+The closure of its image is rational over the ground field. Over $\mathbb C$ it is isomorphic to a Schubert variety.
+The Python programs for the examples and both rank tables in this paper are at \url{https://github.com/flengyel/SimplicialTensors}.
 \end{abstract}
 \setlength{\abovedisplayskip}{6pt plus 2pt minus 3pt}
 \setlength{\belowdisplayskip}{6pt plus 2pt minus 3pt}
@@ -53,21 +58,21 @@ Which entries of a hypermatrix can be recovered from all but one of its faces?
 An entry survives in the $i$th face precisely when none of its indices equals $i$.
 Section~\ref{sec:construction} defines the simplicial operators for hypermatrices of arbitrary shape.
 Section~\ref{sec:horn-kernels} uses the surviving entries to describe all fillers of a horn.
-For hypermatrices on $k$ axes the filler is unique exactly in degrees greater than $k$.
+For hypermatrices on $k$ axes the filler is unique exactly in degrees greater than $k$. Thus $k$ is the least $n$ for which the module is an $n$-hypergroupoid.
 
 The same description gives a basis for the normalized chains.
 Sections~\ref{sec:normalized} and~\ref{sec:contractions} compute the normalized complex and show that the ambient module has zero homology in positive degrees.
 Its simplicial submodules can have nonzero homology in those degrees.
 Over a field, Section~\ref{sec:generated} uses a hypermatrix and its iterated faces to compute the homology of the simplicial submodule it generates.
 It also characterizes the possible linear relations among the projections of these simplices to normalized chains.
-Appendix~\ref{app:kernel-families} studies how the spaces of relations vary with the generator.
+For generators of fixed shape and degree, these spaces define a map from a dense open set to a product of Grassmannians. Appendix~\ref{app:kernel-families} proves that the closure of the image is rational over the ground field. Over $\mathbb C$ the closure is isomorphic to a Schubert variety.
 
 In Section~\ref{sec:generated}, tensors assigned to the vertices and edges of a finite graph generate a simplicial submodule whose normalized chains form the incidence complex of the graph.
 For the adjacency matrices in Proposition~\ref{prop:ordered-graph-ranks}, the maximum boundary rank over all orders determines the minimum number of vertex-disjoint paths covering the vertices.
 
 Section~\ref{sec:tree-horns} returns to horn filling, with the edges of a rooted tree in place of the simplicial indices.
-On a branching tree, compatible faces can fail to have a common filler.
-The section determines when the number of vertices guarantees unique filling.
+With $k$ axes, a horn has at most one filler on a tree with at least $k+1$ vertices. Every horn fills uniquely on trees with at least $k+2$ vertices. For each $k\geq2$, a branching tree with $k+1$ vertices has an inner horn with no filler.
+For one axis the sharp bound for unique filling is two vertices if the axis is indexed by tree edges alone, and three if it has additional fixed labels.
 
 The accompanying repository \cite{SimplicialTensors} gives \href{https://github.com/flengyel/SimplicialTensors/blob/c6802c6692215b688864dc18cd9ff3073b804d71/tex/README.md#reproduce-the-calculations}{commands} for reproducing the examples and the boundary rank distributions in Tables~\ref{tab:affine-ranks} and~\ref{tab:interleaved-ranks} of this paper.
 
