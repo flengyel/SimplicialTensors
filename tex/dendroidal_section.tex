@@ -1,4 +1,4 @@
-\section{Horns on rooted trees}\label{sec:tree-horns}
+\section{Horns and boundaries on rooted trees}\label{sec:tree-horns}
 A morphism $f:S\to T$ of rooted trees in $\Omega$ is a morphism of their
 free symmetric coloured operads \cite[\S3]{MoerdijkWeissDendroidal}.
 Its colour map is $E(f):E(S)\to E(T)$ on edges. For finite sets $C_a$, put
@@ -132,3 +132,125 @@ Moerdijk and Weiss characterize dendroidal nerves of operads by unique filling
 of every inner horn \cite[Proposition~5.3 and Theorem~6.1]{MoerdijkWeissInnerKan}.
 For $k\geq2$ the unfillable inner horn in Theorem~\ref{thm:tree-cutoff} therefore
 excludes an operadic nerve.
+
+\subsection{Filling the full boundary}
+Write $M_{\partial T}$ for the compatible families on all elementary faces of
+$T$, and $r_T:D(T)\to M_{\partial T}$ for restriction. Its kernel is $K(T)$.
+
+\begin{corollary}\label{cor:tree-boundary-fillers}
+For a tree with $n$ vertices, $r_T$ is injective if $n\geq k$ and is an
+isomorphism if $n\geq k+1$. Both bounds are sharp uniformly in the trees
+and the extra label sets.
+\end{corollary}
+\begin{proof}
+Use the graph of faces containing a tuple $x$ from the proof of
+Theorem~\ref{thm:tree-cutoff}, now including every face. For $n\geq3$, let
+$o$ be the number of endpoints of the tree of vertices. The $n-1$
+contractions and $o$ prunings delete pairwise disjoint sets of edges.
+A tuple missed by all faces therefore has at least $n-1+o\geq n+1$ entries.
+If its graph has at least two components, only a pruning and its incident contraction
+contain $x$. Hitting the other faces requires $n+o-3$ distinct entries.
+For $o\geq3$ this gives $k\geq n$. For $o=2$, the common face obtained by
+pruning the endpoint and its neighbour retains those $n-1$ entries, so
+disconnection requires at least one more.
+
+For $n=2$, the three faces again delete disjoint sets. When $k=1$, all
+faces containing a given edge agree on its single-edge subface. For an
+extra label the two prunings share the inner edge, and the contraction and
+the top pruning share the root edge. For $n=1$ every single edge or extra
+label occurs in a face, giving injectivity when $k=1$.
+
+On $L_{k-1}$ a unit indexed by all $k$ edges is missed by every face.
+For $k\geq2$, take a chain of $k$ unary vertices and add a leaf $b$ at
+the second vertex from the top. Form a tuple from $b$, the root edge, and
+all inner edges except the top inner edge $e$. Only the top pruning and
+the contraction of $e$ contain this tuple. As in the proof of
+Theorem~\ref{thm:tree-cutoff}, no common subface contains both $b$ and the
+root edge. The two components can therefore take different values.
+For $k=1$, the two edge faces of $L_1$ can assign different values to an
+extra label.
+\end{proof}
+
+\subsection{Signed boundaries and zero insertion}
+Let $C_q(D)$ be the module of unnormalized signed chains with coefficients
+in the arrays $D(T)$. Its generators $[T,P,z]$ are linear in $z\in D(T)$,
+where $T$ has $q$ vertices and $P$ orders the inputs at each vertex.
+Transport by a tree isomorphism identifies generators. Changing $P$
+multiplies the generator by the sign of the induced permutation of the
+vertices in their planar traversal order
+\cite[Definitions~3.3 and~4.1]{BasicNikolaus}.
+For an elementary face $F:S\to T$ write $P_F$ for the induced ordering and
+put $\varepsilon_P(F)=(-1)^q\operatorname{sgn}_P(F)$, using the face sign of
+\cite[Definition~3.1]{BasicNikolaus}. The boundary is zero in degree zero
+and for $q>0$ is given by
+\[
+ b[T,P,z]=\sum_{F:S\to T}\varepsilon_P(F)[S,P_F,F^*z].
+\]
+The orientation relations respect $b$, and the two factorizations of each
+codimension-two face have opposite signs \cite[Lemma~4.3 and
+Proposition~4.4]{BasicNikolaus}. Hence $b^2=0$. On $L_q$ the factor
+$(-1)^q$ gives sign $(-1)^i$ to deletion of the edge numbered $i$ from the leaf.
+
+For each face $F$, the transpose $F_!$ of $F^*$ extends by zero from
+$I(S)$ to $I(T)$, since $I(F)$ is injective. A cochain assigns an array
+$u_{T,P}$ to each oriented tree, subject to the same isomorphism and sign
+rules. Pairing with the displayed boundary gives
+\[
+ (b^\vee u)_{T,P}=\sum_{F:S\to T}\varepsilon_P(F)F_!u_{S,P_F}.
+\]
+For example, on a corolla with root $r$ and leaves $a_1,\ldots,a_m$ the
+boundary is restriction to $r$ minus the sum of the restrictions to
+$a_1,\ldots,a_m$, all with target $D(\eta)$ for the single-edge tree $\eta$.
+Every coordinate unit in $D(\eta)$ using the edge is the boundary of its
+extension by zero along the root face. On the remaining coordinates the
+boundary is multiplication by $1-m$. Its cokernel for this corolla is
+therefore $B/(m-1)B$, where $B=A^{\prod_a C_a}$.
+A nullary corolla has only its root face, which induces an isomorphism
+onto $D(\eta)$. In particular $H_0(C_\bullet(D))=0$.
+
+\begin{proposition}\label{prop:tree-edge-contraction}
+The signed chains spanned by coordinate units $E_x$ for which at least one
+entry of $x$ is a tree edge form a contractible direct summand of
+$C_\bullet(D)$. The complementary summand is the signed chain complex of the
+constant dendroidal module on $A^{\prod_a C_a}$. In particular,
+$C_\bullet(D)$ is contractible if some $C_a$ is empty.
+\end{proposition}
+\begin{proof}
+A face sends a coordinate unit to zero or to the same tuple on the
+surviving edges and extra labels. This gives the direct sum decomposition,
+which tree isomorphisms preserve.
+
+For a tuple $x$ in the first summand let $e$ be its first tree-edge entry.
+Insert a unary vertex on $e$, with input edge $u$ and output edge $l$, and
+replace every occurrence of $e$ in $x$ by $l$. Denote the new tree and tuple
+by $\widehat T$ and $\widehat x$. The face $j_e:T\to\widehat T$ that removes
+$u$ contracts it if it is inner and prunes the unary vertex if $u$ is a leaf.
+It retains $l$ as $e$. Write $\widehat P$ for the induced planar ordering
+and define
+\[
+ H[T,P,E_x]=\varepsilon_{\widehat P}(j_e)
+       [\widehat T,\widehat P,E_{\widehat x}].
+\]
+The marked edge is preserved by isomorphisms of labelled trees. The incidence
+sign of $j_e$ respects changes of planar ordering
+\cite[Lemma~3.5]{BasicNikolaus}, so $H$ is well defined.
+
+In $bH$ the face $j_e$ contributes the original generator. A face removing
+$l$ kills the marked entry. Every other face retains both $u$ and $l$,
+since only $j_e$ removes $u$. It therefore retains the inserted unary vertex.
+Suppressing that vertex gives an elementary face of $T$ retaining $e$.
+Conversely, each such face lifts by subdividing $e$ in its source.
+For a corolla the face retaining $e$ lifts by pruning the original vertex.
+For $T=\eta$ only the root-edge inclusion of the unary corolla contributes.
+On each lifted face, restriction kills
+the tuple precisely when the original face kills it. Otherwise the two
+orders of restriction give the same codimension-two face with opposite
+incidence signs. The corresponding terms of $bH$ and $Hb$ cancel,
+so $bH+Hb=1$ on the first summand.
+\end{proof}
+
+For example, on the binary corolla $(a,b)\to r$ the matrix unit $E_{(a,b)}$
+is a cycle because no face retains both leaves. Insert a unary vertex
+$a'\to a$ and keep the tuple $(a,b)$. Pruning that vertex recovers the
+original unit with sign $+1$. The inner contraction removes $a$, and the
+root pruning removes $b$, so the other two terms vanish.

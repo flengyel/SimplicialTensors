@@ -35,7 +35,7 @@ For each finite graph, vertex and edge tensors in a three-axis diagonal simplici
 
 Let $X$ be a diagonal simplicial tensor module on $k\ge1$ axes over a nonzero unital commutative ring. We give coordinate bases for its horn kernels and normalized chains.
 A horn has a unique filler exactly when its degree exceeds $k$. For a shape in $X$ of simplicial dimension $n$ (shortest axis length $n+1$), the simplicial module $X$ is an $n$-hypergroupoid exactly when $k\le n$.
-We prove analogous bounds for horn filling in a dendroidal module on rooted trees.
+For a dendroidal module on rooted trees we give sharp bounds for filling horns and full boundaries. Subdividing an edge contracts the summand of its signed chains indexed by tuples containing a tree edge.
 Over a field, we construct a rational map from the space of hypermatrices of fixed shape and degree to a product of Grassmannians. The reduced closure of its image is rational and, over $\mathbb C$, is isomorphic to a Schubert variety.
 Python code for this paper's examples and rank tables is at \url{https://github.com/flengyel/SimplicialTensors}.
 \end{abstract}
@@ -69,7 +69,8 @@ Tensors assigned to the vertices and edges of a finite graph generate a simplici
 For the adjacency matrices described above, the maximum boundary rank over all vertex orders determines the minimum number of vertex-disjoint paths covering the vertices.
 
 Section~\ref{sec:tree-horns} defines a dendroidal module of hypermatrices by indexing each axis by the edges of a rooted tree and a fixed finite set of extra labels. Numbering these labels identifies its restriction to linear trees with the diagonal simplicial tensor module.
-On trees with at least $k+1$ vertices a horn has at most one filler. On trees with at least $k+2$ vertices every horn fills uniquely. For each $k\geq2$, a branching tree with $k+1$ vertices has an unfillable inner horn. For one axis the sharp bound is two vertices without extra labels and three with them.
+On trees with at least $k+1$ vertices a horn has at most one filler, and with at least $k+2$ vertices every horn fills uniquely. The corresponding bounds for full boundaries are $k$ and $k+1$. For each $k\geq2$, a branching tree with $k+1$ vertices has an unfillable inner horn. For one axis the sharp bound for unique horn filling is two vertices without extra labels and three with them.
+The signed boundary sums the elementary face restrictions. Inserting a unary vertex on a specified edge contracts the summand indexed by tuples containing a tree edge.
 
 For hypermatrices of fixed shape and degree over a field, the spaces of linear relations among the projected faces define a rational map to a product of Grassmannians.
 Appendix~\ref{app:kernel-families} proves that the reduced closure of its image is rational over the ground field and, over $\mathbb C$, is isomorphic to a Schubert variety.
