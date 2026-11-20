@@ -36,7 +36,7 @@ For each finite graph, vertex and edge tensors in a three-axis diagonal simplici
 Let $X$ be a diagonal simplicial tensor module on $k\ge1$ axes over a nonzero unital commutative ring. We give coordinate bases for its horn kernels and normalized chains.
 A horn has a unique filler exactly when its degree exceeds $k$. For a shape in $X$ of simplicial dimension $n$ (shortest axis length $n+1$), the simplicial module $X$ is an $n$-hypergroupoid exactly when $k\le n$.
 We prove analogous bounds for horn filling in a dendroidal module on rooted trees.
-Over a field, spaces of relations among normalized iterated faces define a map from a dense open set of hypermatrices of fixed shape and degree to a product of Grassmannians. Its reduced image closure is rational and over $\mathbb C$ is isomorphic to a Schubert variety.
+Over a field, we construct a rational map from the space of hypermatrices of fixed shape and degree to a product of Grassmannians. The reduced closure of its image is rational and, over $\mathbb C$, is isomorphic to a Schubert variety.
 Python code for this paper's examples and rank tables is at \url{https://github.com/flengyel/SimplicialTensors}.
 \end{abstract}
 \setlength{\abovedisplayskip}{6pt plus 2pt minus 3pt}
@@ -62,15 +62,17 @@ If a shape in $X$ has shortest axis length $n+1$, its simplicial dimension is $n
 The same description gives a basis for the normalized chains.
 Sections~\ref{sec:normalized} and~\ref{sec:contractions} compute the normalized complex and show that the ambient simplicial module has zero homology in positive degrees.
 Its simplicial submodules can have nonzero homology in those degrees.
+
 Over a field, Section~\ref{sec:generated} uses a hypermatrix and its iterated faces to compute the homology of the simplicial submodule it generates.
 It also characterizes the possible linear relations among the projections of these simplices to normalized chains.
-For generators of fixed shape and degree, these spaces define a map from a dense open set to a product of Grassmannians. Appendix~\ref{app:kernel-families} proves that the closure of the image is rational over the ground field. Over $\mathbb C$ the closure is isomorphic to a Schubert variety.
+Tensors assigned to the vertices and edges of a finite graph generate a simplicial submodule whose normalized chains form the incidence complex of the graph.
+For the adjacency matrices described above, the maximum boundary rank over all vertex orders determines the minimum number of vertex-disjoint paths covering the vertices.
 
-In Section~\ref{sec:generated}, tensors assigned to the vertices and edges of a finite graph generate a simplicial submodule whose normalized chains form the incidence complex of the graph.
-For the adjacency matrices in Proposition~\ref{prop:ordered-graph-ranks}, the maximum boundary rank over all orders determines the minimum number of vertex-disjoint paths covering the vertices.
-
-Section~\ref{sec:tree-horns} defines a dendroidal module of hypermatrices by indexing each axis by the edges of a rooted tree and a fixed finite set of extra labels. Numbering these labels identifies its restriction to linear trees with the diagonal simplicial tensor module of Section~\ref{sec:construction}.
+Section~\ref{sec:tree-horns} defines a dendroidal module of hypermatrices by indexing each axis by the edges of a rooted tree and a fixed finite set of extra labels. Numbering these labels identifies its restriction to linear trees with the diagonal simplicial tensor module.
 On trees with at least $k+1$ vertices a horn has at most one filler. On trees with at least $k+2$ vertices every horn fills uniquely. For each $k\geq2$, a branching tree with $k+1$ vertices has an unfillable inner horn. For one axis the sharp bound is two vertices without extra labels and three with them.
+
+For hypermatrices of fixed shape and degree over a field, the spaces of linear relations among the projected faces define a rational map to a product of Grassmannians.
+Appendix~\ref{app:kernel-families} proves that the reduced closure of its image is rational over the ground field and, over $\mathbb C$, is isomorphic to a Schubert variety.
 
 The accompanying repository \cite{SimplicialTensors} gives \href{https://github.com/flengyel/SimplicialTensors/blob/c6802c6692215b688864dc18cd9ff3073b804d71/tex/README.md#reproduce-the-calculations}{commands} for reproducing the examples and the boundary rank distributions in Tables~\ref{tab:affine-ranks} and~\ref{tab:interleaved-ranks} of this paper.
 
