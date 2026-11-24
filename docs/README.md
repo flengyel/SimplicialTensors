@@ -29,6 +29,9 @@ outputs, and interpretation. Useful starting points are the
 
 ## Research notes
 
+- [Degree words on cospectral graphs](research/cospectral_degree_fibers.md)
+- [Joint boundary-rank distributions under a common group action](research/paired_boundary_ranks.md)
+- [Comparisons with induced paths and cycles](research/cospectral_comparison.md)
 - [Dendroidal homology and the array presheaf](research/dendroidal_homology.md)
 - [Spectrum of the diagonal tensor boundary](research/exact_boundary_spectrum.md)
 

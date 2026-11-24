@@ -1,0 +1,8 @@
+Cyclic Latin square
+Oriented Hamiltonian paths: 943480095510337200
+Unrooted unoriented Hamiltonian cycles: 9467733818934720
+Indexed 300-letter balanced words fixed by shift 25: 473386690946736000
+Second Latin square
+Oriented Hamiltonian paths: 943505529760863360
+Unrooted unoriented Hamiltonian cycles: 9468080316021024
+Indexed 300-letter balanced words fixed by shift 25: 473404015801051200

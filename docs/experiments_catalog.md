@@ -86,3 +86,68 @@ its dependencies, output, and known execution or interpretation limits.
 - `experiments/results/finite_difference_analysis/logs/analysis_log_2025-06-28_13-48-00.txt` — Finite-difference analysis output dated 2025-06-28. See [the analysis helpers](experiments/finite_difference_analysis.md).
 - `experiments/results/finite_difference_analysis/logs/analysis_log_2025-06-28_19-36-46.txt` — Finite-difference analysis output dated 2025-06-28. See [the analysis helpers](experiments/finite_difference_analysis.md).
 - `experiments/results/verify_injective_face_map/logs/injective_out.txt` — Coordinate-face injectivity output. See [the face-map guide](experiments/verify_injective_face_map.md).
+
+## Cospectral graph studies
+
+The [degree-word guide](experiments/cospectral_degree_fibers.md) and the [paired boundary-rank guide](experiments/paired_boundary_ranks.md) give reproduction commands and identify which orders enter each count.
+
+### Degree words and occupations
+
+- `experiments/cospectral_degree_fibers/degree_occupations.cpp` — Evaluates the signed Hamiltonian sums giving occupation counts modulo 13.
+- `experiments/cospectral_degree_fibers/hamilton.cpp` — Counts ordered Hamiltonian paths and undirected Hamiltonian cycles.
+- `experiments/cospectral_degree_fibers/trees17.py` — Enumerates matchings and degree-constrained walks on two 17-vertex trees. [Guide](experiments/trees17.md).
+- `experiments/cospectral_degree_fibers/verify.py` — Recomputes the fifteen-graph degree-word census and checks the four-step boundary counts. [Guide](experiments/verify.md).
+
+### Degree-word results
+
+- `experiments/results/cospectral_degree_fibers/census.csv` — Degree-word, clique, and four-step boundary counts for the fifteen graphs.
+- `experiments/results/cospectral_degree_fibers/hamilton.txt` — Hamiltonian paths and cycles for both Latin square graphs.
+- `experiments/results/cospectral_degree_fibers/occupations.txt` — Exact signed sums and residues for walks visiting each vertex twelve times.
+- `experiments/results/cospectral_degree_fibers/sr251256.g6` — McKay's fifteen strongly regular graphs with parameters (25,12,5,6), in graph6 format.
+- `experiments/results/cospectral_degree_fibers/trees.txt` — Matching counts and degree-constrained walk counts for the 17-vertex trees.
+
+### Paired boundary-rank experiments
+
+- `experiments/paired_boundary_ranks/affine25.cpp` — Computes ranks on the 12,000 affine images of the row-major order.
+- `experiments/paired_boundary_ranks/census/induced.cpp` — Checks rank-zero counts on closed six-step walks by counting induced subgraphs.
+- `experiments/paired_boundary_ranks/census/induced_profiles.cpp` — Enumerates induced subgraphs on three through six vertices as a benchmark for separation.
+- `experiments/paired_boundary_ranks/census/local_boundary.py` — Enumerates the 120 orders of the five common neighbors of each edge. [Guide](experiments/local_boundary.md).
+- `experiments/paired_boundary_ranks/census/six_orders.cpp` — Computes ordinary and inserted ranks for all ordered six-tuples of distinct vertices.
+- `experiments/paired_boundary_ranks/census/walk.cpp` — Counts ordinary ranks on closed walks of a prescribed length, allowing repeated vertices.
+- `experiments/paired_boundary_ranks/check_results.py` — Checks the retained distributions, marginals, orbit sizes, and census totals. [Guide](experiments/check_results.md).
+- `experiments/paired_boundary_ranks/common_actions.py` — Enumerates the common automorphisms under two identifications of the Latin squares. [Guide](experiments/common_actions.md).
+- `experiments/paired_boundary_ranks/common_walks.cpp` — Counts joint ranks for closed walks admissible in both graphs.
+- `experiments/paired_boundary_ranks/comparison/README.md` — Catalog inputs and reproduction commands for the cross-family comparison.
+- `experiments/paired_boundary_ranks/comparison/compare.cpp` — Compares six-vertex and seven-vertex rank counts with induced cycle counts.
+- `experiments/paired_boundary_ranks/comparison/paired_alignments.cpp` — Tests joint ranks for two alignments of a cospectral graph pair on six vertices.
+- `experiments/paired_boundary_ranks/cyclic_orders.cpp` — Enumerates full orders assembled from the orbits of the common cyclic group.
+- `experiments/paired_boundary_ranks/lines/audit.py` — Checks elimination within clique blocks against direct boundary evaluation. [Guide](experiments/audit.md).
+- `experiments/paired_boundary_ranks/lines/check_joint_max.py` — Counts orders giving full rank in either or both Latin square graphs. [Guide](experiments/check_joint_max.md).
+- `experiments/paired_boundary_ranks/lines/joint.cpp` — Enumerates the joint distribution after insertion for consecutive row or column blocks.
+- `experiments/paired_boundary_ranks/supplement/sample.cpp` — Samples the ranks in both graphs using four million common shuffled orders by default.
+- `experiments/paired_boundary_ranks/trees/tree_rank.cpp` — Counts all inserted ranks on orders of four trees using orientations and their linear extensions.
+
+### Paired boundary-rank results
+
+- `experiments/results/paired_boundary_ranks/affine_ranks.txt` — Marginal and joint rank counts over affine orders.
+- `experiments/results/paired_boundary_ranks/census/induced.csv` — Induced subgraph counts determining the rank-zero frequencies of closed six-step walks.
+- `experiments/results/paired_boundary_ranks/census/induced_profiles25.csv` — Multiplicity of each induced three- through six-vertex graph in the 25-vertex census.
+- `experiments/results/paired_boundary_ranks/census/local_boundary.csv` — Rank frequencies on orders of the common neighbors of an edge.
+- `experiments/results/paired_boundary_ranks/census/n6.csv` — Rank frequencies of rooted and oriented closed six-step walks.
+- `experiments/results/paired_boundary_ranks/census/six_order_ordinary.csv` — Ordinary rank frequencies of ordered six-tuples in each graph.
+- `experiments/results/paired_boundary_ranks/census/six_order_pair.csv` — Joint rank frequencies after insertion for six-tuples in the two Latin square graphs.
+- `experiments/results/paired_boundary_ranks/census/six_order_pair_ordinary.csv` — Joint ordinary rank frequencies of the same six-tuples.
+- `experiments/results/paired_boundary_ranks/census/six_order_ranks.csv` — Rank frequencies after insertion for ordered six-tuples in each graph.
+- `experiments/results/paired_boundary_ranks/common_walks.txt` — Joint frequencies for common closed walks, both labeled and modulo the common group.
+- `experiments/results/paired_boundary_ranks/comparison/25.csv` — Six- and seven-vertex rank and induced-cycle counts for the 25-vertex census.
+- `experiments/results/paired_boundary_ranks/comparison/26.csv` — Six- and seven-vertex rank and induced-cycle counts for the 26-vertex census.
+- `experiments/results/paired_boundary_ranks/comparison/28.csv` — Six- and seven-vertex rank and induced-cycle counts for the 28-vertex census.
+- `experiments/results/paired_boundary_ranks/comparison/29.csv` — Six- and seven-vertex rank and induced-cycle counts for the 29-vertex census.
+- `experiments/results/paired_boundary_ranks/comparison/sr261034.g6` — McKay's ten graphs with parameters (26,10,3,4).
+- `experiments/results/paired_boundary_ranks/comparison/sr281264.g6` — McKay's four graphs with parameters (28,12,6,4).
+- `experiments/results/paired_boundary_ranks/comparison/sr291467.g6` — McKay's 41 graphs with parameters (29,14,6,7).
+- `experiments/results/paired_boundary_ranks/cyclic_orders.csv` — Joint ordinary and inserted rank frequencies for orders made from cyclic orbits.
+- `experiments/results/paired_boundary_ranks/lines/joint.csv` — Joint binary ranks after insertion, tabulated by rank in each graph.
+- `experiments/results/paired_boundary_ranks/lines/joint.txt` — Output of the clique-block elimination program for the joint rank table.
+- `experiments/results/paired_boundary_ranks/supplement/sample.csv` — Sample frequencies for the four binary ranks from common shuffled orders.
+- `experiments/results/paired_boundary_ranks/trees/all_orders.txt` — Exact rank frequencies on all vertex orders of the 17-vertex trees.

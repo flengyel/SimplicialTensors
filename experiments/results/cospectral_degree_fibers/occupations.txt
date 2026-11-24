@@ -1,0 +1,2 @@
+Cyclic Latin square: signed sum 45196103909376000, degree-occupation count ≡ 4 (mod 13).
+Second Latin square: signed sum 45922360900976640, degree-occupation count ≡ 11 (mod 13).
