@@ -1,9 +1,13 @@
 # Computations with diagonal simplicial tensor modules
 
-The [manuscript](dstm_short.pdf) is built from [dstm_short.tex](dstm_short.tex),
+The [working v4 manuscript](dstm_short.pdf) is built from [dstm_short.tex](dstm_short.tex),
 [generated_section.tex](generated_section.tex), [dendroidal_section.tex](dendroidal_section.tex),
-and the [bibliography](dstm_short.bib). The [arXiv source archive](submissions/dstm_v4_arxiv_source.tar.gz)
+and the [bibliography](dstm_short.bib). The [v4 source archive](submissions/dstm_v4_arxiv_source.tar.gz)
 contains the three LaTeX files, the BibTeX database, and the compiled bibliography.
+
+For [arXiv v3](https://arxiv.org/abs/2512.10281v3), see the
+[submitted source archive](submissions/dstm_v3_arxiv_source.tar.gz) and the
+[tagged source tree](https://github.com/flengyel/SimplicialTensors/tree/arxiv-v3).
 
 ## Reproduce the calculations
 
