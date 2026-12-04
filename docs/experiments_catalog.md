@@ -59,6 +59,8 @@ its dependencies, output, and known execution or interpretation limits.
 - `experiments/cut_ordinal_order_two.py` — [Four rows detecting an order-two sphere image](experiments/cut_ordinal_order_two.md).
 - `experiments/baer_species_hopf_benchmarks.py` — [Counting adjacent omissions for every suspended Hopf map](experiments/baer_species_hopf_benchmarks.md).
 - `experiments/baer_species_higher_targets.py` — [Exact support at weights 128 and 256 in Baer’s examples](experiments/baer_species_higher_targets.md).
+- `experiments/baer_stirling_fibers.py` — [Two cycles or two blocks on a tensor fiber](experiments/baer_stirling_fibers.md).
+- `experiments/stirling_lie_boundaries.py` — [Two-block partitions of the factors in the quartic calculation](experiments/stirling_lie_boundaries.md).
 - `experiments/baer_mixed_filling.py` — [Integral fillings and paired faces at weight sixteen](experiments/baer_mixed_filling.md).
 - `experiments/baer_integral_lambda.py` — [The ordinary lower central series and the first lambda-algebra differential](experiments/baer_integral_lambda.md).
 - `experiments/baer_double_cut_probe.py` — [An integral Bockstein coefficient for the 33-stem of the 10-sphere](experiments/baer_double_cut_probe.md).
@@ -69,6 +71,7 @@ its dependencies, output, and known execution or interpretation limits.
 - `experiments/cubic_adjoint_enumeration.py` — [Counting signed inverse faces in the Lie cube](experiments/cubic_adjoint_enumeration.md).
 - `experiments/prime_shuffle_bockstein.py` — [Detecting the first odd-primary sphere class by its cut fibers](experiments/prime_shuffle_bockstein.md).
 - `experiments/odd_prime_cut_species.py` — [Which first- and last-cut pairs detect the odd-primary class](experiments/odd_prime_cut_species.md).
+- `experiments/odd_prime_stirling_shuffles.py` — [A two-block shuffle detects the first odd-primary sphere class](experiments/odd_prime_stirling_shuffles.md).
 - `experiments/shuffle_fiber_support.py` — [Counting the cut multisets supporting the signed shuffle](experiments/shuffle_fiber_support.md).
 - `experiments/cubic_obstruction_cutoffs.py` — [Bounds on lifting the cubic class in the cut quotients of the five-sphere model](experiments/cubic_obstruction_cutoffs.md).
 - `experiments/suspended_cubic_obstruction.py` — [Double suspension and the lift through cut quotient 86](experiments/suspended_cubic_obstruction.md).
