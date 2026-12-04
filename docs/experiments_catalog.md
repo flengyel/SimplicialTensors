@@ -57,6 +57,7 @@ its dependencies, output, and known execution or interpretation limits.
 - `experiments/prime_shuffle_bockstein.py` — [Detecting the first odd-primary sphere class by its cut fibers](experiments/prime_shuffle_bockstein.md).
 - `experiments/shuffle_fiber_support.py` — [Counting the cut multisets supporting the signed shuffle](experiments/shuffle_fiber_support.md).
 - `experiments/cubic_obstruction_cutoffs.py` — [Bounds on lifting the cubic class in the cut quotients of the five-sphere model](experiments/cubic_obstruction_cutoffs.md).
+- `experiments/suspended_cubic_obstruction.py` — [Double suspension and the lift through cut quotient 86](experiments/suspended_cubic_obstruction.md).
 - `experiments/cubic_signed_profiles.py` — [What signed fiber profiles detect](experiments/cubic_signed_profiles.md).
 - `experiments/whitehead_cut_squares.py` — [Whitehead squares from complementary cuts](experiments/whitehead_cut_squares.md).
 - `experiments/degenerate_counterexample.py` — A matrix example separating selected filler recovery from filler uniqueness. See [degenerate_counterexample](experiments/degenerate_counterexample.md).

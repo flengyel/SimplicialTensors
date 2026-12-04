@@ -43,3 +43,13 @@ Run the prime-three, prime-five and prime-seven checks from the repository root.
 ~~~sh
 PYTHONPATH=src python3 experiments/shuffle_fiber_support.py
 ~~~
+
+## Comparison with direct expansion
+
+At prime five, both methods give $60,72,45,15$ supported multisets at cut positions $4,5,6,7$, respectively. Direct expansion computes the signed integral boundary on $945\cdot 5!=113{,}400$ ordered source words and then collects its support. Pairing inverse faces examines the 3,780 target multisets and obtains the same support counts. The direct calculation also supplies the individual coefficients.
+
+The median elapsed times in three fresh Python processes per method on one machine were 15.95 seconds for direct expansion and 0.087 seconds for pairing. These timings compare the two implementations on this support question. Run the comparison with:
+
+~~~sh
+PYTHONPATH=src python3 experiments/shuffle_fiber_support.py --compare-five
+~~~

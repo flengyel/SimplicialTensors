@@ -1,9 +1,12 @@
 """Count and verify the cut fibers supporting the shuffle Bockstein at primes 3, 5 and 7."""
+import argparse
 from collections import Counter
 from functools import cache
 from math import comb, factorial
+from itertools import combinations
+from time import perf_counter
 
-from prime_shuffle_bockstein import comb_data, lie_coordinates, matchings, orientation
+from prime_shuffle_bockstein import comb_data, direct_boundary, lie_coordinates, matchings, orientation
 from simplicial_tensors.sphere_cuts import cut_face
 from sphere_fiber_filtration import cut_pair_count
 
@@ -76,7 +79,45 @@ def ordered_coefficients(p):
     return Counter(map(abs, terms.values())), Counter(map(abs, brackets.values()))
 
 
+def direct_five_support():
+    """Recover the support histogram from the complete signed integral boundary."""
+    orders, combs, _ = comb_data(5)
+    coefficients, _, _ = direct_boundary(5, orders, combs)
+    letters = list(combinations(range(1, 10), 2))
+    multisets = set()
+    for code, value in coefficients.items():
+        assert value % 5 == 0
+        word = []
+        for _ in range(5):
+            code, index = divmod(code, len(letters))
+            word.append(letters[index])
+        multisets.add(tuple(sorted(word)))
+    counts = Counter()
+    for multiset in multisets:
+        occupancy = Counter(i for pair in multiset for i in pair)
+        double, = (i for i, count in occupancy.items() if count == 2)
+        counts[double] += 1
+    return counts
+
+
+def compare_five():
+    results = []
+    for method, calculate in (("Direct integral boundary", direct_five_support),
+                              ("Paired inverse faces", lambda: observed_targets(5)[2])):
+        start = perf_counter()
+        counts = calculate()
+        print(f"{method}: {perf_counter() - start:.3f}s; {sorted(counts.items())}", flush=True)
+        results.append(counts)
+    assert results[0] == results[1] == partial_matching_bins(5)
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--compare-five", action="store_true",
+                        help="time two ways of obtaining the same prime-five support histogram")
+    if parser.parse_args().compare_five:
+        compare_five()
+        return
     for p in (3, 5, 7):
         match_count, total, bins = observed_targets(p)
         assert match_count == factorial(2*p) // (2**p * factorial(p))
