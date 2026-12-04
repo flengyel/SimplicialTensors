@@ -14,7 +14,7 @@ is integral. It has six coefficients $+1$, six $-1$, and twelve zero. Permuting 
 
 The 36 rows are the edges of the graph on the 24 permutations obtained by adjacent transpositions of cut indices. The mod-two boundary matrix on these rows and the 24 brackets is the transpose of its incidence matrix. This graph is connected, so the matrix has rank 23. Adjoining the column of $z$ leaves the rank at 23.
 
-There is a specific coordinate where equality fails. In the selected degree-43 target, move the first two tensor factors, in order, to the end. Direct evaluation gives $(z-\partial b)(W)=+1$ there. Thus $b$ fills the projection and leaves an odd residual in the full chain. Whether a different chain fills $z$ remains open. [Necessary lower pair counts for detection](baer_shared_cut_boundary.md)
+There is a specific coordinate where equality fails. In the selected degree-43 target, move the first two tensor factors, in order, to the end. Direct evaluation gives $(z-\partial b)(W)=+1$ there. Thus $b$ fills the projection and leaves an odd residual in the full chain. The [integral Bockstein calculation](baer_full_bockstein.md) rules out any integral Lie filling of the full cycle. [Necessary lower pair counts for detection](baer_shared_cut_boundary.md)
 
 Run the [calculation](../../experiments/baer_shared_cut_orientations.py) from the repository root with
 
