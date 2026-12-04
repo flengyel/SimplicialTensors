@@ -1,11 +1,14 @@
 """Check cut bounds for 2-primary sphere groups and two iterated Hopf maps."""
+import argparse
 from collections import Counter
 from itertools import combinations, product
 from math import comb
+from pathlib import Path
 
 from cut_pair_lie_benchmark import face_matrix, lyndon_coordinates, parity_rank
 from filtered_sphere_fibers import apply_face, commutator, magnus_coefficient
 from simplicial_tensors.sphere_cuts import cut_word_face
+from sphere_adams_comparison import CHART_BLOBS, bidegree, read_chart
 from sphere_fiber_filtration import cut_pair_count
 from sphere_tensor_fibers import bracket
 
@@ -110,12 +113,50 @@ def baer_double_bounds():
     last_weight = 2**7
     upper = normalized_extrema(9, 42, last_weight)[1] + 1
     assert upper == 8*comb(128, 2) + comb(95, 2) + 1 == 69490
-    print(f"pi_43(S^10): the unique nonzero double vanishes through Q_{last_zero}.")
-    print(f"At Q_{last_zero+1} only the Bockstein for {triples[0][1]} can contribute.")
-    print(f"Its Adams filtration implies detection by Q_{upper}.")
+    print(f"All weight-16 Lie classes vanish through Q_{last_zero}.")
+    print(f"Only the Bockstein for {triples[0][1]} can contribute from weight 16 at Q_{last_zero+1}.")
+    print(f"The sphere double is detected by Q_{upper} from its exact Adams filtration seven.")
+
+
+def check_adams_cut_bounds(chart_path=None):
+    """Check the numerical hypotheses and conclusions of the weight comparison."""
+    # (sphere, stem, lowest Adams filtration, last zero for the group and nonzero multiples,
+    #  cutoff detecting each lift of a class in the lowest filtration).
+    cases = (
+        (10, 33, 6, (180, 846), 16594),
+        (10, 34, 6, (174, 825, 3575), 16564),
+        (11, 33, 5, (222, 1036, 4445), 4404),
+        (15, 33, 4, (83, 426, 1917), 1399),
+        (16, 33, 3, (96,), 284),
+    )
+    if chart_path is not None:
+        chart = read_chart(chart_path, CHART_BLOBS[-1])
+        degrees = [bidegree(name) for name in chart]
+        for n, stem, filtration, _, _ in cases:
+            assert min(f for sphere, s, f in degrees if (sphere, s) == (n, stem)) == filtration
+
+    for n, stem, filtration, expected_bounds, upper in cases:
+        r, q = n - 1, n - 1 + stem
+        # First power of two whose words can cover the normalized degree.
+        w = 1
+        while r*w < q:
+            w *= 2
+        assert w >= 4 and r*(w//2) < q <= r*w
+        assert 2**filtration >= 2*w
+        for k, expected in enumerate(expected_bounds):
+            weight = (2*w) << k
+            assert normalized_extrema(r, q, weight)[0] == expected
+            subgroup = ("all classes", "all doubles", "all fourth multiples")[k]
+            print(f"pi_{q+1}(S^{n}) at two: {subgroup} map to zero through Q_{expected} "
+                  f"(ordinary weight at least {weight}).")
+        assert normalized_extrema(r, q, 2**filtration)[1] + 1 == upper
+        print(f"Any class of exact Adams filtration {filtration} is detected by Q_{upper}.")
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--chart", type=Path, help="also check the minima in Baer's pinned E8_76.csv")
+    args = parser.parse_args()
     check_small_extrema()
     assert finite_image_cutoffs(2, 3) == (39, 13, 133)
     for r, stem in ((2, 3), (9, 33), (9, 34), (10, 33), (14, 33), (15, 33)):
@@ -129,11 +170,7 @@ def main():
     assert normalized_extrema(2, 5, 8)[1] == 38
     assert normalized_extrema(6, 9, 8)[1] == 150
     baer_double_bounds()
-    for n, s, weight, last_zero in ((10, 33, 8, 30), (10, 34, 8, 29),
-                                    (11, 33, 8, 37), (15, 33, 4, 9), (16, 33, 4, 12)):
-        r, q = n-1, n+s-1
-        assert normalized_extrema(r, q, weight)[0] == last_zero
-        print(f"pi_{n+s}(S^{n}) at two: image zero through Q_{last_zero} (weight >= {weight}).")
+    check_adams_cut_bounds(args.chart)
 
 
 if __name__ == "__main__":

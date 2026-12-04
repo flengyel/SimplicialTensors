@@ -50,6 +50,8 @@ its dependencies, output, and known execution or interpretation limits.
 - `experiments/sphere_fiber_filtration.py` — [The filtration by pairs in each cut fiber](experiments/sphere_fiber_filtration.md).
 - `experiments/hopf_fiber_quotients.py` — [Cut quotients detecting Hopf and Serre classes](experiments/hopf_fiber_quotients.md).
 - `experiments/cut_pair_lie_benchmark.py` — [Detecting an order-two image from the 3-sphere by cut pairs](experiments/cut_pair_lie_benchmark.md).
+- `experiments/baer_higher_coefficients.py` — [Higher cut coefficients and bounds modulo 2, 4 and 8](experiments/baer_higher_coefficients.md).
+- `experiments/baer_integral_lambda.py` — [The ordinary lower central series and the first lambda-algebra differential](experiments/baer_integral_lambda.md).
 - `experiments/baer_double_cut_probe.py` — [An integral Bockstein coefficient for the 33-stem of the 10-sphere](experiments/baer_double_cut_probe.md).
 - `experiments/two_primary_cut_bounds.py` — [Iterated Hopf maps and the order-four summand in the 33-stem of the 10-sphere](experiments/two_primary_cut_bounds.md).
 - `experiments/odd_cubic_cutoffs.py` — [Cubic order-three cycles and verification by inverse cut fibers](experiments/odd_cubic_cutoffs.md).
