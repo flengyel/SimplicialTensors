@@ -52,6 +52,14 @@ its dependencies, output, and known execution or interpretation limits.
 - `experiments/cut_pair_lie_benchmark.py` — [Detecting an order-two image from the 3-sphere by cut pairs](experiments/cut_pair_lie_benchmark.md).
 - `experiments/baer_higher_coefficients.py` — [Higher cut coefficients and bounds modulo 2, 4 and 8](experiments/baer_higher_coefficients.md).
 - [Species and stuff types on tensor fibers in three 2-primary examples](experiments/baer_fiber_species.md), with signed boundary calculations and Hopf controls.
+- `experiments/baer_species_coordinates.py` — [Triples at common cuts and sharp bounds at weights eight and sixteen](experiments/baer_species_coordinates.md).
+- `experiments/baer_ordinal_fibers.py` — [Separating two signed faces by their cut ordinals](experiments/baer_ordinal_fibers.md).
+- `experiments/baer_fiber_controls.py` — [Hopf cycles and local colorings](experiments/baer_fiber_controls.md).
+- `experiments/baer_stuff_types.py` — [Colorings of tensor labels up to palette permutation](experiments/baer_stuff_types.md).
+- `experiments/cut_ordinal_order_two.py` — [Four rows detecting an order-two sphere image](experiments/cut_ordinal_order_two.md).
+- `experiments/baer_species_hopf_benchmarks.py` — [Counting adjacent omissions for every suspended Hopf map](experiments/baer_species_hopf_benchmarks.md).
+- `experiments/baer_species_higher_targets.py` — [Exact support at weights 128 and 256 in Baer’s examples](experiments/baer_species_higher_targets.md).
+- `experiments/baer_mixed_filling.py` — [Integral fillings and paired faces at weight sixteen](experiments/baer_mixed_filling.md).
 - `experiments/baer_integral_lambda.py` — [The ordinary lower central series and the first lambda-algebra differential](experiments/baer_integral_lambda.md).
 - `experiments/baer_double_cut_probe.py` — [An integral Bockstein coefficient for the 33-stem of the 10-sphere](experiments/baer_double_cut_probe.md).
 - `experiments/two_primary_cut_bounds.py` — [Iterated Hopf maps and the order-four summand in the 33-stem of the 10-sphere](experiments/two_primary_cut_bounds.md).
