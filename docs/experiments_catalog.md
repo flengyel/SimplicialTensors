@@ -47,6 +47,7 @@ its dependencies, output, and known execution or interpretation limits.
 - `experiments/curtis_weight125_tree_grafts.py` — [Bracket trees on the marked five-letter blocks](experiments/curtis_weight125_tree_grafts.md).
 - `experiments/curtis_weight125_unit_probe.py` — [A unit coefficient in weight 125](experiments/curtis_weight125_unit_probe.md).
 - `experiments/curtis_weight45_control.py` — [A weight-45 correction in degrees 47 and 46](experiments/curtis_weight45_control.md).
+- `experiments/cut_pair_lie_benchmark.py` — [Detecting an order-two image from the 3-sphere by cut pairs](experiments/cut_pair_lie_benchmark.md).
 - `experiments/degenerate_counterexample.py` — A matrix example separating selected filler recovery from filler uniqueness. See [degenerate_counterexample](experiments/degenerate_counterexample.md).
 - `experiments/dendroidal_representable_chains.py` — Signed chain matrices for two finite dendroidal representables, their boundaries, and relative boundary quotients. See [dendroidal_representable_chains](experiments/dendroidal_representable_chains.md).
 - `experiments/discrepancy_test.py` — Sampled reconstruction comparisons with tabular and plot outputs. See [discrepancy_test](experiments/discrepancy_test.md).

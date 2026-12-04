@@ -40,6 +40,8 @@ Every Moore chain of degree $m$ in $F[S^1]$ lies in $\gamma_m$. Indeed, for $k<m
 
 For any prime $p$, set $n=2p-1$. Bartholdi and Mikhailov identify the first Serre class of order $p$ in $\pi_{2p}(S^2)$ with a surviving class of weight $2p$ in degree $2p-1$ and describe its leading Lie representative. Applying the lemma shows that its image in $\pi_{2p-1}Q_2$ still has order $p$. For example $Q_2$ detects the order-five subgroup of $\pi_{10}(S^2)$ while $Q_1$ kills it. This uses their identification of the class; it gives no value for the separate prime-five stem-38 differential. [Bartholdi and Mikhailov, §1.3, after (1.3)](https://arxiv.org/html/1805.10894#S1.SS3) · [Theorem 8.1 and Examples 8.4–8.5](https://arxiv.org/html/1805.10894#S8)
 
+A [weight-four calculation on the 2-sphere](cut_pair_lie_benchmark.md) uses the first thresholds that distinguish triples from double occurrences.
+
 ## Reproduction
 
 At prime five the normalized tensors of length ten in degree nine have exactly 45 profiles, one for each choice of the two factors sharing a cut. Each profile has nine distinct occupied fibers and therefore $9!$ orderings. The program counts all 16,329,600 words by these profiles. It does not expand the prime-five Lie representative.
