@@ -43,6 +43,42 @@ Write $r=n-1$ for the simplicial sphere dimension and $q=r+s$ in stem $s$. For $
 
 For the fourth row, $Q_{15}$ can detect at most one order-two factor. In quartic weight and degree 47 on $S^{14}$ the two allowable pairs are $(12,21)$ and $(14,19)$. Double suspension from $S^{12}$ in degree 45 sends the class $(12,21)$ onto the class with the same indices. Every weight-four Moore tensor before suspension has count at least $48-45=3$. The two common cuts add $2\binom42=12$, so this image vanishes in $Q_{15}$. Terms in weights five and higher vanish in $Q_{15}$ through degree 48 because $5\cdot14-48=22$. Hence the map on homotopy from $\gamma_4G$ factors through quartic Lie homology in these degrees, and the remaining class $(14,19)$ bounds the image order by two. Its survival there is open. [Common cuts under suspension](suspended_cubic_obstruction.md#prepending-a-common-cut) · [Mikhailov, Corollary 5.1 and Proposition 5.1](https://arxiv.org/pdf/1808.00681#page=9)
 
+## The order-four summand in Baer’s 33-stem example
+
+Let $H=\pi_{43}(S^{10})_{(2)}$ and $G=F[S^9]$, so that $H=\pi_{42}(G)_{(2)}$. Baer’s Table 2 allows orders 16 and 32. The [extension calculation](../research/unstable_sphere_groups_at_two.md#doubling-in-the-33-stem-of-the-10--and-11-spheres) gives $H\cong C_4\oplus C_2^3$. A generator $x$ of the order-four summand can be chosen in Adams filtration six. Its double $2x$ is the unique nonzero double in $H$ and has Adams filtration exactly seven. Define $D$ to be the least $t$ for which $2x$ has nonzero image in $\pi_{42}Q_t$. [Baer, §§2 and 4.5](https://arxiv.org/html/2609.23984v1#S4.SS5)
+
+**A lower bound from the integral Lie powers.** The weight bound above gives a lift of $x$ to $\pi_{42}(\gamma_8G)_{(2)}$. Kan’s suspension formula identifies $\pi_{42}(L^8 A_9)$ with the direct sum of the degree-41 group of $L^8 A_8$ and the degree-42 group of $L^4 A_{18}$, where $A_r$ is the abelianization of $F[S^r]$. Both groups have exponent two. Doubling the lift therefore gives a class that lifts to $\gamma_9G$. In every weight $w>2$ between successive powers of two, $\pi_{42}(L^w A_9)_{(2)}=0$. Indeed, in odd weight Kan’s formula reduces the calculation to $A_8$. In even weight it gives summands of weights $w$ and $w/2$ on $A_8$ and $A_{18}$ respectively. For either even-dimensional sphere, only powers of two contribute at two in weights above one. Thus $2x$ lifts through weights 9 to 15 to $\gamma_{16}G$. [Mikhailov, Theorems 5.2–5.5](https://arxiv.org/html/1808.00681#S5)
+
+A word of weight 16 in degree 42 has $9\cdot16=144$ cut incidences. Its smallest pair count occurs when 24 positions have three incidences and 18 positions have four. The count is $24\binom32+18\binom42=180$. Greater weights have at least as many pairs. It follows that $2x$ vanishes through $Q_{180}$.
+
+**Testing weight 16.** The bound improves by choosing representatives in $\pi_{42}L^{16}A_9$. Kan’s formula gives two summands. In the first, suspension prepends a common cut to a weight-16 word from $A_8$ in degree 41. The original 128 incidences give at least 138 pairs, and the common cut adds $\binom{16}{2}=120$. In the second, one substitutes the integral generator $\alpha_9\in\pi_{18}L^2 A_9$ into a degree-42 class of $L^8 A_{18}$. Every tensor term of $\alpha_9$ partitions the 18 positions between two complementary sets of nine. Substitution therefore preserves the number of letters at every cut position and hence the pair count. [Kan’s splitting and suspension](https://arxiv.org/html/1808.00681#S5) · [Common cuts under suspension](suspended_cubic_obstruction.md#prepending-a-common-cut)
+
+To choose representatives in the second summand, take the integral Bockstein from degree 43 of $L^8 A_{18}\otimes\mathbb F_2$. It surjects onto the degree-42 integral group because that group has exponent two. The mod-two basis consists of triples of positive indices satisfying
+$$
+i+j+k=25,\qquad i\le18,\qquad j\le2i,\qquad k\le2j.
+$$
+An odd final index $k$ gives a reduction of an integral class and hence Bockstein zero. For even $k$, form the triple by composing the mod-two quadratic generators in indices $i,j,k$ with the suspensions prescribed in Proposition 5.1. [Mikhailov, Theorem 5.3 and Proposition 5.1](https://arxiv.org/html/1808.00681#S5.SS1)
+
+The quadratic generator in index $h$ has a mod-two tensor term for each ordered partition of $2h$ cuts into two sets of size $h$. Interior faces cancel in pairs by exchanging the two positions being merged. The two end faces vanish, and there are no normalized chains in degree $2h+1$. This nonzero top cycle represents the generator. It lifts termwise to an integral sum of brackets by choosing an orientation for each unordered partition. For odd $h$ the signed shuffle itself is an integral Lie cycle, giving the representative of $\alpha_9$ used above.
+
+Splitting a cut set between two complementary subsets preserves its occupancies, whereas prepending a common cut to $w$ letters adds $\binom{w}{2}$ pairs. Starting with the outermost quadratic word and making the successive substitutions gives every tensor term of the lifted triple the same count
+$$
+\binom82(18-i)+\binom42(2i-j)+\binom22(2j-k).
+$$
+The least count among the 51 even-ending triples is 194, attained only at $(18,5,2)$. The next count is 200 at $(18,3,4)$. Every word covers all 43 positions. A surviving face merges adjacent disjoint sets of letters with positive occupancies $u,v$, adding $uv\ge1$ pairs. The Bockstein takes the integral boundary and divides its coefficients by two. Passing to Moore chains preserves the lower bound since faces and degeneracies never decrease the count of a surviving word.
+
+Thus every weight-16 class has a Moore representative supported at counts at least 195. For a group representative of $2x$, one can change its leading term to that representative by lifting the intervening Lie boundary along $\gamma_{16}G\to L^{16}A_9$ and multiplying by its group boundary. All terms of weight at least 17 have at least 207 pairs in degree 42. This proves that $2x$ vanishes through $Q_{195}$. At $Q_{196}$ only the Bockstein indexed by $(18,5,2)$ could contribute. Whether it represents the double there remains open.
+
+The candidate has an integral coefficient of $-1$ at count 195. A Lie boundary has coefficient $+1$ at the same word, so this coordinate alone cannot detect the class in homology. [Construction and signed coefficient calculation](baer_double_cut_probe.md)
+
+**An upper bound using the Adams class.** Write $\Gamma_jG$ for the mod-two restricted lower central subgroup. In the Bousfield–Curtis construction the Adams filtration $F^sH$ is the image from $\Gamma_{2^s}G$ at two. In particular $2x\notin F^8H$, the image from $\Gamma_{256}G$. The ordinary subgroup $\gamma_{256}G$ lies in $\Gamma_{256}G$. [Bousfield and Curtis, §2](https://math.mit.edu/~hrm/palestine/bousfield-curtis-spectral-sequence.pdf#page=2) · [Pavutnitskiy and Wu on the free simplicial group of a suspension](https://arxiv.org/pdf/1703.03960#page=12)
+
+The largest pair count of a normalized word of weight 128 in degree 42 is $8\binom{128}{2}+\binom{95}{2}=69{,}489$. Eight positions are full, one contains 95 incidences, and the other 33 contain one each. By the Moore-cycle argument above, a class in the kernel at $Q_{69{,}490}$ comes from $\gamma_{129}G$. The 2-local Lie homotopy groups in weights 129 through 255 vanish in degree 42 by the same suspension formula. Every such kernel class therefore lifts to $\gamma_{256}G$ and lies in $F^8H$. This excludes $2x$ from the kernel and gives
+$$
+196\ \leq\ D\ \leq\ 69{,}490.
+$$
+In particular the image of $x$ at the upper cutoff has order four. The upper bound uses the earlier Adams computation. Detecting $2x$ directly would require a cycle for it and a proof that its image is a nonboundary in a cut quotient. A cut-only determination of the whole group would also have to recover its order and the rank of its doubling map.
+
 ## Recovering the sphere group as an image
 
 There is a finite cut-quotient calculation that would recover the full group for each of the five groups above. Two cutoffs suffice because passing from the larger to the smaller removes classes contributed by truncation. The size of the sufficient cutoffs explains why the Adams calculation is more practical for these examples.
@@ -60,4 +96,5 @@ Run the checks from the repository root.
 
 ~~~sh
 PYTHONPATH=src python3 experiments/two_primary_cut_bounds.py
+PYTHONPATH=src python3 experiments/baer_double_cut_probe.py
 ~~~

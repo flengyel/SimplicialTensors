@@ -87,6 +87,34 @@ def check_hopf_composites():
             print("Quartic boundary at degree five has mod-two rank 224, or 225 with eta^2.")
 
 
+def baer_double_bounds():
+    """Count the cut pairs in the Lie representatives for the 33-stem of S^10."""
+    # The suspended summand in degree 42 on A_9 comes from degree 41 on A_8.
+    suspended = normalized_extrema(8, 41, 16)[0] + comb(16, 2)
+    # The other summand comes from the Bockstein on degree 43 of L^8 A_18.
+    triples = []
+    for i in range(1, 19):
+        for j in range(1, 2*i + 1):
+            k = 25 - i - j
+            if 2 <= k <= 2*j and k % 2 == 0:
+                pairs = comb(8, 2)*(18-i) + comb(4, 2)*(2*i-j) + (2*j-k)
+                triples.append((pairs, (i, j, k)))
+    triples.sort()
+    assert len(triples) == 51
+    assert triples[:2] == [(194, (18, 5, 2)), (200, (18, 3, 4))]
+    first_face = triples[0][0] + 1
+    higher_weights = normalized_extrema(9, 42, 17)[0]
+    assert (suspended, first_face, higher_weights) == (258, 195, 207)
+    last_zero = min(suspended, first_face, higher_weights)
+    # The chart puts the double in Adams filtration seven, outside filtration eight.
+    last_weight = 2**7
+    upper = normalized_extrema(9, 42, last_weight)[1] + 1
+    assert upper == 8*comb(128, 2) + comb(95, 2) + 1 == 69490
+    print(f"pi_43(S^10): the unique nonzero double vanishes through Q_{last_zero}.")
+    print(f"At Q_{last_zero+1} only the Bockstein for {triples[0][1]} can contribute.")
+    print(f"Its Adams filtration implies detection by Q_{upper}.")
+
+
 def main():
     check_small_extrema()
     assert finite_image_cutoffs(2, 3) == (39, 13, 133)
@@ -100,6 +128,7 @@ def main():
     assert normalized_extrema(2, 4, 4)[1] == 7
     assert normalized_extrema(2, 5, 8)[1] == 38
     assert normalized_extrema(6, 9, 8)[1] == 150
+    baer_double_bounds()
     for n, s, weight, last_zero in ((10, 33, 8, 30), (10, 34, 8, 29),
                                     (11, 33, 8, 37), (15, 33, 4, 9), (16, 33, 4, 12)):
         r, q = n-1, n+s-1
