@@ -2,6 +2,7 @@
 
 import importlib.util
 import itertools
+import runpy
 from pathlib import Path
 import subprocess
 import sys
@@ -156,3 +157,9 @@ def test_tensor_product_examples_execute_both_cases(capsys):
     assert all(result["compatible"] and result["included_faces_equal"] for result in results)
     assert results[1]["selected_filler_equal"]
     assert "no inner horns in degree one" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("name", ["baer_shared_cut_boundary", "baer_shared_cut_orientations"])
+def test_weight_256_boundary_certificates(name, monkeypatch):
+    monkeypatch.syspath_prepend(str(EXPERIMENTS))
+    runpy.run_path(str(EXPERIMENTS / f"{name}.py"), run_name="__main__")

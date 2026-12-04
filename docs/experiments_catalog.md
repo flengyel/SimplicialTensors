@@ -59,6 +59,8 @@ its dependencies, output, and known execution or interpretation limits.
 - `experiments/cut_ordinal_order_two.py` — [Four rows detecting an order-two sphere image](experiments/cut_ordinal_order_two.md).
 - `experiments/baer_species_hopf_benchmarks.py` — [Counting adjacent omissions for every suspended Hopf map](experiments/baer_species_hopf_benchmarks.md).
 - `experiments/baer_species_higher_targets.py` — [Exact support at weights 128 and 256 in Baer’s examples](experiments/baer_species_higher_targets.md).
+- `experiments/baer_shared_cut_boundary.py` — [Shared cuts and the four lower pair counts in the weight-256 boundary test](experiments/baer_shared_cut_boundary.md).
+- `experiments/baer_shared_cut_orientations.py` — [An integral boundary on 36 ordered coordinates and a residual coefficient](experiments/baer_shared_cut_orientations.md).
 - `experiments/baer_stirling_fibers.py` — [Two cycles or two blocks on a tensor fiber](experiments/baer_stirling_fibers.md).
 - `experiments/stirling_lie_boundaries.py` — [Two-block partitions of the factors in the quartic calculation](experiments/stirling_lie_boundaries.md).
 - `experiments/baer_mixed_filling.py` — [Integral fillings and paired faces at weight sixteen](experiments/baer_mixed_filling.md).
