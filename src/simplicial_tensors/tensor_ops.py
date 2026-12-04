@@ -403,6 +403,25 @@ def kan_condition(w: np.ndarray, k: int) -> bool:
                    return False
     return True
 
+def fill_additive_horn(faces, k, *, zero, face_at, degeneracy_at, add, subtract):
+    """Moore's filler for a compatible horn in a simplicial abelian group.
+
+    `faces` has one slot per face, with slot `k` ignored. `zero` belongs
+    to the degree of the desired simplex. All operations use the group's
+    own coefficients. The caller can inspect the omitted face afterwards.
+    """
+    if len(faces) < 2 or not 0 <= k < len(faces):
+        raise ValueError(f"Horn index {k} out of bounds for {len(faces)} faces.")
+    g = zero
+    for r in range(k):
+        error = subtract(face_at(g, r), faces[r])
+        g = subtract(g, degeneracy_at(error, r))
+    for t in range(len(faces) - 1, k, -1):
+        error = subtract(faces[t], face_at(g, t))
+        g = add(g, degeneracy_at(error, t - 1))
+    return g
+
+
 # Moore's algorithm for producing a filler of a horn
 # Based on Lemma 8.2.6 in Weibel 2003, pp 262.
 # The function filler() computes a hypermatrix, 
@@ -418,16 +437,8 @@ def filler(horn: np.ndarray, k: int, *, exact: bool = False) -> np.ndarray:
         raise ValueError("Horn length must be one more than the shortest face axis.")
     g = degen(np.zeros_like(horn[k]),0)
     add, subtract = (np.logical_xor, np.logical_xor) if g.dtype.kind == "b" else (np.add, np.subtract)
-    for r in range(k):
-        u = subtract(face(g, r), horn[r])
-        g = subtract(g, degen(u, r))
-    # begin the downward induction
-    t = len(horn)-1
-    while t > k:
-        z = degen(subtract(horn[t], face(g,t)), t-1)
-        g = add(g, z)
-        t -= 1
-    return g
+    return fill_additive_horn(horn, k, zero=g, face_at=face, degeneracy_at=degen,
+                              add=add, subtract=subtract)
 
 def standard_basis_matrix(m: int, n: int, i: int, j: int) -> np.ndarray:
     # Create a zero matrix of dimensions (m, n)

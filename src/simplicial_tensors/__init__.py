@@ -15,6 +15,8 @@ __all__ = [
     "tensor_chain_complex",
     "introspection_ops",
     "rank_shifted",
+    "sphere_cuts",
+    "lie_boundary_probes",
     "tensor_ops",
     "symbolic_tensor_ops",
 ]

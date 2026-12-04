@@ -14,11 +14,45 @@ its dependencies, output, and known execution or interpretation limits.
 - `experiments/convex_boundary_study.py` — Validation-tuned matrix regression with boundary and matched penalty controls. See [convex_boundary_study](experiments/convex_boundary_study.md).
 - `experiments/cospectral_proof.py` — Exhaustive mod-two boundary ranks for an atlas pair and a zero-boundary test for Petersen labelings. See [cospectral_proof](experiments/cospectral_proof.md).
 - `experiments/count_standard_basis_tensors.py` — Enumeration of coordinate tensors accepted by the degeneracy test. See [count_standard_basis_tensors](experiments/count_standard_basis_tensors.md).
+- `experiments/curtis_capped_commutator.py` — [An integral commutator with bounded multiplicities](experiments/curtis_capped_commutator.md).
+- `experiments/curtis_colored_primitive.py` — [Lie primitives by coloring and folding](experiments/curtis_colored_primitive.md).
+- `experiments/curtis_cyclic_cut_probe.py` — [Cyclic homology of circle cut words](experiments/curtis_cyclic_cut_probe.md).
+- `experiments/curtis_drinfeld_at_five.py` — [Solving Lie boundary equations with Drinfeld isogenies](experiments/curtis_drinfeld_at_five.md).
+- `experiments/curtis_first_cut_reduction.py` — [Transferring a marked coefficient to one-cut words](experiments/curtis_first_cut_reduction.md).
+- `experiments/curtis_lambda_at_five.py` — [Five-primary Curtis second-page groups](experiments/curtis_lambda_at_five.md).
+- `experiments/curtis_moore_weight_steps.py` — [Raising the weight of a Moore last face](experiments/curtis_moore_weight_steps.md).
+- `experiments/curtis_moore_word_rule.py` — [A word reduction from a weight-six Moore boundary](experiments/curtis_moore_word_rule.md).
+- `experiments/curtis_one_cut_kernel.py` — [Contracting the marked part of the one-cut kernel](experiments/curtis_one_cut_kernel.md).
+- `experiments/curtis_stem38_group_probes.py` — [Last-face coefficients of the stem-39 sources](experiments/curtis_stem38_group_probes.md).
+- `experiments/curtis_stem38_source_fibers.py` — [Ordered coefficients of the graded stem-39 sources](experiments/curtis_stem38_source_fibers.md).
+- `experiments/curtis_support_prism.py` — [Reducing the number of distinct cut sets](experiments/curtis_support_prism.md).
+- `experiments/curtis_tensor_difference_wedges.py` — [A weight-six bracket in tensor coordinates](experiments/curtis_tensor_difference_wedges.md).
+- `experiments/curtis_weight125.py` — [The weight-125 obstruction and an order-five control](experiments/curtis_weight125.md).
+- `experiments/curtis_weight125_alternating_cuts.py` — [Alternating over the last 37 cuts](experiments/curtis_weight125_alternating_cuts.md).
+- `experiments/curtis_weight125_block_normal_form.py` — [Testing a Lie normal form on five ordered blocks](experiments/curtis_weight125_block_normal_form.md).
+- `experiments/curtis_weight125_early_orbits.py` — [Cancelling early faces of a candidate filling](experiments/curtis_weight125_early_orbits.md).
+- `experiments/curtis_weight125_horn.py` — [The missing face of a Moore horn filler](experiments/curtis_weight125_horn.md).
+- `experiments/curtis_weight125_one_cut_pivot.py` — [Correcting a nonzero coordinate in the one-cut quotient](experiments/curtis_weight125_one_cut_pivot.md).
+- `experiments/curtis_weight125_one_cut_projection.py` — [Projecting weight-125 multidegrees onto the one-cut complex](experiments/curtis_weight125_one_cut_projection.md).
+- `experiments/curtis_weight125_outer_masks.py` — [Curtis coefficients for words with a common tail of cuts](experiments/curtis_weight125_outer_masks.md).
+- `experiments/curtis_weight125_prism_transfer.py` — [Moving a multidegree through the support prism](experiments/curtis_weight125_prism_transfer.md).
+- `experiments/curtis_weight125_reduced_unit.py` — [A unit coefficient after the support reduction](experiments/curtis_weight125_reduced_unit.md).
+- `experiments/curtis_weight125_repeated_probe.py` — [A weight-125 word on 36 generators](experiments/curtis_weight125_repeated_probe.md).
+- `experiments/curtis_weight125_six_block_lift.py` — [A partial Lie filling on six blocks](experiments/curtis_weight125_six_block_lift.md).
+- `experiments/curtis_weight125_squarefree.py` — [A squarefree coefficient of the calibrated last face](experiments/curtis_weight125_squarefree.md).
+- `experiments/curtis_weight125_support_families.py` — [Counting coefficients by the final two cuts](experiments/curtis_weight125_support_families.md).
+- `experiments/curtis_weight125_support_reduction.py` — [Individual coefficients after support reduction](experiments/curtis_weight125_support_reduction.md).
+- `experiments/curtis_weight125_tensor_readout.py` — [Face coefficients from interval tensors](experiments/curtis_weight125_tensor_readout.md).
+- `experiments/curtis_weight125_terminal_faces.py` — [Coefficients on words with one terminal cut](experiments/curtis_weight125_terminal_faces.md).
+- `experiments/curtis_weight125_tree_grafts.py` — [Bracket trees on the marked five-letter blocks](experiments/curtis_weight125_tree_grafts.md).
+- `experiments/curtis_weight125_unit_probe.py` — [A unit coefficient in weight 125](experiments/curtis_weight125_unit_probe.md).
+- `experiments/curtis_weight45_control.py` — [A weight-45 correction in degrees 47 and 46](experiments/curtis_weight45_control.md).
 - `experiments/degenerate_counterexample.py` — A matrix example separating selected filler recovery from filler uniqueness. See [degenerate_counterexample](experiments/degenerate_counterexample.md).
 - `experiments/dendroidal_representable_chains.py` — Signed chain matrices for two finite dendroidal representables, their boundaries, and relative boundary quotients. See [dendroidal_representable_chains](experiments/dendroidal_representable_chains.md).
 - `experiments/discrepancy_test.py` — Sampled reconstruction comparisons with tabular and plot outputs. See [discrepancy_test](experiments/discrepancy_test.md).
 - `experiments/examples_range_tensors.py` — Fixed range-tensor horn, degeneracy, and filler comparisons. See [examples_range_tensors](experiments/examples_range_tensors.md).
 - `experiments/filler_combinatorics.py` — Symbolic comparison of uncovered horn coordinates and Moore filler corrections. See [filler_combinatorics](experiments/filler_combinatorics.md).
+- `experiments/filtered_sphere_fibers.py` — Enumerates ordered Magnus coefficients after free simplicial group faces and computes a weight-two Curtis differential. See [the filtered fiber experiment](experiments/filtered_sphere_fibers.md).
 - `experiments/fixed_index_face_independence.py` — Floating-point rank checks on surviving coordinate images of each face. See [fixed_index_face_independence](experiments/fixed_index_face_independence.md).
 - `experiments/g115_g117_full_enumeration.py` — Exact mod-two boundary-rank histograms for all 720 labelings of each graph. See [g115_g117_full_enumeration](experiments/g115_g117_full_enumeration.md).
 - `experiments/homology_basis.py` — Exact normalized homology of tensor-generated submodules and sparse graph representations. See [homology_basis](experiments/homology_basis.md).
@@ -43,11 +77,15 @@ its dependencies, output, and known execution or interpretation limits.
 - `experiments/notebooks/petersen_coset_enumeration.sage` — SageMath notebook and script for Petersen permutation cosets. See [petersen_coset_enumeration](experiments/petersen_coset_enumeration.md).
 - `experiments/permutation_statistics.py` — Command-line cycle statistics and plots with bounded power tests. See [permutation_statistics](experiments/permutation_statistics.md).
 - `experiments/petersen_brd_right_cosets.py` — Exact Petersen deletion-boundary ranks from 30,240 distinct adjacency matrices. See [petersen_brd_right_cosets](experiments/petersen_brd_right_cosets.md).
+- `experiments/prime_weight_tensor_lie.py` — [Weight-five Lie homology at five](experiments/prime_weight_tensor_lie.md).
 - `experiments/random_zero_one_mask_cocycle_test.py` — Seeded checks of boundary linearity and cycles after masking and relabeling. See [random_zero_one_mask_cocycle_test](experiments/random_zero_one_mask_cocycle_test.md).
 - `experiments/sagemath_compatible_tensor_ops.py` — Demonstration of the package's SageMath or SymPy symbolic backend. See [sagemath_compatible_tensor_ops](api/sagemath_compatible_tensor_ops.md).
 - `experiments/sagemath_normalized_tensor_homology.py` — Exact tensor and relative horn homology over rational or prime fields using SymPy. See [sagemath_normalized_tensor_homology](experiments/sagemath_normalized_tensor_homology.md).
 - `experiments/shape_generator.py` — Bounded shape enumeration ordered by degree, axis count, and offset sum. See [shape_generator](experiments/shape_generator.md).
 - `experiments/simplicial_permutation_group.py` — Finite checks of cycle deletion under vertex removal. See [simplicial_permutation_group](experiments/simplicial_permutation_group.md).
+- `experiments/sphere_adams_comparison.py` — Verifies the chart inputs for four unstable sphere groups and a fifth group order at two. See [the comparison guide](experiments/sphere_adams_comparison.md).
+- `experiments/sphere_tensor_fibers.py` — Counts normalized tensor words by fibers, checks signed marked-face coefficients, and verifies two torsion cycles in Lie powers. See [the fiber experiment](experiments/sphere_tensor_fibers.md).
+- `experiments/tensor_lie_comparisons.py` — [First cohomology with Lie coefficients](experiments/tensor_lie_comparisons.md).
 - `experiments/three_by_three_kernels.py` — Enumerates all 512 binary three-by-three matrices and counts the degree-zero kernel planes on the maximal-rank locus. See [three_by_three_kernels](experiments/three_by_three_kernels.md).
 - `experiments/three_vertex_tensor_horn.py` — Computes the rank and cokernel of an inner horn restriction on a three-vertex tree. See [three_vertex_tensor_horn](experiments/three_vertex_tensor_horn.md).
 - `experiments/two_vertex_tensor_horn.py` — Computes the two-axis tensor horn on a two-vertex tree and the kernel and cokernel of restriction to the omitted face. See [two_vertex_tensor_horn](experiments/two_vertex_tensor_horn.md).

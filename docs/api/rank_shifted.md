@@ -79,3 +79,24 @@ supplied edge tensor represents a formal degree-one generator, and the result
 is the homology of that tensor-incidence complex. Its rank can depend on the
 coefficient field; it need not have the ordinary Betti numbers of the graph
 named by the metadata.
+
+## Ordered sphere tensors
+
+In degree $q$, a nonbasepoint simplex of the standard simplicial $r$-sphere
+has $r$ increasing cuts in $\{1,\ldots,q\}$. View them as the boundaries of
+$r+1$ nonempty intervals of vertices. A simplex is represented in an unshifted
+sparse tensor by the ordered tensor product of those interval indicator
+vectors. A face deletes a vertex in each factor. If a factor becomes empty,
+the image is the basepoint. A degeneracy repeats a vertex.
+
+The [sphere_cuts module](../../src/simplicial_tensors/sphere_cuts.py) obtains
+the vertex pullbacks from `SparseTensor.face` and `SparseTensor.degeneracy`.
+It retains just the resulting cut positions, so it need not expand products
+of interval vectors. The same pullbacks enumerate the preimages of a cut set
+under one face. In `normalized_word_boundary`, a factor is an ordered
+tuple of cuts. The result is a map from ordered words of such factors to
+integer coefficients. The normalization is the quotient by words with a
+common missing cut. The differential is the alternating sum of faces.
+
+`contraction_preimages` enumerates the signed source words that contribute to a
+specified coefficient of the [ordered cut contraction](../research/curtis_moore_lifts_at_five.md#coefficient-fibers-of-the-primitive).

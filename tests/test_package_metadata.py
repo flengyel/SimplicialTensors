@@ -24,6 +24,8 @@ def test_package_importable() -> None:
         "tensor_chain_complex",
         "introspection_ops",
         "rank_shifted",
+        "sphere_cuts",
+        "lie_boundary_probes",
         "tensor_ops",
         "symbolic_tensor_ops",
     }
