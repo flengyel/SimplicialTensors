@@ -68,6 +68,7 @@ its dependencies, output, and known execution or interpretation limits.
 - `experiments/cubic_enumeration_weights.py` — [Which cut count records a filling?](experiments/cubic_enumeration_weights.md).
 - `experiments/cubic_adjoint_enumeration.py` — [Counting signed inverse faces in the Lie cube](experiments/cubic_adjoint_enumeration.md).
 - `experiments/prime_shuffle_bockstein.py` — [Detecting the first odd-primary sphere class by its cut fibers](experiments/prime_shuffle_bockstein.md).
+- `experiments/odd_prime_cut_species.py` — [Which first- and last-cut pairs detect the odd-primary class](experiments/odd_prime_cut_species.md).
 - `experiments/shuffle_fiber_support.py` — [Counting the cut multisets supporting the signed shuffle](experiments/shuffle_fiber_support.md).
 - `experiments/cubic_obstruction_cutoffs.py` — [Bounds on lifting the cubic class in the cut quotients of the five-sphere model](experiments/cubic_obstruction_cutoffs.md).
 - `experiments/suspended_cubic_obstruction.py` — [Double suspension and the lift through cut quotient 86](experiments/suspended_cubic_obstruction.md).

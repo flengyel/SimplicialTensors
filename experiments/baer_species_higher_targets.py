@@ -10,6 +10,7 @@ from math import comb, prod
 from baer_double_cut_probe import balanced_bracket, face_preimages, lift_coefficient
 from baer_higher_coefficients import allowable_lifts, shuffle_stages
 from baer_species_coordinates import merged_shuffle_coordinate
+from cut_gaussian_boundaries import gaussian_binomial
 from simplicial_tensors.sphere_cuts import cut_face_preimages, cut_word_face
 
 
@@ -19,6 +20,51 @@ def fiber_sizes(word):
 
 def moments(sizes):
     return tuple(sum(comb(m, k) for m in sizes) for k in (2, 3))
+
+
+@cache
+def plane_count(size, field):
+    """Two-dimensional subspaces on a fiber, by the Gaussian binomial polynomial."""
+    if size < 2:
+        return 0
+    return sum(c * field**i for i, c in enumerate(gaussian_binomial(size, 2)))
+
+
+def gaussian_total(sizes, field):
+    return sum(plane_count(m, field) for m in sizes)
+
+
+def decode_occupancies(total, degree, field):
+    """Recover a normalized word's fiber-size histogram when field**2 >= degree."""
+    assert field**2 >= degree
+    size = 2
+    while plane_count(size, field) <= total:
+        size += 1
+    counts = Counter()
+    for m in range(size - 1, 1, -1):
+        counts[m], total = divmod(total, plane_count(m, field))
+    counts[1] = degree - sum(counts.values())
+    assert counts[1] >= 0
+    return counts
+
+
+def check_gaussian_counts(sizes, other, parents, expected_four, expected_planes):
+    other_sizes = list(fiber_sizes(other).values())
+    four = sum(comb(m, 4) for m in other_sizes) - sum(comb(m, 4) for m in sizes)
+    assert four == expected_four
+    for field in (2, 3, 5, 7):
+        total = gaussian_total(sizes, field)
+        other_total = gaussian_total(other_sizes, field)
+        delta = other_total - total
+        assert delta > 0 and delta % field == 2 % field
+        if field == 2:
+            assert delta == expected_planes
+        if field**2 >= len(sizes):
+            assert decode_occupancies(total, len(sizes), field) == Counter(sizes)
+            assert decode_occupancies(other_total, len(sizes), field) == Counter(other_sizes)
+        for _, parent in parents:
+            assert gaussian_total(fiber_sizes(parent).values(), field) == total - 1
+    print(f"Four-subset difference {four:,}; two-plane difference over F2 {expected_planes:,}.")
 
 
 def singleton_splits(word, degree, lift_pairs):
@@ -151,13 +197,13 @@ def main():
     check_small(15, 48, (11, 8))
     for indices, expected_support in [((1, 2), 8), ((1, 1, 2), 128), ((2, 1, 2), 10368)]:
         check_support(2, indices, expected_support)
-    for r, degree, weight, removed, replacement, expected, digits in [
+    for r, degree, weight, removed, replacement, expected, digits, four, planes in [
         (9, 42, 128, (1, 1, 2, 4, 16, 16, 16), (3, 6, 8, 8, 8, 11, 21),
-         (17259, 170380, 146029084868, -1, 1), 636),
+         (17259, 170380, 146029084868, -1, 1), 636, 1079, 730860048964),
         (9, 43, 256, (1, 1, 2, 8, 16, 32, 32), (3, 5, 6, 12, 12, 27, 36),
-         (70187, 1432076, 627189298519009722562, 1, -1), 1272),
+         (70187, 1432076, 627189298519009722562, 1, -1), 1272, 3655, 780915168155947168684),
         (10, 43, 128, (1, 1, 16, 32, 32, 32), (3, 15, 18, 19, 30, 39),
-         (21547, 257548, 36893488297743024322, 1, -1), 666),
+         (21547, 257548, 36893488297743024322, 1, -1), 666, 8257, 50362877931944551967410),
     ]:
         dimension, slots = (2*r, weight//2) if r % 2 else (r, weight)
         lift_pairs, indices = allowable_lifts(dimension, slots, degree)[0]
@@ -181,6 +227,7 @@ def main():
               f"{total_splits:,} normalized inverse faces, two at lift pair count; "
               f"Bockstein {result[-2]:+d}, comparison boundary {bracket:+d}.")
         print(f"Weights {weight} and {weight+1} both realize the pair/triple counts {moments(sizes)}.")
+        check_gaussian_counts(sizes, other, parents, four, planes)
         counts = Counter()
         for depth, (size, _) in enumerate(reversed(stages)):
             counts[size] += 2**depth

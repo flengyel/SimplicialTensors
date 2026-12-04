@@ -48,6 +48,34 @@ At [lower weights](baer_fiber_species.md) the triple count excluded every heavie
 
 The substitutions preserve the number of occupied cuts and add $r$ incidences. Assign the new incidences cyclically to the $w+1$ tensor labels, proceeding in cut order. Every cut has size at most $w+1$, so each label occurs at most once per cut. There are $r(w+1)$ incidences, giving precisely $r$ cuts per label. This realizes the collisions by tensor words. Thus the pair and triple counts cannot isolate these coordinates from the next weight. Determining the image of a sphere class still requires control of the incoming boundaries and the higher-weight terms of a group representative.
 
+## What Gaussian counts distinguish
+
+For a cut with label set $U$, give the vector space $\mathbb F_t^U$ its basis indexed by $U$, where $t$ is a prime power. If $m=|U|\ge2$, the number of two-dimensional subspaces is the Gaussian binomial
+
+$$
+g_m(t)=\frac{(t^m-1)(t^{m-1}-1)}{(t^2-1)(t-1)}.
+$$
+
+Set $g_0(t)=g_1(t)=0$ and sum over the cuts to obtain $G_t(W)=\sum_j g_{m_j}(t)$. A face that merges disjoint nonempty fibers preserves each plane from either fiber. The span of a basis vector from each is an additional plane. Thus $G_t$ increases under every surviving interior face, and a degeneracy preserves it. The field serves to count subspaces; the Bockstein calculation above still uses integers.
+
+The following differences subtract the count at weight $w$ from the count for its specified replacement at weight $w+1$.
+
+| Weight and sphere | Four-element subsets | Two-planes over $\mathbb F_2$ |
+|---|---:|---:|
+| 128, $S^{10}$ | 1,079 | 730,860,048,964 |
+| 256, $S^{10}$ | 3,655 | 780,915,168,155,947,168,684 |
+| 128, $S^{11}$ | 8,257 | 50,362,877,931,944,551,967,410 |
+
+At $t=3,5,7$ all three Gaussian differences are positive and congruent to $2$ modulo $t$. Indeed $g_m(t)\equiv1\pmod t$ for $m\ge2$, and each replacement removes two singleton cuts. Counting individual labels at every cut already gives $\sum_j m_j=rw$ and recovers the weight. Gaussian counts can recover more.
+
+**Proposition.** At fixed normalized degree $d$, the single integer $G_t(W)$ determines the multiplicity of every fiber size if $t^2\ge d$.
+
+For $m\ge3$ one has $g_m(t)/g_{m-1}(t)=(t^m-1)/(t^{m-2}-1)>t^2$. At the largest size whose multiplicities differ, one extra fiber contributes more than $d$ smaller fibers can contribute. Since $g_2(t)=1$, the multiplicities at every size at least two are determined. The remaining cuts are singletons. In particular $t=7$ recovers the three full histograms in the table.
+
+For the weight-256 coordinate, each of its two contributing parents splits a two-element fiber into singletons. The Gaussian count of each parent is therefore exactly one below the count of the coordinate at every $t$. Any upper cutoff retaining the coordinate also retains these parents, and the computed incoming boundary still has coefficient $-1$ there.
+
+The single-coordinate obstruction applies to other species as well. Suppose a statistic is invariant under permuting the tensor factors and never decreases under a nonzero face. An upper cutoff retaining the chosen word retains its parent. Every term of the comparison bracket is a permutation of that parent's factors, so the whole bracket survives. Its boundary coefficient on the chosen word remains a unit. A test using several coordinates can escape this obstruction. For the [first odd-primary sphere class](odd_prime_cut_species.md), a signed sum of evaluations on two types of cut pairs cancels on every incoming boundary modulo the prime.
+
 Run the [calculation](../../experiments/baer_species_higher_targets.py) from the repository root.
 
 ~~~sh
