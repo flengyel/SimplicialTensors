@@ -38,7 +38,28 @@ $$
 70{,}125,\qquad 70{,}126,\qquad 70{,}132,\qquad 70{,}156.
 $$
 
-Apply this separately to the multidegree components of $z$. A cocycle detecting $z$ in this quotient must have a nonzero restriction at **at least one of these four counts**, even if it can distinguish every ordered tensor word at $70{,}187$. Determining whether the resulting representative bounds requires comparing the lower counts together. Survival to sphere homotopy is a separate question.
+For a definite representative, choose the **first** eligible $j$ for the unique letter in each multidegree $M$. Write $z_M$ for its contribution to $z$, and set $R=z-\partial\sum_M(-1)^j s_M(z_M)$. A cocycle detecting $z$ in the quotient must have a nonzero restriction at one of these four counts because $R$ represents the same class.
+
+## The four residual coefficients
+
+Let $W$ be the selected ordered word and $P=s(W)$ its lift at cut 28. We computed the coefficient of $R$ at each of the four words $d_iP$ below the original count. The table concerns one ordered coordinate at each count. The three middle columns group the antecedents allowed by the chosen section according to their original coefficient in $z$.
+
+| Pair count | Face $i$ | Original $+1$ | Original $-1$ | Original zero | Coefficient in $R$ |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 70,125 | 43 | 1 | 0 | 0 | $+1$ |
+| 70,126 | 42 | 1 | 0 | 0 | $-1$ |
+| 70,132 | 41 | 2 | 2 | 11 | $0$ |
+| 70,156 | 40 | 8 | 8 | 479 | $0$ |
+
+The ordered sizes of $d_iP$ locate the $1,63$ split at 28 and determine the tail face $i$. We enumerated every split of that tail fiber with the prescribed left size, restored cut 28, and reapplied the chosen section. This leaves respectively 1 of 2, 1 of 3, 15 of 15, and 495 of 495 inverse splits in table order. Each original coefficient is the signed sum of the two admissible shuffle coefficients divided by two. Subtracting the signed section boundary multiplies it by $-(-1)^{28+i}$.
+
+## Removing all four counts together
+
+There is an integral change of representative that removes the **entire four counts** simultaneously. For each bracket monomial in an integral expansion of $z_M$, split a cut of size 64 between 2 and 33 into fibers of sizes 2 and 62. Choose two occurrences among the leaves for the left fiber. Two equal letters may receive different lifts: evaluate the given bracket tree on the lifted leaves. Applying the restoring face returns its original bracket leaf by leaf. Choosing an expansion suffices to construct a chain whose boundary has the required projection.
+
+This split lowers the parent count from $70{,}187$ to $70{,}063$. The restoring face adds $124$. The two neighboring products are $64\cdot2$ and $62\cdot64$; every other surviving face below the restoring count adds one of $1,2,8,32$. Consequently the new representative, obtained by subtracting this signed boundary from $z$, is supported on $70{,}064$, $70{,}065$, $70{,}071$, and $70{,}095$ in the quotient. Subtracting the two choices of lift gives a single boundary relating the old and new representatives. In particular neither lone odd coefficient in the table gives a homology obstruction at those four counts.
+
+A $31,33$ split sharpens the bound. Its parent has count $69{,}164$; the restoring face adds $1{,}023$. A competing face below that count can add only $1,2,8,32,128$ or $512$. Thus this representative is supported at pair counts at most $69{,}676$. The largest permitted count can depend on the word: the face that adds $512$ vanishes on the specific ordered lift tested. The code checks all 45 normalized faces of each sample and all 32 interior choices of split position in the occupancy calculation. Whether the full cycle bounds, or detects a sphere class, remains open.
 
 The [companion calculation](baer_shared_cut_orientations.md) gives an explicit integral boundary on 36 ordered coordinates and evaluates its residual on a further coordinate. Run the [marked-cut test](../../experiments/baer_shared_cut_boundary.py) from the repository root with
 

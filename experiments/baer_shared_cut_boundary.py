@@ -1,12 +1,13 @@
 """Test the incoming Lie boundary at the lowest pair count of the weight-256 Bockstein."""
 from collections import Counter
+from itertools import combinations
 from math import comb
 
 from baer_double_cut_probe import lift_coefficient
 from baer_species_coordinates import merged_shuffle_coordinate
 from baer_species_higher_targets import fiber_sizes, singleton_splits
 from prime_shuffle_bockstein import right_comb
-from simplicial_tensors.sphere_cuts import cut_word_face, normalized_word_boundary
+from simplicial_tensors.sphere_cuts import cut_face_preimages, cut_word_face, normalized_word_boundary
 
 
 def pairs(sizes):
@@ -15,8 +16,14 @@ def pairs(sizes):
 
 def lift_word(word, cut, marked_letter):
     """Split a cut, sending one letter type to its left copy, all others to the right."""
-    return tuple(tuple(i + (i > cut or (i == cut and letter != marked_letter))
-                       for i in letter) for letter in word)
+    left = {k for k, letter in enumerate(word) if letter == marked_letter}
+    return split_occurrences(word, cut, left)
+
+
+def split_occurrences(word, cut, left):
+    """Lift individual leaves of a bracket before applying its commutators."""
+    return tuple(tuple(i + (i > cut or (i == cut and k not in left)) for i in letter)
+                 for k, letter in enumerate(word))
 
 
 def check_signed_bracket():
@@ -34,6 +41,14 @@ def check_signed_bracket():
             if pairs(fiber_sizes(image).values()) == target_score:
                 projected[image] += coefficient * sign
     assert projected == {w: -c for w, c in target.items()}
+    # Equal letters can occupy different leaves. Recover every coefficient
+    # after deliberately giving two such leaves different lifts.
+    source = split_occurrences(word, 1, {0, 2})
+    assert word[2] == word[3] and source[2] != source[3]
+    restored = Counter()
+    for term, coefficient in right_comb(source).items():
+        restored[cut_word_face(term, 6, 1, normalized=True)] += coefficient
+    assert restored == target
     print(f'Signed bracket control: projected boundary equals minus the {len(target)}-term bracket.')
 
 
@@ -61,6 +76,59 @@ def check_marked_pair(target, stages):
     # Control: moving just the first mark can leave uncancelled placements.
     moved = odd_splits(63, 192)
     assert moved.symmetric_difference({254 - i for i in moved}) == {62, 64, 190, 192}
+
+
+def inverse_splits(word, face, left_size):
+    """All ordered normalized lifts through one face with the specified left occupancy."""
+    slots = [i for i, letter in enumerate(word) if face in letter]
+    assert 0 < left_size < len(slots)
+    choices = [tuple(cut_face_preimages(letter, 44, face)) for letter in word]
+    for left in combinations(slots, left_size):
+        selected = set(left)
+        yield tuple(options[0] if len(options) == 1 or i in selected else options[1]
+                    for i, options in enumerate(choices))
+
+
+def check_four_residuals(lifted, cut, stages):
+    """Evaluate z - ∂s(z) at the four faces of the selected ordered lift below the cutoff."""
+    sizes = fiber_sizes(lifted)
+    # All section images split an early 64 as 1,63. That pattern survives the
+    # four tail merges and identifies the unique section cut in each resulting
+    # profile. The unequal tail increments identify which face to invert.
+    expected = {
+        # face: pair count, raw inverse splits, z histogram of section parents, residual
+        40: (70156, 495, {-1: 8, 0: 479, 1: 8}, 0),
+        41: (70132, 15, {-1: 2, 0: 11, 1: 2}, 0),
+        42: (70126, 3, {1: 1}, -1),
+        43: (70125, 2, {1: 1}, 1),
+    }
+    for face, (score, split_count, tally, residual) in expected.items():
+        row = cut_word_face(lifted, 44, face, normalized=True)
+        row_sizes = fiber_sizes(row)
+        assert pairs(row_sizes.values()) == score
+        assert [j for j in range(2, 34) if (row_sizes[j], row_sizes[j+1]) == (1, 63)] == [cut]
+        assert comb(row_sizes[face], sizes[face]) == split_count
+
+        histogram = Counter()
+        for parent in inverse_splits(row, face, sizes[face]):
+            top = cut_word_face(parent, 44, cut, normalized=True)
+            if top is None:
+                continue
+            marked, = (letter for letter in top if 42 in letter)
+            canonical_cut = next(i for i in marked if 2 <= i <= 33)
+            if canonical_cut != cut or lift_word(top, cut, marked) != parent:
+                continue
+            terms = [(-1)**j * lift_coefficient(word, stages, 44)
+                     for j, word in singleton_splits(top, 43, 70186)]
+            assert len(terms) == 2 and sum(terms) % 2 == 0
+            histogram[sum(terms) // 2] += 1
+        assert histogram == tally
+        # The signed section uses (-1)^cut. Subtract its boundary; the
+        # original Bockstein has zero coefficient at all four lower counts.
+        value = (-1)**(1 + face + cut) * sum(z * n for z, n in histogram.items())
+        assert value == residual
+        print(f'Face {face}, pair count {score}: {split_count} inverse splits, '
+              f'{sum(histogram.values())} section parents, residual {value:+d}.')
 
 
 def check_weight_256():
@@ -91,6 +159,33 @@ def check_weight_256():
                            37: 71148, 39: 70252, 40: 70156, 41: 70132,
                            42: 70126, 43: 70125}
 
+    # Compare the old section with two other ways of lifting a bracket.
+    # Permuting leaves in an associative expansion preserves the occupancies.
+    two = {i for i, letter in enumerate(target) if 41 in letter}
+    eligible = [i for i, letter in enumerate(target) if cut in letter]
+    assert len(two) == 2 and two.issubset(eligible)
+    previous = {70125, 70126, 70132, 70156}
+    for left, levels, observed in (
+        ({i for i, letter in enumerate(target) if letter == marked}, previous, previous),
+        (two, {70064, 70065, 70071, 70095}, {70064, 70065, 70071, 70095}),
+        (set(eligible[:31]), {69165, 69166, 69172, 69196, 69292, 69676},
+         {69165, 69166, 69172, 69196, 69292}),
+    ):
+        size = len(left)
+        parent = split_occurrences(target, cut, left)
+        images = {i: image for i in range(45)
+                  if (image := cut_word_face(parent, 44, i, normalized=True)) is not None}
+        assert images[cut] == target
+        actual = {i: pairs(fiber_sizes(w).values()) for i, w in images.items()}
+        assert [i for i, count in actual.items() if count == target_score] == [cut]
+        assert {v for v in actual.values() if v < target_score} == observed
+        for j in range(2, 34):
+            profile = sizes[:j-1] + (size, 64-size) + sizes[j:]
+            base = pairs(profile)
+            possible = [base + a*b for a, b in zip(profile, profile[1:])]
+            assert [i for i, v in enumerate(possible, 1) if v == target_score] == [j]
+            assert {v for v in possible if v < target_score} == levels
+        print(f'Split {size}+{64-size}, possible lower counts: {sorted(levels)}.')
     # For every permissible cut in the leading profile, find *all possible*
     # competing face scores. Some of those faces may vanish on a given word.
     for j in range(2, 34):
@@ -101,6 +196,7 @@ def check_weight_256():
         assert {k for k in possible if k < target_score} == {70125, 70126, 70132, 70156}
     print(f'Weight 256: singleton letter {marked}, split cut {cut}, source score {source_score}.')
     print('Nonzero normalized faces (index, pair count):', sorted(face_scores.items()))
+    check_four_residuals(lifted, cut, stages)
 
 
 if __name__ == '__main__':
