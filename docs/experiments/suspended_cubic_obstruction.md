@@ -43,7 +43,7 @@ injective. The cycle $c$ maps to a generator, so $[c]$ generates the group on th
 
 The cubic class lifts to $\pi_{11}(G/\gamma_9G)_{(3)}$ since $H_{10}(NL^w A_4)_{(3)}=0$ for $4\le w\le8$. Its connecting class in $\pi_{10}(\gamma_9G)_{(3)}$ is consequently a multiple of $[c]$. Write $J$ for the image of $\gamma_9G$ in $Q_{86}(G)$. The connecting class maps to zero in $\pi_{10}J$ after localization: the quotient kills the actual cycle $c$. Naturality of the homotopy exact sequence for $G\to G/\gamma_9G$ and $Q_{86}(G)\to Q_{86}(G)/J$ now lifts the image of the cubic class to $\pi_{11}Q_{86}(G)_{(3)}$. In degrees through twelve, $J$ maps trivially into $Q_2(G)$, since a length-nine word has at least 36 incidences. Therefore the new lift restricts to $a$. This argument does not specify a Moore word for $u$ or the last cutoff at which $a$ lifts.
 
-Together with the upper bound, this places the first obstructed quotient $Q_T$ in the interval $87\le T\le112$. At old count 14 the occupancy sequence $(1,1,2,2,3,3,3,3)$ permits a tie between the distinguished face and another face. The one-face argument does not decide whether a signed combination of lifts cancels the tied terms.
+Together with the upper bound, this places the first obstructed quotient $Q_T$ in the interval $87\le T\le112$. At old count 14 the occupancy sequence $(1,1,2,2,3,3,3,3)$ permits a tie between the distinguished face and another face. The one-face argument leaves these terms unresolved. An [explicit composite cycle](composed_cubic_cut.md) avoids this count altogether and gives a lift through $Q_{94}$.
 
 ## Reproduction and comparisons
 

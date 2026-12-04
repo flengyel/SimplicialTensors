@@ -50,6 +50,7 @@ its dependencies, output, and known execution or interpretation limits.
 - `experiments/sphere_fiber_filtration.py` — [The filtration by pairs in each cut fiber](experiments/sphere_fiber_filtration.md).
 - `experiments/hopf_fiber_quotients.py` — [Cut quotients detecting Hopf and Serre classes](experiments/hopf_fiber_quotients.md).
 - `experiments/cut_pair_lie_benchmark.py` — [Detecting an order-two image from the 3-sphere by cut pairs](experiments/cut_pair_lie_benchmark.md).
+- `experiments/two_primary_cut_bounds.py` — [Cut quotients detecting the square and cube of the Hopf map](experiments/two_primary_cut_bounds.md).
 - `experiments/odd_cubic_cutoffs.py` — [Cubic order-three cycles and verification by inverse cut fibers](experiments/odd_cubic_cutoffs.md).
 - `experiments/cut_gaussian_boundaries.py` — [Gaussian inverse-face counts and explicit cubic cycles](experiments/cut_gaussian_boundaries.md).
 - `experiments/cubic_enumeration_weights.py` — [Which cut count records a filling?](experiments/cubic_enumeration_weights.md).
@@ -58,6 +59,7 @@ its dependencies, output, and known execution or interpretation limits.
 - `experiments/shuffle_fiber_support.py` — [Counting the cut multisets supporting the signed shuffle](experiments/shuffle_fiber_support.md).
 - `experiments/cubic_obstruction_cutoffs.py` — [Bounds on lifting the cubic class in the cut quotients of the five-sphere model](experiments/cubic_obstruction_cutoffs.md).
 - `experiments/suspended_cubic_obstruction.py` — [Double suspension and the lift through cut quotient 86](experiments/suspended_cubic_obstruction.md).
+- `experiments/composed_cubic_cut.py` — [An explicit weight-nine obstruction and the lift through cut quotient 94](experiments/composed_cubic_cut.md).
 - `experiments/cubic_signed_profiles.py` — [What signed fiber profiles detect](experiments/cubic_signed_profiles.md).
 - `experiments/whitehead_cut_squares.py` — [Whitehead squares from complementary cuts](experiments/whitehead_cut_squares.md).
 - `experiments/degenerate_counterexample.py` — A matrix example separating selected filler recovery from filler uniqueness. See [degenerate_counterexample](experiments/degenerate_counterexample.md).

@@ -1,6 +1,6 @@
 # Why the top cubic class fails to lift to the five-sphere
 
-Let $G=F[S^4]$ be Milnor's free simplicial group on the four-sphere. Its eleventh homotopy group is $\pi_{12}(S^5)$. The [integral shuffle calculation](cut_gaussian_boundaries.md#which-lyndon-coefficients-survive) gives a cycle $z$ with 1,200 bracket terms in the third Lie power of the abelianization of $G$. It detects an element of order three when only words with at most one pair of coincident cuts are retained. This element lifts through cutoff 86 after localization at three, yet it has no lift to the sphere group. A different class, in weight nine, accounts for the $3$-primary part of $\pi_{12}(S^5)$.
+Let $G=F[S^4]$ be Milnor's free simplicial group on the four-sphere. Its eleventh homotopy group is $\pi_{12}(S^5)$. The [integral shuffle calculation](cut_gaussian_boundaries.md#which-lyndon-coefficients-survive) gives a cycle $z$ with 1,200 bracket terms in the third Lie power of the abelianization of $G$. It detects an element of order three when only words with at most one pair of coincident cuts are retained. This element lifts through cutoff 94 after localization at three, yet it has no lift to the sphere group. A different class, in weight nine, accounts for the $3$-primary part of $\pi_{12}(S^5)$.
 
 ## The cubic class in the second quotient
 
@@ -26,9 +26,9 @@ The class $[z]$ generates the $\lambda_2$ entry. The weight-nine class in degree
 
 ## Bounds for the first obstructed cut quotient
 
-For $t\ge2$, consider whether $a$ lies in the image of $\pi_{11}(Q_t)_{(3)}\to\pi_{11}(Q_2)_{(3)}$. These images decrease with $t$. Let $T$ be the first cutoff at which the image omits $a$. The elementary lower central comparison gives $49\le T\le112$. Splitting cut positions and suspending an obstruction representative improve the bounds to
+For $t\ge2$, consider whether $a$ lies in the image of $\pi_{11}(Q_t)_{(3)}\to\pi_{11}(Q_2)_{(3)}$. These images decrease with $t$. Let $T$ be the first cutoff at which the image omits $a$. The elementary lower central comparison gives $49\le T\le112$. Splitting cut positions and double suspension first give a lift through cutoff 86. [Composing two cubic cycles](composed_cubic_cut.md) gives the sharper bounds
 $$
-87\le T\le112.
+95\le T\le112.
 $$
 
 For the preliminary lower bound, $[z]$ survives through weights strictly less than nine. Equivalently, its cubic class lifts through $G/\gamma_9G$ after localization. One can see the lift directly by lifting successively along the central extensions with kernels $L^w A$, for $4\le w\le8$. Their degree-ten obstruction groups vanish at three. Clear the finitely many denominators to obtain an integral Moore chain in $G$ whose last face lies in $\gamma_9G$ and whose cubic class is a multiple of $[z]$ prime to three. In degree 10 a word of weight nine distributes 36 incidences among ten positions. Moving an incidence from a larger fiber to a smaller one reduces $\nu$ whenever their sizes differ by at least two. Thus the minimum is $6\binom42+4\binom32=48$. Extra letters can only increase the count. The chain defines a cycle in $Q_{48}$; its image in $Q_2$ is the stipulated multiple of $a$. Multiplication by its inverse modulo three gives a lift of $a$.
