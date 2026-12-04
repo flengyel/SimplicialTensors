@@ -4,8 +4,8 @@ from collections import Counter
 from itertools import combinations, product
 from math import comb, factorial
 
-from simplicial_tensors.sphere_cuts import normalized_word_boundary
-from filtered_sphere_fibers import apply_face, commutator, magnus_coefficient
+from simplicial_tensors.sphere_cuts import cut_degeneracy, cut_face, normalized_word_boundary
+from filtered_sphere_fibers import apply_face, commutator, magnus_coefficient, magnus_coefficients
 from sphere_fiber_filtration import cut_pair_count, profile_pair_count
 from sphere_tensor_fibers import fibers, multinomial
 
@@ -62,6 +62,39 @@ def check_suspended_hopf():
     print("The representative [g12,g13] has four trivial group faces.")
 
 
+def hopf_on_generator(pair):
+    if pair is None:
+        return ()
+    a, b = pair
+    return commutator((((a,), 1),), (((b,), 1),))
+
+
+def check_filtered_hopf_map():
+    # The target is the free group on the one-cut generators. Test every
+    # generator through the top degree of the prime-seven calculation.
+    for degree in range(2, 15):
+        for pair in combinations(range(1, degree + 1), 2):
+            word = hopf_on_generator(pair)
+            for index in range(degree + 1):
+                assert apply_face(word, degree, index) == hopf_on_generator(cut_face(pair, degree, index))
+                repeated = tuple((cut_degeneracy(cuts, degree, index), exponent) for cuts, exponent in word)
+                assert repeated == hopf_on_generator(cut_degeneracy(pair, degree, index))
+
+    # In a substituted product the old overlaps remain, even when a
+    # higher term of either commutator adds further occurrences.
+    pairs = list(combinations(range(1, 5), 2))
+    supports = {}
+    for pair in pairs:
+        terms = magnus_coefficients(hopf_on_generator(pair), 5)
+        supports[pair] = [term for term in terms if term]
+        assert all({cut[0] for cut in term} == set(pair) for term in supports[pair])
+    for left, right in product(pairs, repeat=2):
+        old_count = cut_pair_count((left, right))
+        counts = {cut_pair_count(a + b) for a in supports[left] for b in supports[right]}
+        assert min(counts) == old_count
+    print("Hopf substitution commutes with faces and degeneracies through degree 14.")
+
+
 def check_serre_profiles():
     """Count first Serre class input words by profile, without expanding the class."""
     for prime in (2, 3, 5):
@@ -77,5 +110,6 @@ def check_serre_profiles():
 
 if __name__ == "__main__":
     check_hopf()
+    check_filtered_hopf_map()
     check_suspended_hopf()
     check_serre_profiles()

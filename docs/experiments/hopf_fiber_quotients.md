@@ -40,6 +40,8 @@ Every Moore chain of degree $m$ in $F[S^1]$ lies in $\gamma_m$. Indeed, for $k<m
 
 For any prime $p$, set $n=2p-1$. Bartholdi and Mikhailov identify the first Serre class of order $p$ in $\pi_{2p}(S^2)$ with a surviving class of weight $2p$ in degree $2p-1$ and describe its leading Lie representative. Applying the lemma shows that its image in $\pi_{2p-1}Q_2$ still has order $p$. For example $Q_2$ detects the order-five subgroup of $\pi_{10}(S^2)$ while $Q_1$ kills it. This uses their identification of the class; it gives no value for the separate prime-five stem-38 differential. [Bartholdi and Mikhailov, §1.3, after (1.3)](https://arxiv.org/html/1805.10894#S1.SS3) · [Theorem 8.1 and Examples 8.4–8.5](https://arxiv.org/html/1805.10894#S8)
 
+The Hopf map substitutes the commutator of the singleton cuts at $a$ and $b$ for the generator with cut set $\{a,b\}$. Every term of positive degree in its Magnus expansion uses both cuts. Consequently the substitution induces a map on each cut quotient. The experiment checks the simplicial identities for this map through degree 14 and tests the overlap count on products of two substituted generators. This map identifies the [order-five and order-seven shuffles on the three-sphere](prime_shuffle_bockstein.md) using the detection just proved for the two-sphere.
+
 A [weight-four calculation on the 2-sphere](cut_pair_lie_benchmark.md) uses the first thresholds that distinguish triples from double occurrences.
 
 ## Reproduction
