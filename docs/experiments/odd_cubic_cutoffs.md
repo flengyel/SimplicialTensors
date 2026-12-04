@@ -51,6 +51,16 @@ Given $z$, start with the single equation $h(z)=1$ over $\mathbb F_3$. Set free 
 
 Both searches started with the cycle alone. Each returned a functional taking the value $1$ on the cycle. An exhaustive check by direct face substitution gives zero on every incoming column for each returned functional.
 
+## A counting question for the next calculation
+
+Let $N_{r,w}(k)$ count ordered $w$-tuples of $r$-element subsets whose union is a fixed $k$-element set. Counting tuples in an $x$-element set by the size of their union gives
+$$
+\binom{x}{r}^{w}=\sum_k N_{r,w}(k)\binom{x}{k}.
+$$
+This gives an independent rank check using both kinds of Stirling number. The signed numbers of the first kind expand the falling factorial $r!\binom{x}{r}$ in ordinary powers of $x$. The numbers of the second kind convert each power back to falling factorials. For cubic words with $k>r$, all cyclic orbits have size three, giving $N_{r,3}(k)/3$ Lyndon rows.
+
+A different refinement retains the order of the fibers. Fix a total order on their types. For a profile with $h_C$ fibers of type $C$, the Gaussian multinomial is the generating polynomial for inversions in the orderings of that profile. At parameter $1$ it gives the current multinomial count. The next comparison is whether an ordering statistic predicts signed cancellations or reduces the search for a detector. The pair count alone is constant on all these orderings.
+
 ## Reproduction
 
 From the repository root, the first command verifies the integral cycles and the functionals using inverse faces. The second finds the functionals from the cycles and then constructs every incoming boundary to check them independently. Both commands include the simplicial 2-sphere as a control.
