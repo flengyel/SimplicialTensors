@@ -51,6 +51,11 @@ its dependencies, output, and known execution or interpretation limits.
 - `experiments/hopf_fiber_quotients.py` — [Cut quotients detecting Hopf and Serre classes](experiments/hopf_fiber_quotients.md).
 - `experiments/cut_pair_lie_benchmark.py` — [Detecting an order-two image from the 3-sphere by cut pairs](experiments/cut_pair_lie_benchmark.md).
 - `experiments/odd_cubic_cutoffs.py` — [Cubic order-three cycles and verification by inverse cut fibers](experiments/odd_cubic_cutoffs.md).
+- `experiments/cut_gaussian_boundaries.py` — [Gaussian inverse-face counts and explicit cubic cycles](experiments/cut_gaussian_boundaries.md).
+- `experiments/cubic_enumeration_weights.py` — [Which cut count records a filling?](experiments/cubic_enumeration_weights.md).
+- `experiments/cubic_adjoint_enumeration.py` — [Counting signed inverse faces in the Lie cube](experiments/cubic_adjoint_enumeration.md).
+- `experiments/prime_shuffle_bockstein.py` — [An integral order-five cycle from the signed shuffle](experiments/prime_shuffle_bockstein.md).
+- `experiments/cubic_signed_profiles.py` — [What signed fiber profiles detect](experiments/cubic_signed_profiles.md).
 - `experiments/whitehead_cut_squares.py` — [Whitehead squares from complementary cuts](experiments/whitehead_cut_squares.md).
 - `experiments/degenerate_counterexample.py` — A matrix example separating selected filler recovery from filler uniqueness. See [degenerate_counterexample](experiments/degenerate_counterexample.md).
 - `experiments/dendroidal_representable_chains.py` — Signed chain matrices for two finite dendroidal representables, their boundaries, and relative boundary quotients. See [dendroidal_representable_chains](experiments/dendroidal_representable_chains.md).

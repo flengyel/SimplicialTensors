@@ -70,6 +70,14 @@ def boundary(chain, degree):
     return {word: value for word, value in image.items() if value}
 
 
+def seed_chains():
+    """The original 30-term integral lift and its 45-term Bockstein cycle."""
+    filling = dict(zip(basis(2, 6), BASE_FILLING, strict=True))
+    triple = boundary(filling, 6)
+    assert triple and all(value % 3 == 0 for value in triple.values())
+    return filling, {word: value // 3 for word, value in triple.items()}
+
+
 def prepend_cut(chain, sign):
     """Make a candidate in the next sphere; check its two identities afresh."""
     return {
@@ -225,10 +233,7 @@ def main():
     parser.add_argument('--discover', action='store_true',
                         help='find each detector from the cycle without using the stored functional')
     args = parser.parse_args()
-    filling = dict(zip(basis(2, 6), BASE_FILLING, strict=True))
-    triple = boundary(filling, 6)
-    assert all(value % 3 == 0 for value in triple.values())
-    cycle = {word: value // 3 for word, value in triple.items()}
+    filling, cycle = seed_chains()
     for r in (2, 3, 4):
         if r > 2:
             filling = prepend_cut(filling, 1)

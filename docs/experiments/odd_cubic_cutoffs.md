@@ -51,7 +51,7 @@ Given $z$, start with the single equation $h(z)=1$ over $\mathbb F_3$. Set free 
 
 Both searches started with the cycle alone. Each returned a functional taking the value $1$ on the cycle. An exhaustive check by direct face substitution gives zero on every incoming column for each returned functional.
 
-## A counting question for the next calculation
+## Varying the fiber enumeration
 
 Let $N_{r,w}(k)$ count ordered $w$-tuples of $r$-element subsets whose union is a fixed $k$-element set. Counting tuples in an $x$-element set by the size of their union gives
 $$
@@ -59,7 +59,9 @@ $$
 $$
 This gives an independent rank check using both kinds of Stirling number. The signed numbers of the first kind expand the falling factorial $r!\binom{x}{r}$ in ordinary powers of $x$. The numbers of the second kind convert each power back to falling factorials. For cubic words with $k>r$, all cyclic orbits have size three, giving $N_{r,3}(k)/3$ Lyndon rows.
 
-A different refinement retains the order of the fibers. Fix a total order on their types. For a profile with $h_C$ fibers of type $C$, the Gaussian multinomial is the generating polynomial for inversions in the orderings of that profile. At parameter $1$ it gives the current multinomial count. The next comparison is whether an ordering statistic predicts signed cancellations or reduces the search for a detector. The pair count alone is constant on all these orderings.
+A different refinement retains the order of the fibers. Fix a total order on their types. For a profile with $h_C$ fibers of type $C$, the Gaussian multinomial is the generating polynomial for inversions in the orderings of that profile. At parameter $1$ it gives the current multinomial count. The pair count is constant on all these orderings. Inverting the order of whole fibers gives signed tensor cycles whose integral Lie combinations pair to zero with the two detectors. Counting inversions of the individual factor labels instead yields a four-term representative of the cubic class. [Whole-fiber signs](cubic_signed_profiles.md) · [Gaussian inverse-face counts and the four-term cycle](cut_gaussian_boundaries.md)
+
+A separate signed count pulls a cochain back through inverse faces and identifies exactly which boundary columns violate it. Keeping two cut statistics in the differential distinguishes a filling that creates a coincident pair from one that creates a triple fiber. [Signed inverse faces](cubic_adjoint_enumeration.md) · [Relations for the two cut counts](cubic_enumeration_weights.md)
 
 ## Reproduction
 
