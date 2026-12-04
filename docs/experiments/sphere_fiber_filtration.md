@@ -55,6 +55,8 @@ rw-q\le\nu(U)\le r\binom w2.
 $$
 The first inequality sums $\binom{k}{2}\ge k-1$ over the positions. The second counts each pair of factors at most $r$ times. Hence on any finite simplicial skeleton sufficiently long words have arbitrarily high level, and sufficiently high levels exclude all short words. For a free group, integral Magnus order gives its lower central filtration. Since $\pi_n$ of a simplicial group uses degrees through $n+1$, the quotient towers have isomorphic inverse systems of homotopy groups in each fixed degree. The comparison does not determine their differentials. [Magnus’s free-group result, discussed by Bartholdi and Mikhailov](https://arxiv.org/html/1805.10894#S1)
 
+The [Hopf and Serre calculations](hopf_fiber_quotients.md) identify finite cutoffs that detect sphere classes integrally.
+
 ## The two-primary boundary for the 7-sphere
 
 In the [integral calculation for $S^7$](filtered_sphere_fibers.md), all 126 degree-eleven source brackets have two six-cut generators sharing exactly one cut. Each of the 9,152 ordered monomials of the normalized degree-ten, weight-four boundary has two fibers of size four and eight of size two. Thus every term has level $2\binom{4}{2}+8\binom{2}{2}=20$. There are 4,576 coefficients of each sign.
