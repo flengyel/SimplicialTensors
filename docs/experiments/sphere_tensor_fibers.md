@@ -93,6 +93,8 @@ $$
 
 For positive $w$ take $W_w(q,r)=0$ when $q<r$. This recurrence independently gives the degree-42 count.
 
+The [cut-pair filtration](sphere_fiber_filtration.md) separates these 325 profiles into three levels and gives a higher differential in a small Lie complex.
+
 ## Signed coefficients with fixed positions
 
 Use zero-based word indices in this paragraph. Fix some source positions and some target positions, and prescribe that the left and right masks at a particular source gap $i$ are $B$ and $D$. They must be disjoint and nonempty. If the target restrictions specify position $i$, its mask must be $B\cup D$. Transfer every other target restriction at position $j$ to source position $j$ for $j<i$ and to $j+1$ for $j>i$. Unite these prescriptions with the original source prescriptions and the two prescribed masks at the gap. Let $u_C$ count occurrences of $C$ among the $u$ fixed positions of the resulting source prescription. A conflict or an excess $u_C>h_C$ gives zero. Otherwise the signed count is

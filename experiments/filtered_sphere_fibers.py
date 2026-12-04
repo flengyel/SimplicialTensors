@@ -231,6 +231,8 @@ def shuffle_face_brackets(half, index):
 
 
 def check_sphere_seven_differential():
+    from sphere_fiber_filtration import cut_pair_count
+
     half = 5
     degree = 2 * half + 1
     factors = []
@@ -241,6 +243,7 @@ def check_sphere_seven_differential():
         factors.append(((1, *first), (1, *second), sign))
     assert len(factors) == 126
     check_weight_two_class(factors)
+    assert all(cut_pair_count((a, b)) == 1 for a, b, _ in factors)
 
     normalized = defaultdict(int)
     for i in range(degree + 1):
@@ -252,6 +255,7 @@ def check_sphere_seven_differential():
                 normalized[monomial] += (-1)**i * coefficient
     normalized = {word: coefficient for word, coefficient in normalized.items() if coefficient}
     assert len(normalized) == 9152
+    assert all(cut_pair_count(word) == 20 for word in normalized)
     assert sum(value == 1 for value in normalized.values()) == 4576
     assert sum(value == -1 for value in normalized.values()) == 4576
 
@@ -269,6 +273,7 @@ def check_sphere_seven_differential():
 
     print("S^7, weight 2 to weight 4: the source cochain pairs to 1 modulo two.")
     print("Normalized boundary: 9,152 ordered terms, split evenly between +1 and -1.")
+    print("Cut-pair levels: all 126 source brackets at 1, all 9,152 boundary terms at 20.")
     print("The exact Moore last face agrees on all four queried coefficients.")
 
 

@@ -1,0 +1,69 @@
+# A filtration by pairs of cuts in the same fiber
+
+Model the simplicial $r$-sphere by the quotient of the standard $r$-simplex by its boundary. In degree $q$, write $x_D$ for the generator of its reduced free abelian group indexed by the $r$-element cut set $D\subseteq\{1,\ldots,q\}$. For a tensor word $U=x_{D_1}\cdots x_{D_w}$, the fiber at cut position $j$ is $C_j=\{a:j\in D_a\}$. Summing the number of unordered pairs of factors in each fiber gives
+
+$$
+\nu(U)=\sum_{j=1}^{q}\binom{|C_j|}{2}
+      =\sum_{1\le a<b\le w}|D_a\cap D_b|.
+$$
+
+If $h_C$ counts the positions with fiber $C$, then $\nu=\sum_C h_C\binom{|C|}{2}$. Thus the [fiber enumeration](sphere_tensor_fibers.md) determines the level of every word it counts. The words themselves remain distinct. Their ordering still determines their signed boundaries.
+
+Let $F^p$ be the span of words with $\nu\ge p$. A surviving interior face merges disjoint adjacent fibers $A,B$, adding exactly $|A||B|$ to the count. An endpoint face either vanishes or deletes an empty fiber. Degeneracy inserts an empty fiber. Hence $F^p$ is a simplicial filtration. On normalized chains every fiber is occupied, so every surviving face raises the level. The component raising it by one merges two singleton fibers. With $E^0$ the associated graded, this component induces $d^1$. Permuting factors preserves the level, so Lie brackets of fixed generators are homogeneous and the same calculation applies to the normalized Lie subcomplex.
+
+For example, the 325 profiles with five factors, nine cuts per factor and 42 occupied positions have excess $45-42=3$. Exactly 220 profiles have three fibers of size two, 100 have one of size two and one of size three, and five have one of size four. Their levels are respectively 3, 4 and 6. This distinguishes profiles at the same simplicial degree and word length.
+
+## Universal property of the profile order
+
+Fix the number $w$ of labeled factors and the number $r$ of cuts in each. A **profile** is the multiset of nonempty fibers of a word, with their subsets of factor labels retained. Let $P$ be the set of realized profiles. Write $h\preceq h'$ when $h'$ can be obtained from $h$ by successively merging disjoint fibers $A,B$ into $A\cup B$. Each strict merge decreases the number of fibers, so this is a partial order. Let $\pi$ take each word to its profile, omitting empty fibers.
+
+**Proposition.** For any poset $Q$, composition with $\pi$ gives a bijection between monotone maps $P\to Q$ and assignments of values in $Q$ to tensor words that satisfy two conditions:
+
+1. Words of the same profile receive the same value.
+2. Taking any nonzero face can only increase the value in the order of $Q$.
+
+**Proof.** A nonzero face either preserves the profile or makes one of the stated merges. Conversely, given two disjoint fibers of a profile, order its fibers so those two are adjacent. This gives a word with exactly the prescribed cuts in each labeled factor. Deleting the vertex between the two fibers realizes the merge. Thus the two conditions force precisely the inequalities defining $P$. Every profile has a representative, which gives uniqueness. Degeneracies insert an empty fiber and therefore preserve every such assignment.
+
+The general construction works for any partition of a basis with operations sending each basis element to zero or another basis element. Draw an arrow between blocks for each surviving operation, take the reachability preorder, and identify blocks reachable from one another. This gives the universal poset for assignments constant on blocks and monotone under the operations. For cut profiles the elementary arrows are precisely the mergers above.
+
+In particular, the subsets of words that are unions of whole profile fibers and closed under all surviving faces are exactly the inverse images of upward-closed subsets $U\subseteq P$. Taking their free abelian spans and then normalized chains gives a functor from the poset of these upper sets, ordered by inclusion, to chain complexes with inclusions. A decreasing sequence of upper sets gives a filtration by subcomplexes. The classification concerns closure under each face separately; signed cancellation can produce additional subcomplexes.
+
+Enumeration now gives a chain rank. In degree $q$ a normalized word has $q$ occupied positions. Its profile $h=(h_C)$ has $q!/\prod_C h_C!$ distinct orderings, one for each word over $h$. Hence
+$$
+\mathrm{rank}\, N_q(U)
+=\sum_{\substack{h\in U\\\sum_C h_C=q}}\frac{q!}{\prod_C h_C!}.
+$$
+Here $N_q(U)$ is the normalized **tensor** chain group on that support. Taking $U=\{h:\nu(h)\ge p\}$ gives the filtration above. Counting pairs is one numerical choice; the partial order retains every possible merge. For instance, with three factors cutting twice each, the profiles $\{123,1,2,3\}$ and $\{12,13,23\}$ both have level three (here $123$ denotes $\{1,2,3\}$). They are incomparable because every strict merge raises $\nu$. The upper set generated by either profile therefore distinguishes them. To compute a signed boundary one still needs the order of the fibers in a word.
+
+## A nonzero second differential
+
+In the Lie cube on the reduced simplicial 2-sphere, abbreviate $x_{\{a,b\}}$ to $x_{ab}$. In degree five take $u=[x_{12},[x_{34},x_{35}]]$. Its boundary is
+$$
+\partial u=v,\qquad v=[x_{12},[x_{23},x_{24}]].
+$$
+Only $d_2u$ survives, with positive sign. The faces $d_1,d_3$ kill a generator, $d_4$ identifies the two generators in the inner bracket, and both endpoints vanish. The source has one coincident pair at cut 3. The target has three at cut 2. Its tensor expansion has a coefficient of $1$, so $v$ is nonzero over every field.
+
+Here $d^1u=0$. A normalized cubic word in degree five distributes six cuts over five occupied positions, so every such word has level one. Consequently no degree-five class at level two can hit $v$ by $d^1$. In degree six every occupied fiber is a singleton, so the full boundary out of degree six equals its level-one component. If $u$ were a $d^1$ boundary, we would have $\partial u=0$. Thus $d^2[u]=[v]\ne0$ in the filtered Lie cube.
+
+## The filtration before choosing a word length
+
+Take $G=F[S^r]$, the free simplicial group on the reduced simplicial sphere, with $r\ge1$. Expand each generator integrally as $g_D\mapsto 1+x_D$. Put $g\in G^p$ when every monomial of its Magnus expansion after subtracting 1 has level at least $p$. This definition ranges over all word lengths. Concatenating $U$ and $V$ adds their two counts and the cross term $\sum_j |C_j(U)||C_j(V)|$. Consequently the series supported in levels at least $p$ form a two-sided ideal, and multiplying series of levels $p,s$ gives level at least $p+s$. The groups $G^p$ are normal simplicial subgroups, and the quotients $G^p/G^{p+1}$ are abelian for $p\ge1$. The initial quotient $G/G^1$ can still be nonabelian.
+
+For $q$ bounded, this tower is cofinal with the ordinary lower central tower. Indeed a word of length $w$ satisfies
+$$
+rw-q\le\nu(U)\le r\binom w2.
+$$
+The first inequality sums $\binom{k}{2}\ge k-1$ over the positions. The second counts each pair of factors at most $r$ times. Hence on any finite simplicial skeleton sufficiently long words have arbitrarily high level, and sufficiently high levels exclude all short words. For a free group, integral Magnus order gives its lower central filtration. Since $\pi_n$ of a simplicial group uses degrees through $n+1$, the quotient towers have isomorphic inverse systems of homotopy groups in each fixed degree. The comparison does not determine their differentials. [Magnus’s free-group result, discussed by Bartholdi and Mikhailov](https://arxiv.org/html/1805.10894#S1)
+
+## The two-primary boundary for the 7-sphere
+
+In the [integral calculation for $S^7$](filtered_sphere_fibers.md), all 126 degree-eleven source brackets have two six-cut generators sharing exactly one cut. Each of the 9,152 ordered monomials of the normalized degree-ten, weight-four boundary has two fibers of size four and eight of size two. Thus every term has level $2\binom{4}{2}+8\binom{2}{2}=20$. There are 4,576 coefficients of each sign.
+
+For the same Moore representative, normalization cannot conceal a term of lower level in its weight-four last face. A degenerate monomial distributes 24 cuts over at most nine occupied positions, giving at least $6\binom{3}{2}+3\binom{2}{2}=21$ pairs. A monomial of weight five or more distributes at least 30 cuts over at most ten positions and has at least 30 pairs. These bounds follow by distributing the cuts as evenly as possible. The stored calculation puts the last face in lower central weight at least four. Its first fiber level is therefore exactly 20. The representative starts at level one, so its boundary gives a candidate for a $d^{19}$. Determining whether the target is already a boundary on an earlier page is open.
+
+From the repository root, run
+
+```sh
+PYTHONPATH=src python3 experiments/sphere_fiber_filtration.py
+PYTHONPATH=src python3 experiments/filtered_sphere_fibers.py
+```
