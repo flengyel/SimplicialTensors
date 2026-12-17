@@ -6,6 +6,8 @@ its dependencies, output, and known execution or interpretation limits.
 
 ## Scripts and notebooks
 
+- `experiments/fiber_enumeration_geometry.py` — Exact A289587 fiber counts, Euclidean moments, Hermitian masses, and prime-power multiplicities. See [fiber_enumeration_geometry](experiments/fiber_enumeration_geometry.md).
+- `experiments/tensor_boundary_geometry.py` — Boundary operator tensors, exact shared-label costs, Hermitian norms, and integral counterexamples. See [tensor_boundary_geometry](experiments/tensor_boundary_geometry.md).
 - `experiments/Gemini_hallicination.py` — Tensor-product examples comparing selected Moore fillers with their input tensors. See [Gemini_hallicination](experiments/Gemini_hallicination.md).
 - `experiments/affine_boundary_ranks.py` — Counts adjacency boundary ranks over all 1,536 affine orders for the rook and Shrikhande graphs. See [affine_boundary_ranks](experiments/affine_boundary_ranks.md).
 - `experiments/atlas_cospectral_scan.py` — Graph-atlas spectral grouping and mod-two deletion-boundary rank enumeration. See [atlas_cospectral_scan](experiments/atlas_cospectral_scan.md).
@@ -128,6 +130,8 @@ its dependencies, output, and known execution or interpretation limits.
 
 ## Stored studies
 
+- `experiments/results/fiber_enumeration_geometry/reference_n8.json` — Exact fiber enumeration through length eight, including independent raw mesh checks. See [fiber_enumeration_geometry](experiments/fiber_enumeration_geometry.md).
+- `experiments/results/tensor_boundary_geometry/reference.json` — Exact boundary, operator-tensor, Smith-form, and seeded Hermitian checks. See [tensor_boundary_geometry](experiments/tensor_boundary_geometry.md).
 - `experiments/results/convex_boundary_study/signal1.csv` — Per-run results for the indicated signal level. See [convex_boundary_study](experiments/convex_boundary_study.md).
 - `experiments/results/convex_boundary_study/signal1.json` — Protocol, diagnostics, and summaries for the indicated signal level. See [convex_boundary_study](experiments/convex_boundary_study.md).
 - `experiments/results/convex_boundary_study/signal2.csv` — Per-run results for the indicated signal level. See [convex_boundary_study](experiments/convex_boundary_study.md).

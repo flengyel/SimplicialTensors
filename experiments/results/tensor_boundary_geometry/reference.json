@@ -1,0 +1,1010 @@
+{
+  "all_checks_passed": true,
+  "config": {
+    "primes": [
+      2,
+      3,
+      5
+    ],
+    "seed": 20261217,
+    "shapes": [
+      [
+        1,
+        2
+      ],
+      [
+        3
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        2,
+        2,
+        2
+      ],
+      [
+        3,
+        3,
+        3
+      ]
+    ]
+  },
+  "experiment": "tensor_boundary_geometry",
+  "hermitian": {
+    "boundary_adjoint_relative_error": 0.0,
+    "boundary_energy_after": 2.0220036961884436,
+    "boundary_energy_before": 6.036814401935329,
+    "descent_step": 0.16666666666666666,
+    "face_adjoint_relative_errors": [
+      5.059954139056241e-17,
+      0.0,
+      2.562916963241732e-17
+    ],
+    "library_vs_dense_adjoint_max_error": 0.0,
+    "matrix_local_archimedean_price_nats": 3.6787260306810685,
+    "matrix_price_scope": "linearized B as a two-site matrix; not the multipartite Choi spectral price",
+    "seed": 20261217,
+    "shape": [
+      3,
+      4
+    ],
+    "tolerance": 1e-10,
+    "weighted_matrix_local_archimedean_price_nats": 4.177919811197306,
+    "weighted_metric_adjoint_relative_error": 2.5665024075250703e-16,
+    "weighted_metric_operator_norm_numerical": 3.0995643767897745
+  },
+  "interpretation": {
+    "exact": "integer identities, rational/finite-field ranks, Smith factors, Choi split certificates, and Hodge polynomial",
+    "floating": "Hermitian diagnostics and numerical evaluation of stated closed logarithmic formulas",
+    "general_boundary_price_evaluator": false,
+    "matrix_local_price_units": "natural logarithms; separate Hermitian local invariant",
+    "spectral_price_units": "base-two units; W=1 unless a one-site placement is stated"
+  },
+  "matrix_examples": {
+    "cobdry_is_not_boundary_adjoint": {
+      "boundary_adjoint": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "cobdry": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "input": [
+        [
+          1
+        ]
+      ],
+      "ranks_exact": [
+        1,
+        2
+      ],
+      "two_site_prices_bits": [
+        0.0,
+        1.0
+      ]
+    },
+    "degeneracy": {
+      "frobenius_norm_squared_after": 4,
+      "frobenius_norm_squared_before": 1,
+      "price_bits": 0.0,
+      "rank_exact": 1,
+      "zero_insertion_rank_exact": 2
+    },
+    "nonmonotonicity": {
+      "boundary": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "boundary_rank_exact": 2,
+      "boundary_two_site_price_bits": 1.0,
+      "face_ranks_exact": [
+        1,
+        0,
+        1
+      ],
+      "input": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "input_rank_exact": 1,
+      "input_two_site_price_bits": 0.0,
+      "refined_sum_bound_is_attained": true,
+      "second_boundary_zero": true
+    },
+    "one_axis_boundaries": {
+      "horizontal": [
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ]
+      ],
+      "prices_bits": [
+        0.0,
+        0.0
+      ],
+      "ranks_exact": [
+        1,
+        1
+      ],
+      "reason": "hbdry and vbdry each act on one tensor factor only",
+      "vertical": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "operator_cases": [
+    {
+      "boundary_field_ranks": {
+        "F_2": 0,
+        "F_3": 0,
+        "F_5": 0,
+        "Q": 0
+      },
+      "boundary_matrix_shape": [
+        0,
+        2
+      ],
+      "boundary_smith_nonzero": [],
+      "choi": {
+        "exact_price": "-infinity",
+        "normal_form_applies": false,
+        "reason": "The repository uses the unaugmented boundary B_0 = 0.",
+        "zero_operator": true
+      },
+      "gram_field_ranks": {
+        "F_2": 0,
+        "F_3": 0,
+        "F_5": 0,
+        "Q": 0
+      },
+      "gram_smith_nonzero": [],
+      "hodge": {
+        "exact_annihilating_polynomial_zero": true,
+        "exact_eigenvalue_multiplicities": [
+          [
+            0,
+            2
+          ]
+        ],
+        "norm_squared_error": 0.0,
+        "operator_norm_numerical": 0.0,
+        "operator_norm_squared_exact": 0
+      },
+      "shape": [
+        1,
+        2
+      ],
+      "simplicial_degree": 0
+    },
+    {
+      "boundary_field_ranks": {
+        "F_2": 1,
+        "F_3": 1,
+        "F_5": 1,
+        "Q": 1
+      },
+      "boundary_matrix_shape": [
+        2,
+        3
+      ],
+      "boundary_smith_nonzero": [
+        1
+      ],
+      "choi": {
+        "ancilla_input_product": true,
+        "ancilla_output_equals_choi": true,
+        "exact_price_formula": "W(S) * log2(3)",
+        "integral_reconstruction_from_face_label": true,
+        "integral_split_recovery": true,
+        "local_deletion_family_ranks": [
+          3
+        ],
+        "normal_form": "shared face label of dimension 3; signs absorbed locally",
+        "one_site_price": 0.0,
+        "price_at_mean_width_one": null,
+        "shape": [
+          6
+        ],
+        "sharpness_scope": "arbitrary local ancillas; boundary acts on original input subfactors only",
+        "signed_diagonal_entries": [
+          1,
+          -1,
+          1
+        ],
+        "single_axis_flattening_ranks": [
+          1
+        ],
+        "single_axis_flattening_ranks_mod_prime": {
+          "2": [
+            1
+          ],
+          "3": [
+            1
+          ],
+          "5": [
+            1
+          ]
+        },
+        "zero_operator": false
+      },
+      "gram_field_ranks": {
+        "F_2": 1,
+        "F_3": 1,
+        "F_5": 1,
+        "Q": 1
+      },
+      "gram_smith_nonzero": [
+        1
+      ],
+      "hodge": {
+        "exact_annihilating_polynomial_zero": true,
+        "exact_eigenvalue_multiplicities": [
+          [
+            0,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "norm_squared_error": 4.440892098500626e-16,
+        "operator_norm_numerical": 1.4142135623730951,
+        "operator_norm_squared_exact": 2
+      },
+      "shape": [
+        3
+      ],
+      "simplicial_degree": 2
+    },
+    {
+      "boundary_field_ranks": {
+        "F_2": 1,
+        "F_3": 1,
+        "F_5": 1,
+        "Q": 1
+      },
+      "boundary_matrix_shape": [
+        1,
+        4
+      ],
+      "boundary_smith_nonzero": [
+        1
+      ],
+      "choi": {
+        "ancilla_input_product": true,
+        "ancilla_output_equals_choi": true,
+        "exact_price_formula": "W(S) * log2(2)",
+        "integral_reconstruction_from_face_label": true,
+        "integral_split_recovery": true,
+        "local_deletion_family_ranks": [
+          2,
+          2
+        ],
+        "normal_form": "shared face label of dimension 2; signs absorbed locally",
+        "one_site_price": null,
+        "price_at_mean_width_one": 1.0,
+        "shape": [
+          2,
+          2
+        ],
+        "sharpness_scope": "arbitrary local ancillas; boundary acts on original input subfactors only",
+        "signed_diagonal_entries": [
+          1,
+          -1
+        ],
+        "single_axis_flattening_ranks": [
+          2,
+          2
+        ],
+        "single_axis_flattening_ranks_mod_prime": {
+          "2": [
+            2,
+            2
+          ],
+          "3": [
+            2,
+            2
+          ],
+          "5": [
+            2,
+            2
+          ]
+        },
+        "zero_operator": false
+      },
+      "gram_field_ranks": {
+        "F_2": 0,
+        "F_3": 1,
+        "F_5": 1,
+        "Q": 1
+      },
+      "gram_smith_nonzero": [
+        2
+      ],
+      "hodge": {
+        "exact_annihilating_polynomial_zero": true,
+        "exact_eigenvalue_multiplicities": [
+          [
+            0,
+            3
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "norm_squared_error": 4.440892098500626e-16,
+        "operator_norm_numerical": 1.4142135623730951,
+        "operator_norm_squared_exact": 2
+      },
+      "shape": [
+        2,
+        2
+      ],
+      "simplicial_degree": 1
+    },
+    {
+      "boundary_field_ranks": {
+        "F_2": 3,
+        "F_3": 3,
+        "F_5": 3,
+        "Q": 3
+      },
+      "boundary_matrix_shape": [
+        4,
+        9
+      ],
+      "boundary_smith_nonzero": [
+        1,
+        1,
+        1
+      ],
+      "choi": {
+        "ancilla_input_product": true,
+        "ancilla_output_equals_choi": true,
+        "exact_price_formula": "W(S) * log2(3)",
+        "integral_reconstruction_from_face_label": true,
+        "integral_split_recovery": true,
+        "local_deletion_family_ranks": [
+          3,
+          3
+        ],
+        "normal_form": "shared face label of dimension 3; signs absorbed locally",
+        "one_site_price": null,
+        "price_at_mean_width_one": 1.584962500721156,
+        "shape": [
+          6,
+          6
+        ],
+        "sharpness_scope": "arbitrary local ancillas; boundary acts on original input subfactors only",
+        "signed_diagonal_entries": [
+          1,
+          -1,
+          1
+        ],
+        "single_axis_flattening_ranks": [
+          3,
+          3
+        ],
+        "single_axis_flattening_ranks_mod_prime": {
+          "2": [
+            3,
+            3
+          ],
+          "3": [
+            3,
+            3
+          ],
+          "5": [
+            3,
+            3
+          ]
+        },
+        "zero_operator": false
+      },
+      "gram_field_ranks": {
+        "F_2": 3,
+        "F_3": 1,
+        "F_5": 3,
+        "Q": 3
+      },
+      "gram_smith_nonzero": [
+        1,
+        3,
+        3
+      ],
+      "hodge": {
+        "exact_annihilating_polynomial_zero": true,
+        "exact_eigenvalue_multiplicities": [
+          [
+            0,
+            6
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            3,
+            2
+          ]
+        ],
+        "norm_squared_error": 4.440892098500626e-16,
+        "operator_norm_numerical": 1.7320508075688772,
+        "operator_norm_squared_exact": 3
+      },
+      "shape": [
+        3,
+        3
+      ],
+      "simplicial_degree": 2
+    },
+    {
+      "boundary_field_ranks": {
+        "F_2": 4,
+        "F_3": 4,
+        "F_5": 4,
+        "Q": 4
+      },
+      "boundary_matrix_shape": [
+        6,
+        12
+      ],
+      "boundary_smith_nonzero": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "choi": {
+        "ancilla_input_product": true,
+        "ancilla_output_equals_choi": true,
+        "exact_price_formula": "W(S) * log2(3)",
+        "integral_reconstruction_from_face_label": true,
+        "integral_split_recovery": true,
+        "local_deletion_family_ranks": [
+          3,
+          3
+        ],
+        "normal_form": "shared face label of dimension 3; signs absorbed locally",
+        "one_site_price": null,
+        "price_at_mean_width_one": 1.584962500721156,
+        "shape": [
+          6,
+          12
+        ],
+        "sharpness_scope": "arbitrary local ancillas; boundary acts on original input subfactors only",
+        "signed_diagonal_entries": [
+          1,
+          -1,
+          1
+        ],
+        "single_axis_flattening_ranks": [
+          3,
+          3
+        ],
+        "single_axis_flattening_ranks_mod_prime": {
+          "2": [
+            3,
+            3
+          ],
+          "3": [
+            3,
+            3
+          ],
+          "5": [
+            3,
+            3
+          ]
+        },
+        "zero_operator": false
+      },
+      "gram_field_ranks": {
+        "F_2": 4,
+        "F_3": 2,
+        "F_5": 4,
+        "Q": 4
+      },
+      "gram_smith_nonzero": [
+        1,
+        1,
+        3,
+        3
+      ],
+      "hodge": {
+        "exact_annihilating_polynomial_zero": true,
+        "exact_eigenvalue_multiplicities": [
+          [
+            0,
+            8
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            2
+          ]
+        ],
+        "norm_squared_error": 4.440892098500626e-16,
+        "operator_norm_numerical": 1.7320508075688772,
+        "operator_norm_squared_exact": 3
+      },
+      "shape": [
+        3,
+        4
+      ],
+      "simplicial_degree": 2
+    },
+    {
+      "boundary_field_ranks": {
+        "F_2": 1,
+        "F_3": 1,
+        "F_5": 1,
+        "Q": 1
+      },
+      "boundary_matrix_shape": [
+        1,
+        8
+      ],
+      "boundary_smith_nonzero": [
+        1
+      ],
+      "choi": {
+        "ancilla_input_product": true,
+        "ancilla_output_equals_choi": true,
+        "exact_price_formula": "W(S) * log2(2)",
+        "integral_reconstruction_from_face_label": true,
+        "integral_split_recovery": true,
+        "local_deletion_family_ranks": [
+          2,
+          2,
+          2
+        ],
+        "normal_form": "shared face label of dimension 2; signs absorbed locally",
+        "one_site_price": null,
+        "price_at_mean_width_one": 1.0,
+        "shape": [
+          2,
+          2,
+          2
+        ],
+        "sharpness_scope": "arbitrary local ancillas; boundary acts on original input subfactors only",
+        "signed_diagonal_entries": [
+          1,
+          -1
+        ],
+        "single_axis_flattening_ranks": [
+          2,
+          2,
+          2
+        ],
+        "single_axis_flattening_ranks_mod_prime": {
+          "2": [
+            2,
+            2,
+            2
+          ],
+          "3": [
+            2,
+            2,
+            2
+          ],
+          "5": [
+            2,
+            2,
+            2
+          ]
+        },
+        "zero_operator": false
+      },
+      "gram_field_ranks": {
+        "F_2": 0,
+        "F_3": 1,
+        "F_5": 1,
+        "Q": 1
+      },
+      "gram_smith_nonzero": [
+        2
+      ],
+      "hodge": {
+        "exact_annihilating_polynomial_zero": true,
+        "exact_eigenvalue_multiplicities": [
+          [
+            0,
+            7
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "norm_squared_error": 4.440892098500626e-16,
+        "operator_norm_numerical": 1.4142135623730951,
+        "operator_norm_squared_exact": 2
+      },
+      "shape": [
+        2,
+        2,
+        2
+      ],
+      "simplicial_degree": 1
+    },
+    {
+      "boundary_field_ranks": {
+        "F_2": 7,
+        "F_3": 7,
+        "F_5": 7,
+        "Q": 7
+      },
+      "boundary_matrix_shape": [
+        8,
+        27
+      ],
+      "boundary_smith_nonzero": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "choi": {
+        "ancilla_input_product": true,
+        "ancilla_output_equals_choi": true,
+        "exact_price_formula": "W(S) * log2(3)",
+        "integral_reconstruction_from_face_label": true,
+        "integral_split_recovery": true,
+        "local_deletion_family_ranks": [
+          3,
+          3,
+          3
+        ],
+        "normal_form": "shared face label of dimension 3; signs absorbed locally",
+        "one_site_price": null,
+        "price_at_mean_width_one": 1.584962500721156,
+        "shape": [
+          6,
+          6,
+          6
+        ],
+        "sharpness_scope": "arbitrary local ancillas; boundary acts on original input subfactors only",
+        "signed_diagonal_entries": [
+          1,
+          -1,
+          1
+        ],
+        "single_axis_flattening_ranks": [
+          3,
+          3,
+          3
+        ],
+        "single_axis_flattening_ranks_mod_prime": {
+          "2": [
+            3,
+            3,
+            3
+          ],
+          "3": [
+            3,
+            3,
+            3
+          ],
+          "5": [
+            3,
+            3,
+            3
+          ]
+        },
+        "zero_operator": false
+      },
+      "gram_field_ranks": {
+        "F_2": 7,
+        "F_3": 1,
+        "F_5": 7,
+        "Q": 7
+      },
+      "gram_smith_nonzero": [
+        1,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "hodge": {
+        "exact_annihilating_polynomial_zero": true,
+        "exact_eigenvalue_multiplicities": [
+          [
+            0,
+            20
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            3,
+            6
+          ]
+        ],
+        "norm_squared_error": 4.440892098500626e-16,
+        "operator_norm_numerical": 1.7320508075688772,
+        "operator_norm_squared_exact": 3
+      },
+      "shape": [
+        3,
+        3,
+        3
+      ],
+      "simplicial_degree": 2
+    }
+  ],
+  "ordered_fibers": {
+    "boundary_after_gram": [
+      [
+        2,
+        0
+      ],
+      [
+        0,
+        2
+      ]
+    ],
+    "boundary_after_gram_cokernel_torsion": [
+      2,
+      2
+    ],
+    "boundary_after_gram_smith": [
+      2,
+      2
+    ],
+    "boundary_commutes_with_diagonal_lift": true,
+    "boundary_price": {
+      "exact_value_claimed": false,
+      "lower_bound_bits": 1.0566416671474372,
+      "lower_bound_witness": "contract core with (1,1), obtaining diag(1,1,2) over Q/C",
+      "upper_bound_bits": 1.584962500721156,
+      "upper_bound_witness": "three nonzero pure summands"
+    },
+    "boundary_single_axis_flattening_ranks": [
+      2,
+      3,
+      3
+    ],
+    "degeneracy_commutes_with_diagonal_lift": false,
+    "diagonal_lift_scope": "semisimplicial / unnormalized chain map; not a simplicial map",
+    "faces": [
+      {
+        "exact_price_bits": 1.371503691765847,
+        "face_commutes_with_diagonal_lift": true,
+        "face_index": 0,
+        "surviving_fiber_sizes_including_zero": [
+          2,
+          1
+        ]
+      },
+      {
+        "exact_price_bits": 1.0,
+        "face_commutes_with_diagonal_lift": true,
+        "face_index": 1,
+        "surviving_fiber_sizes_including_zero": [
+          1,
+          1
+        ]
+      },
+      {
+        "exact_price_bits": 1.371503691765847,
+        "face_commutes_with_diagonal_lift": true,
+        "face_index": 2,
+        "surviving_fiber_sizes_including_zero": [
+          1,
+          2
+        ]
+      }
+    ],
+    "factor_order": [
+      "core",
+      "object",
+      "object"
+    ],
+    "fiber_sizes": [
+      1,
+      2,
+      1
+    ],
+    "gram_after_boundary": [
+      [
+        2,
+        1
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    "gram_after_boundary_cokernel_torsion": [
+      3
+    ],
+    "gram_after_boundary_smith": [
+      1,
+      3
+    ],
+    "incidence_boundary": [
+      [
+        1,
+        0,
+        1
+      ],
+      [
+        0,
+        1,
+        1
+      ]
+    ],
+    "input_exact_price_bits": 1.8429390397873602,
+    "labels": [
+      0,
+      1,
+      2,
+      1
+    ],
+    "normalization": {
+      "degenerate_source": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "descends_to_degenerate_quotient": false,
+      "lift_moore_projection": [
+        [
+          [
+            0,
+            -1
+          ],
+          [
+            -1,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            -1
+          ],
+          [
+            -1,
+            0
+          ]
+        ]
+      ],
+      "moore_differential_d0_commutes": true,
+      "moore_kernel_preserved": true,
+      "moore_projection_commutes": false,
+      "source_moore_projection": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "original_gram": [
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        2,
+        0
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "original_gram_cokernel_torsion": [
+      2
+    ],
+    "original_gram_smith": [
+      1,
+      1,
+      2
+    ],
+    "placement": {
+      "all_three_distances": 0.6666666666666666,
+      "mean_width": 1.0
+    },
+    "relabeling": {
+      "boundary_exact_price_bits": 1.0,
+      "boundary_single_axis_flattening_ranks": [
+        2,
+        2,
+        2
+      ],
+      "labels": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "same_input_fiber_histogram": true,
+      "strict_boundary_price_separation_proved": true
+    }
+  },
+  "schema_version": 1
+}

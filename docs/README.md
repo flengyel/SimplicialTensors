@@ -6,6 +6,7 @@ commands run from the repository root unless a page specifies another directory.
 
 ## API references
 
+- [Euclidean, Hermitian, and arithmetic tensor geometry](api/tensor_geometry.md)
 - [Kernel sequences and exact chain maps](api/kernel_sequences.md)
 - [Exact chain complexes and tensor representatives](api/chain_complex.md)
 - [Embedded hypergraph homology](api/hypergraph_homology.md)
@@ -29,6 +30,7 @@ outputs, and interpretation. Useful starting points are the
 
 ## Research notes
 
+- [Tensor geometry and diagonal boundaries](research/tensor_geometry_and_boundaries.md)
 - [Degree words on cospectral graphs](research/cospectral_degree_fibers.md)
 - [Joint boundary-rank distributions under a common group action](research/paired_boundary_ranks.md)
 - [Comparisons with induced paths and cycles](research/cospectral_comparison.md)

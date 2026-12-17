@@ -6,6 +6,9 @@ normalized homology of generated submodules, and embedded homology of finite
 hypergraphs. Its graph homology routines use sparse tensor representations,
 and its exact chain models expose differential matrices and representatives.
 Research scripts also compute boundary ranks of ordered adjacency matrices.
+The [tensor geometry studies](docs/api/tensor_geometry.md) compute finite-fiber
+moments, Hermitian Gram operators, arithmetic multiplicities, and the geometric
+cost of applying a diagonal boundary.
 
 For a hypermatrix of shape $(n_1,\ldots,n_k)$, the numeric module defines
 its order as $k$ and its simplicial degree as $\min_a n_a-1$.
@@ -97,6 +100,7 @@ See [the comparison experiment](docs/experiments/n_hypergroupoid_conjecture.md).
 | `sagemath_compatible_tensor_ops` | A symbolic variant using SageMath when available and SymPy otherwise. |
 | `cyclic_tensor_ops` | Face, degeneracy, and cyclic operations on a specified axis. |
 | `adjoint_ops` | Frobenius adjoints, boundary energy gradients, cycle and range projections, a boundary pseudoinverse, and spectral filters. |
+| `tensor_geometry` | Fiber relation tensors and moments, boundary operator tensors, Hermitian metrics and local prices, exact ranks, and Smith invariants. |
 | `introspection_ops` | Boundary analysis, target projection, synthesis, and controller or projector feedback. |
 | `architecture_ops` | Hidden-node balance diagnostics, ReLU equi-normalization, path products, and path-diamond energy. |
 | `chain_complex` | Based exact field complexes, cycles, boundaries, homology representatives, and ambient lifts. |
