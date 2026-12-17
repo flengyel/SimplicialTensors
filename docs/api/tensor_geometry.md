@@ -31,10 +31,11 @@ E = fiber_averaging_projection(labels)  # numerical orthogonal averaging
 ```
 
 For fiber sizes $r_y$, the relation tensor is
-$T_f=\sum_x e_{f(x)}\otimes e_x\otimes e_x$. Its three-site price is
+$T_f=\sum_x e_{f(x)}\otimes e_x\otimes e_x$. Write $G$ for its geometric
+price in base-two units. Its three-site price is
 
 $$
-H(T_f)=W\log_2\sum_y r_y^{d/W},\qquad 0\leq d\leq W,
+G(T_f)=W\log_2\sum_y r_y^{d/W},\qquad 0\leq d\leq W,
 $$
 
 where $W$ is normalized mean width and $d$ is the distance between the two

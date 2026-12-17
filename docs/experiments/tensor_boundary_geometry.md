@@ -29,15 +29,17 @@ experiment and writes no files.
 The output records input parameters, exact certificates, numerical residuals,
 and the interpretation of every reported price. It intentionally omits a
 timestamp so identical parameters produce reproducible data.
+The retained [reference.json](../../experiments/results/tensor_boundary_geometry/reference.json)
+records the default run.
 
 ## Faces and the alternating boundary have different costs
 
-The face deletes the same coordinate index on every axis. It is a tensor
-product of local coordinate projections, so every Euclidean spectral price
-satisfies
+Write \(G\) for geometric price in base-two units. A face deletes the same
+coordinate index on every axis and is a tensor product of local coordinate
+projections, so
 
 \[
-H(d_iT)\le H(T).
+G(d_iT)\le G(T).
 \]
 
 Degeneracy duplicates a coordinate on every axis. Its local linear maps are
@@ -50,9 +52,9 @@ of normalized mean width \(W>0\), spectral additivity on direct sums and local
 addition give
 
 \[
-H(\partial T)
-\le W\log_2\sum_{i=0}^{m-1}2^{H(d_iT)/W}
-\le H(T)+W\log_2m.
+G(\partial T)
+\le W\log_2\sum_{i=0}^{m-1}2^{G(d_iT)/W}
+\le G(T)+W\log_2m.
 \]
 
 A zero face contributes zero to the sum. The signs can be absorbed into local
@@ -76,8 +78,9 @@ matrix they both retain rank one.
 
 Write \(p=m-1\ge1\), \(V_a=\mathbb F^{n_a}\), and
 \(W_a=\mathbb F^{n_a-1}\). Let \(D_{a,i}:V_a\to W_a\) be deletion of index
-\(i\). The operator tensor, with an output/input-dual pair grouped at each
-original site, is
+\(i\). Let \(S\) be the set of sites occupied by the axes, with coincident
+sites counted once. The operator tensor, with each output/input-dual pair
+grouped at its original site, is
 
 \[
 \operatorname{Choi}(B_p)
@@ -98,7 +101,7 @@ operator tensor, by split local maps, with a diagonal tensor whose common label
 is the face index. Hence
 
 \[
-H(\operatorname{Choi}(B_p);S)=W(S)\log_2(p+1).
+G(\operatorname{Choi}(B_p);S)=W(S)\log_2(p+1).
 \]
 
 The script constructs each deletion matrix by calling the existing `face` on
@@ -189,7 +192,7 @@ fiber-price formula for that boundary. At the equilateral placement with
 \(\mathbb C\). The resulting bounds are
 
 \[
-\frac23\log_2 3\le H(\partial T_f)\le\log_2 3.
+\frac23\log_2 3\le G(\partial T_f)\le\log_2 3.
 \]
 
 Relabeling the cores gives \(g=(0,2,1,2)\), with the same input fiber

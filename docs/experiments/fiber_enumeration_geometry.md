@@ -15,16 +15,19 @@ pattern \(321\) and the mesh pattern
 \]
 
 This is mesh label 174. Its inverse has label 234 and the same enumeration.
-The original [OEIS entry](https://oeis.org/A289587) gives the sequence; the
-[linked proof](https://oeis.org/A289587/a289587.pdf), §§4–5, supplies the
-component characterization and run compression used here.
+The original [OEIS entry](https://oeis.org/A289587) gives the sequence.
+Petar Kozomora's [A proof of the conjectured generating function of OEIS
+A289587](https://oeis.org/A289587/a289587.pdf), December 2026, Lemmas 4–5 and
+7–8 in §§4–5, supplies the component characterization and run compression
+used here.
 
 A left-to-right maximum is *linked* when the next entry is the next larger
 value. Let \(\mathcal J\) consist of indecomposable \(321\)-avoiders of length
 at least two having no such linked pair. Let
 \(\mathcal B=\operatorname{Seq}(\mathcal J)\), where concatenation means direct
-sum of permutations. Write \(J(x)\) and \(B(x)=1/(1-J(x))\) for their counting
-series, and \(b_n=|\mathcal B_n|\).
+sum of permutations. Write \(J(x)=\sum_{n\ge0}j_nx^n\) and
+\(B(x)=1/(1-J(x))=\sum_{n\ge0}b_nx^n\) for their counting series, and put
+\(a_n=|\mathcal A_n|\).
 
 Every element of \(\mathcal A\) has a unique direct-sum decomposition with
 components in \(\mathcal J\) and at most one singleton. Delete that singleton
@@ -152,6 +155,8 @@ C_n\cong\bigoplus_{k\ge0}
 \left(\mathbb Z/(k+1)\mathbb Z\right)^{c_{n-1,k}}.
 \]
 
+Negative coefficient indices have value zero; in particular \(C_0=0\).
+
 For a prime \(p\) and \(j\ge1\), put
 \(\tau_{p,j}(n)=\dim_{\mathbb F_p}(p^{j-1}C_n/p^jC_n)\).
 One cyclic summand contributes exactly when \(p^j\mid k+1\), so
@@ -249,6 +254,9 @@ permutations checks the raw 321 and mesh definitions through length seven.
 Dense exact incidence, Gram, Smith-form, and averaging checks run through
 length five. Larger levels use the explicit fiber diagonal and exact
 integer invariant-factor calculations.
+The retained [reference_n8.json](../../experiments/results/fiber_enumeration_geometry/reference_n8.json)
+uses `--max-n 8 --mesh-max 8`, including the additional length-eight raw mesh
+check shown in the command below.
 
 | \(n\) | \(j_n\) | \(b_n\) | \(a_n\) |
 |---:|---:|---:|---:|

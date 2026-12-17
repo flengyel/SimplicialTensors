@@ -42,6 +42,7 @@ ancillary computations, and submission packages.
 
 ## Development
 
+- [Tensor geometry review and validation, 2026-12-17](development/tensor_geometry_review/README.md)
 - [Shell setup and repository commands](development/no_terminal_troubleshooting.md)
 - [Publishing repository changes](development/pushing_from_codex_workspace.md)
 - [Symbolic backend tests](development/test_symbolic_tensor_ops.md)

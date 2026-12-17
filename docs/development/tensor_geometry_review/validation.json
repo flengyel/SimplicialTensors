@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-17",
+  "base_commit": "1764010f99ca554dd2fc0e5fe1d578c29d052d33",
+  "initial_implementation_commit": "4689da4eff836b98cd767546ed172218c6e13e57",
+  "environment": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "sympy": "1.14.0",
+    "scipy": "1.17.0",
+    "pytest": "9.2.0"
+  },
+  "full_suite": {
+    "command": "python -m pytest -q -o addopts='' --junitxml=/workspace/scratch/ec9ba0abde41/tmp/fiber_geometry/pytest-full.xml",
+    "passed": 693,
+    "skipped": 19,
+    "failed": 0,
+    "seconds": 29.41,
+    "skip_reasons": {
+      "SageMath unavailable, including five collection skips": 18,
+      "Dask unavailable": 1
+    },
+    "warning": "Third-party AnyIO pytest plugin imports deprecated CallSpec2 alias."
+  },
+  "new_tests": {
+    "tests/test_tensor_geometry.py": 28,
+    "tests/test_fiber_enumeration_geometry.py": 17,
+    "tests/test_tensor_boundary_geometry.py": 12
+  },
+  "experiments": [
+    {
+      "command": "PYTHONPATH=src python experiments/fiber_enumeration_geometry.py --max-n 8 --mesh-max 8 --output-dir experiments/results/fiber_enumeration_geometry/runs/mesh8",
+      "retained": "experiments/results/fiber_enumeration_geometry/reference_n8.json",
+      "raw_mesh_max": 8,
+      "dense_exact_incidence_max": 5
+    },
+    {
+      "command": "PYTHONPATH=src python experiments/tensor_boundary_geometry.py",
+      "retained": "experiments/results/tensor_boundary_geometry/reference.json",
+      "seed": 20261217,
+      "shapes": [
+        [
+          1,
+          2
+        ],
+        [
+          3
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          3,
+          3,
+          3
+        ]
+      ],
+      "primes": [
+        2,
+        3,
+        5
+      ]
+    }
+  ],
+  "artifact_sha256": {
+    "experiments/results/fiber_enumeration_geometry/reference_n8.json": "dac14a6379ff283ad355beff03b2c119bed0c6233edd6bebc6c3206906a99590",
+    "experiments/results/tensor_boundary_geometry/reference.json": "7e2bbde4cba0175bf702b9583284b1597caf2e126aad6077d0153e805de496d8"
+  },
+  "repaired_document_sha256": {
+    "docs/research/tensor_geometry_and_boundaries.md": "569d5fa2d3d313c5ab78532715ca3ae0a3c4cdffe976a6e29a747fa29ecf9e54",
+    "docs/api/tensor_geometry.md": "8f37423458f1a0442df2b058af409cf02bd15e606d7a49b87a159963324a6cd0",
+    "docs/experiments/tensor_boundary_geometry.md": "09fa6452bf650a45279d9e3b92f84f81fd1df5f31d3e44472d1db7c2446d80b3",
+    "docs/experiments/fiber_enumeration_geometry.md": "82ccbd7bc1712c34fda6821f971d3cf24b8b8169202bb61d17d03399c87a544d"
+  },
+  "scope": "Exact combinatorial and integral calculations; explicit-family price formulas; numerical Hermitian singular values and logarithms. Source-code and reference-output files are unchanged after the full-suite run.",
+  "whitespace_check": {
+    "command": "git -c core.whitespace=-blank-at-eof diff --cached --check",
+    "note": "The three writing-referee filings retain their original final blank line so their filed SHA-256 identities remain unchanged. The ordinary diff check passes for code and all non-archival documentation; the configured check still checks other whitespace errors in every file."
+  }
+}

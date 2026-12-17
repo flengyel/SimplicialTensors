@@ -12,7 +12,7 @@ $$
 T_f=\sum_{x\in X}e_{f(x)}\otimes e_x\otimes e_x.
 $$
 
-Over $\mathbb C$ with orthonormal coordinate bases, the counting Gram operator is $\Gamma_f=P_fP_f^*=\operatorname{diag}(r_y)$, where an asterisk denotes conjugate transpose. The pair groupoid $\mathcal G_f=X\times_YX\rightrightarrows X$ has one arrow for each ordered pair in a fiber. Its algebra is $\mathbb F[\mathcal G_f]\cong\prod_y\operatorname{Mat}_{r_y}(\mathbb F)$, since those arrows multiply as matrix units. This is also the endomorphism algebra of a direct sum of objects that are mutually isomorphic within each fiber, have scalar endomorphisms, and have no morphisms between different fibers. Under these hypotheses, an RSHEC endomorphism construction and a fiber enumeration produce the same matrix blocks.
+Over $\mathbb C$ with orthonormal coordinate bases, the counting Gram operator is $\Gamma_f=P_fP_f^*=\operatorname{diag}(r_y)$, where an asterisk denotes conjugate transpose. The pair groupoid $\mathcal G_f=X\times_YX\rightrightarrows X$ has one arrow for each ordered pair in a fiber. Its algebra is $\mathbb F[\mathcal G_f]\cong\prod_y\operatorname{Mat}_{r_y}(\mathbb F)$, since those arrows multiply as matrix units. This is also the endomorphism algebra of a direct sum of objects in an $\mathbb F$-linear additive category that are mutually isomorphic within each fiber, have scalar endomorphisms, and have zero Hom spaces between different fibers. Under these hypotheses, an RSHEC endomorphism construction and a fiber enumeration produce the same matrix blocks.
 
 The relation tensor and the multiplication tensor of this algebra encode different information. Place their three factors at points $A,B,C$ of a Euclidean plane, with $A$ the core site for $T_f$. Let $W$ be the normalized mean width of these sites and let $d=|B-C|$. The shared-label and direct-sum rules in [Euclidean geometry in the asymptotic spectrum of tensors, Theorem 1.1](https://github.com/openai/math/blob/main/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/paper.pdf) give
 
@@ -237,9 +237,9 @@ The contributing indices form an interval of integers inside $\{0,\ldots,p\}$. T
 
 ### Arithmetic local bounds
 
-Let $K$ be a totally imaginary number field, let $\lambda>0$, and use the local functionals $P_{v,\lambda}$ of [Adelic comparison for tensors and Hodge filtrations, Theorem A.1](https://github.com/openai/math/blob/main/preprints/Adelic-comparison-for-tensors-and-Hodge-filtrations-December-11-2026/paper.pdf). The manuscript is dated December 9, 2026. Its logarithms are natural, so the uniform increase in $H=(\ln2)G$ from Proposition 2 is $W(S)\ln(p+1)$.
+Let $K$ be a totally imaginary number field and let $\lambda>0$. Choose the geometric functional $H$ and the distributions of local functionals supplied by [Adelic comparison for tensors and Hodge filtrations, Theorem A.1](https://github.com/openai/math/blob/main/preprints/Adelic-comparison-for-tensors-and-Hodge-filtrations-December-11-2026/paper.pdf). In this subsection put $G=H/\ln2$. The restriction proof of Proposition 2 applies to this choice, so the uniform increase in $H$ is $W(S)\ln(p+1)$.
 
-Part 4 of that theorem bounds the uniform increase under a $K$-linear operation $L$ by its uniform increase in $H$ plus $\lambda\ln\|L\|_v$. Equations (8) and (10) therefore give
+Let $P_{v,\lambda}$ be any functional in the support at the place $v$. Part 4 bounds the uniform increase under a $K$-linear operation $L$ by its uniform increase in $H$ plus $\lambda\ln\|L\|_v$. Thus for $p\ge1$ and every nonzero placed input $U$ over $K_v$, allowing arbitrary auxiliary factors on which $B_p$ acts as the identity, equations (8) and (10) give the following bounds. Here $P_{\infty,\lambda}$ denotes a supported functional at any archimedean place, and all logarithms are natural.
 
 $$
 \begin{aligned}
@@ -419,7 +419,7 @@ $$
 
 Using $D_p^*$ alone would instead declare the chosen chain coordinates orthonormal.
 
-For a quotient, let $R_p$ have independent columns spanning the relation subspace and let $L_p$ choose representatives of quotient coordinates. The quotient metric is
+For a quotient, let $R_p$ have independent columns spanning the relation subspace and let the columns of $L_p$ represent a basis of the quotient. Their independence modulo the relations means $\operatorname{rank}[R_p\ L_p]=\operatorname{rank}R_p+\operatorname{cols}L_p$. The quotient metric is
 
 $$
 A_p=L_p^*
