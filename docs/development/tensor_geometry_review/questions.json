@@ -1,0 +1,35 @@
+{
+  "draws": 1,
+  "questions": [
+    {
+      "id": "Q1",
+      "question": "Do deletion embeddings and integral coefficient-extraction maps split for shape (3,4), face count 3?",
+      "source": "explicit deletion matrices and equation (6)"
+    },
+    {
+      "id": "Q2",
+      "question": "Is the squared boundary norm on shape (3,4) exactly 3?",
+      "source": "dense boundary matrix and exact characteristic polynomial"
+    },
+    {
+      "id": "Q3",
+      "question": "For labels (0,1,2,1), is the post-boundary Gram [[2,1],[1,2]] with Smith (1,3)?",
+      "source": "explicit incidence and diagonal boundary"
+    },
+    {
+      "id": "Q4",
+      "question": "Does the all-ones 2x2 matrix have Moore projection zero while its diagonal lift has nonzero Moore projection?",
+      "source": "split_normalized and coordinate formulas"
+    },
+    {
+      "id": "Q5",
+      "question": "Are the n=5 A289587 fibers 1^9,2^3,3^1?",
+      "source": "raw mesh enumeration and singleton deletion"
+    },
+    {
+      "id": "Q6",
+      "question": "Does B=[-1,1] have Smith invariant 1 while BB*=2?",
+      "source": "integer matrix algebra"
+    }
+  ]
+}

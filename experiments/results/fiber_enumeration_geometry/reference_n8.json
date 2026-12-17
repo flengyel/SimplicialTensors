@@ -1,0 +1,1762 @@
+{
+  "a289587": [
+    {
+      "a_n": 1,
+      "av321_count": 1,
+      "b_n": 1,
+      "component_count_histogram": {
+        "0": 1
+      },
+      "dense_gram_check": {
+        "averaging_denominator": 1,
+        "exact_checks_passed": true,
+        "gram_diagonal": [
+          1
+        ],
+        "shape": [
+          1,
+          1
+        ],
+        "smith_diagonal": [
+          1
+        ]
+      },
+      "euclidean_price_log2_width_1_distance_2_over_3": 0.0,
+      "exact_checks_passed": true,
+      "fiber_size_histogram": {
+        "1": 1
+      },
+      "fibers": [
+        {
+          "core": [],
+          "sources": [
+            []
+          ]
+        }
+      ],
+      "gram_archimedean_price_lambda_2": 0.0,
+      "integer_moments": {
+        "0": 1,
+        "1": 1,
+        "2": 1,
+        "3": 1
+      },
+      "j_n": 0,
+      "moments": [
+        {
+          "alpha": 0.0,
+          "value": 1.0
+        },
+        {
+          "alpha": 0.5,
+          "value": 1.0
+        },
+        {
+          "alpha": 0.6666666666666666,
+          "value": 1.0
+        },
+        {
+          "alpha": 1.0,
+          "value": 1.0
+        }
+      ],
+      "n": 0,
+      "p_primary": {
+        "2": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 0.0,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 2,
+              "tau": 0
+            }
+          ]
+        },
+        "3": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 0.0,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 3,
+              "tau": 0
+            }
+          ]
+        },
+        "5": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 0.0,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 5,
+              "tau": 0
+            }
+          ]
+        },
+        "7": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 0.0,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 7,
+              "tau": 0
+            }
+          ]
+        }
+      },
+      "raw_mesh_counts": {
+        "174": 1,
+        "234": 1
+      },
+      "run_compression": null,
+      "smith_invariant_histogram": {
+        "1": 1
+      },
+      "source_permutations_sha256": "cf1cbb66a638b4860a516671fb74850e6ccf787fe6c4c8d29e9c04efe880bd05",
+      "target_count": 1,
+      "torsion_cyclic_order_histogram": {},
+      "torsion_exponent": 1,
+      "torsion_order_decimal": "1"
+    },
+    {
+      "a_n": 1,
+      "av321_count": 1,
+      "b_n": 0,
+      "component_count_histogram": {},
+      "dense_gram_check": {
+        "averaging_denominator": 1,
+        "exact_checks_passed": true,
+        "gram_diagonal": [
+          1
+        ],
+        "shape": [
+          1,
+          1
+        ],
+        "smith_diagonal": [
+          1
+        ]
+      },
+      "euclidean_price_log2_width_1_distance_2_over_3": 0.0,
+      "exact_checks_passed": true,
+      "fiber_size_histogram": {
+        "1": 1
+      },
+      "fibers": [
+        {
+          "core": [],
+          "sources": [
+            [
+              1
+            ]
+          ]
+        }
+      ],
+      "gram_archimedean_price_lambda_2": 0.0,
+      "integer_moments": {
+        "0": 1,
+        "1": 1,
+        "2": 1,
+        "3": 1
+      },
+      "j_n": 0,
+      "moments": [
+        {
+          "alpha": 0.0,
+          "value": 1.0
+        },
+        {
+          "alpha": 0.5,
+          "value": 1.0
+        },
+        {
+          "alpha": 0.6666666666666666,
+          "value": 1.0
+        },
+        {
+          "alpha": 1.0,
+          "value": 1.0
+        }
+      ],
+      "n": 1,
+      "p_primary": {
+        "2": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 0.0,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 2,
+              "tau": 0
+            }
+          ]
+        },
+        "3": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 0.0,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 3,
+              "tau": 0
+            }
+          ]
+        },
+        "5": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 0.0,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 5,
+              "tau": 0
+            }
+          ]
+        },
+        "7": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 0.0,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 7,
+              "tau": 0
+            }
+          ]
+        }
+      },
+      "raw_mesh_counts": {
+        "174": 1,
+        "234": 1
+      },
+      "run_compression": null,
+      "smith_invariant_histogram": {
+        "1": 1
+      },
+      "source_permutations_sha256": "043f347c2cdc0d8ce70c38775d24e556c0290acf6d0c87a3a52aa85471cb8d02",
+      "target_count": 1,
+      "torsion_cyclic_order_histogram": {},
+      "torsion_exponent": 1,
+      "torsion_order_decimal": "1"
+    },
+    {
+      "a_n": 1,
+      "av321_count": 2,
+      "b_n": 1,
+      "component_count_histogram": {
+        "1": 1
+      },
+      "dense_gram_check": {
+        "averaging_denominator": 1,
+        "exact_checks_passed": true,
+        "gram_diagonal": [
+          1
+        ],
+        "shape": [
+          1,
+          1
+        ],
+        "smith_diagonal": [
+          1
+        ]
+      },
+      "euclidean_price_log2_width_1_distance_2_over_3": 0.0,
+      "exact_checks_passed": true,
+      "fiber_size_histogram": {
+        "1": 1
+      },
+      "fibers": [
+        {
+          "core": [
+            2,
+            1
+          ],
+          "sources": [
+            [
+              2,
+              1
+            ]
+          ]
+        }
+      ],
+      "gram_archimedean_price_lambda_2": 0.0,
+      "integer_moments": {
+        "0": 1,
+        "1": 1,
+        "2": 1,
+        "3": 1
+      },
+      "j_n": 1,
+      "moments": [
+        {
+          "alpha": 0.0,
+          "value": 1.0
+        },
+        {
+          "alpha": 0.5,
+          "value": 1.0
+        },
+        {
+          "alpha": 0.6666666666666666,
+          "value": 1.0
+        },
+        {
+          "alpha": 1.0,
+          "value": 1.0
+        }
+      ],
+      "n": 2,
+      "p_primary": {
+        "2": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 0.0,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 2,
+              "tau": 0
+            }
+          ]
+        },
+        "3": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 0.0,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 3,
+              "tau": 0
+            }
+          ]
+        },
+        "5": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 0.0,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 5,
+              "tau": 0
+            }
+          ]
+        },
+        "7": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 0.0,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 7,
+              "tau": 0
+            }
+          ]
+        }
+      },
+      "raw_mesh_counts": {
+        "174": 1,
+        "234": 1
+      },
+      "run_compression": {
+        "binomial_fiber_formula_checked": true,
+        "core_count": 1,
+        "fiber_size_histogram": {
+          "1": 1
+        },
+        "source_count": 1
+      },
+      "smith_invariant_histogram": {
+        "1": 1
+      },
+      "source_permutations_sha256": "7fb2d3bfd3e120ae769d22fcf1abc7708f6405a8139e2440fc4a38ff4800016c",
+      "target_count": 1,
+      "torsion_cyclic_order_histogram": {},
+      "torsion_exponent": 1,
+      "torsion_order_decimal": "1"
+    },
+    {
+      "a_n": 3,
+      "av321_count": 5,
+      "b_n": 1,
+      "component_count_histogram": {
+        "1": 1
+      },
+      "dense_gram_check": {
+        "averaging_denominator": 2,
+        "exact_checks_passed": true,
+        "gram_diagonal": [
+          1,
+          2
+        ],
+        "shape": [
+          2,
+          3
+        ],
+        "smith_diagonal": [
+          1,
+          2
+        ]
+      },
+      "euclidean_price_log2_width_1_distance_2_over_3": 1.371503691765847,
+      "exact_checks_passed": true,
+      "fiber_size_histogram": {
+        "1": 1,
+        "2": 1
+      },
+      "fibers": [
+        {
+          "core": [
+            3,
+            1,
+            2
+          ],
+          "sources": [
+            [
+              3,
+              1,
+              2
+            ]
+          ]
+        },
+        {
+          "core": [
+            2,
+            1
+          ],
+          "sources": [
+            [
+              1,
+              3,
+              2
+            ],
+            [
+              2,
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "gram_archimedean_price_lambda_2": 2.197224577336219,
+      "integer_moments": {
+        "0": 2,
+        "1": 3,
+        "2": 5,
+        "3": 9
+      },
+      "j_n": 1,
+      "moments": [
+        {
+          "alpha": 0.0,
+          "value": 2.0
+        },
+        {
+          "alpha": 0.5,
+          "value": 2.414213562373095
+        },
+        {
+          "alpha": 0.6666666666666666,
+          "value": 2.5874010519681994
+        },
+        {
+          "alpha": 1.0,
+          "value": 3.0
+        }
+      ],
+      "n": 3,
+      "p_primary": {
+        "2": {
+          "determinant_valuation": 1,
+          "gram_local_price_lambda_2": 0.22314355131420976,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 2,
+              "tau": 1
+            },
+            {
+              "j": 2,
+              "prime_power": 4,
+              "tau": 0
+            }
+          ]
+        },
+        "3": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 0.6931471805599453,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 3,
+              "tau": 0
+            }
+          ]
+        },
+        "5": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 0.6931471805599453,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 5,
+              "tau": 0
+            }
+          ]
+        },
+        "7": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 0.6931471805599453,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 7,
+              "tau": 0
+            }
+          ]
+        }
+      },
+      "raw_mesh_counts": {
+        "174": 3,
+        "234": 3
+      },
+      "run_compression": {
+        "binomial_fiber_formula_checked": true,
+        "core_count": 2,
+        "fiber_size_histogram": {
+          "1": 2
+        },
+        "source_count": 2
+      },
+      "smith_invariant_histogram": {
+        "1": 1,
+        "2": 1
+      },
+      "source_permutations_sha256": "233d5f0389b79b8ada935a757df898b39f2f1916f5198e6463fc080c0e21b43e",
+      "target_count": 2,
+      "torsion_cyclic_order_histogram": {
+        "2": 1
+      },
+      "torsion_exponent": 2,
+      "torsion_order_decimal": "2"
+    },
+    {
+      "a_n": 6,
+      "av321_count": 14,
+      "b_n": 4,
+      "component_count_histogram": {
+        "1": 3,
+        "2": 1
+      },
+      "dense_gram_check": {
+        "averaging_denominator": 2,
+        "exact_checks_passed": true,
+        "gram_diagonal": [
+          1,
+          1,
+          1,
+          1,
+          2
+        ],
+        "shape": [
+          5,
+          6
+        ],
+        "smith_diagonal": [
+          1,
+          1,
+          1,
+          1,
+          2
+        ]
+      },
+      "euclidean_price_log2_width_1_distance_2_over_3": 2.4821773776429295,
+      "exact_checks_passed": true,
+      "fiber_size_histogram": {
+        "1": 4,
+        "2": 1
+      },
+      "fibers": [
+        {
+          "core": [
+            2,
+            1,
+            4,
+            3
+          ],
+          "sources": [
+            [
+              2,
+              1,
+              4,
+              3
+            ]
+          ]
+        },
+        {
+          "core": [
+            2,
+            4,
+            1,
+            3
+          ],
+          "sources": [
+            [
+              2,
+              4,
+              1,
+              3
+            ]
+          ]
+        },
+        {
+          "core": [
+            3,
+            1,
+            4,
+            2
+          ],
+          "sources": [
+            [
+              3,
+              1,
+              4,
+              2
+            ]
+          ]
+        },
+        {
+          "core": [
+            4,
+            1,
+            2,
+            3
+          ],
+          "sources": [
+            [
+              4,
+              1,
+              2,
+              3
+            ]
+          ]
+        },
+        {
+          "core": [
+            3,
+            1,
+            2
+          ],
+          "sources": [
+            [
+              1,
+              4,
+              2,
+              3
+            ],
+            [
+              3,
+              1,
+              2,
+              4
+            ]
+          ]
+        }
+      ],
+      "gram_archimedean_price_lambda_2": 3.58351893845611,
+      "integer_moments": {
+        "0": 5,
+        "1": 6,
+        "2": 8,
+        "3": 12
+      },
+      "j_n": 3,
+      "moments": [
+        {
+          "alpha": 0.0,
+          "value": 5.0
+        },
+        {
+          "alpha": 0.5,
+          "value": 5.414213562373095
+        },
+        {
+          "alpha": 0.6666666666666666,
+          "value": 5.587401051968199
+        },
+        {
+          "alpha": 1.0,
+          "value": 6.0
+        }
+      ],
+      "n": 4,
+      "p_primary": {
+        "2": {
+          "determinant_valuation": 1,
+          "gram_local_price_lambda_2": 1.4469189829363254,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 2,
+              "tau": 1
+            },
+            {
+              "j": 2,
+              "prime_power": 4,
+              "tau": 0
+            }
+          ]
+        },
+        "3": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 1.6094379124341003,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 3,
+              "tau": 0
+            }
+          ]
+        },
+        "5": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 1.6094379124341003,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 5,
+              "tau": 0
+            }
+          ]
+        },
+        "7": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 1.6094379124341003,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 7,
+              "tau": 0
+            }
+          ]
+        }
+      },
+      "raw_mesh_counts": {
+        "174": 6,
+        "234": 6
+      },
+      "run_compression": {
+        "binomial_fiber_formula_checked": true,
+        "core_count": 5,
+        "fiber_size_histogram": {
+          "1": 5
+        },
+        "source_count": 5
+      },
+      "smith_invariant_histogram": {
+        "1": 4,
+        "2": 1
+      },
+      "source_permutations_sha256": "7bf82758903c8e8581e90d7dd36bee555137e265550f7f360087153161013f96",
+      "target_count": 5,
+      "torsion_cyclic_order_histogram": {
+        "2": 1
+      },
+      "torsion_exponent": 2,
+      "torsion_order_decimal": "2"
+    },
+    {
+      "a_n": 18,
+      "av321_count": 42,
+      "b_n": 9,
+      "component_count_histogram": {
+        "1": 7,
+        "2": 2
+      },
+      "dense_gram_check": {
+        "averaging_denominator": 6,
+        "exact_checks_passed": true,
+        "gram_diagonal": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          3,
+          2,
+          2,
+          2
+        ],
+        "shape": [
+          13,
+          18
+        ],
+        "smith_diagonal": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          6
+        ]
+      },
+      "euclidean_price_log2_width_1_distance_2_over_3": 3.985708711557251,
+      "exact_checks_passed": true,
+      "fiber_size_histogram": {
+        "1": 9,
+        "2": 3,
+        "3": 1
+      },
+      "fibers": [
+        {
+          "core": [
+            2,
+            1,
+            5,
+            3,
+            4
+          ],
+          "sources": [
+            [
+              2,
+              1,
+              5,
+              3,
+              4
+            ]
+          ]
+        },
+        {
+          "core": [
+            2,
+            4,
+            1,
+            5,
+            3
+          ],
+          "sources": [
+            [
+              2,
+              4,
+              1,
+              5,
+              3
+            ]
+          ]
+        },
+        {
+          "core": [
+            2,
+            5,
+            1,
+            3,
+            4
+          ],
+          "sources": [
+            [
+              2,
+              5,
+              1,
+              3,
+              4
+            ]
+          ]
+        },
+        {
+          "core": [
+            3,
+            1,
+            2,
+            5,
+            4
+          ],
+          "sources": [
+            [
+              3,
+              1,
+              2,
+              5,
+              4
+            ]
+          ]
+        },
+        {
+          "core": [
+            3,
+            1,
+            5,
+            2,
+            4
+          ],
+          "sources": [
+            [
+              3,
+              1,
+              5,
+              2,
+              4
+            ]
+          ]
+        },
+        {
+          "core": [
+            3,
+            5,
+            1,
+            2,
+            4
+          ],
+          "sources": [
+            [
+              3,
+              5,
+              1,
+              2,
+              4
+            ]
+          ]
+        },
+        {
+          "core": [
+            4,
+            1,
+            2,
+            5,
+            3
+          ],
+          "sources": [
+            [
+              4,
+              1,
+              2,
+              5,
+              3
+            ]
+          ]
+        },
+        {
+          "core": [
+            4,
+            1,
+            5,
+            2,
+            3
+          ],
+          "sources": [
+            [
+              4,
+              1,
+              5,
+              2,
+              3
+            ]
+          ]
+        },
+        {
+          "core": [
+            5,
+            1,
+            2,
+            3,
+            4
+          ],
+          "sources": [
+            [
+              5,
+              1,
+              2,
+              3,
+              4
+            ]
+          ]
+        },
+        {
+          "core": [
+            2,
+            1,
+            4,
+            3
+          ],
+          "sources": [
+            [
+              1,
+              3,
+              2,
+              5,
+              4
+            ],
+            [
+              2,
+              1,
+              3,
+              5,
+              4
+            ],
+            [
+              2,
+              1,
+              4,
+              3,
+              5
+            ]
+          ]
+        },
+        {
+          "core": [
+            2,
+            4,
+            1,
+            3
+          ],
+          "sources": [
+            [
+              1,
+              3,
+              5,
+              2,
+              4
+            ],
+            [
+              2,
+              4,
+              1,
+              3,
+              5
+            ]
+          ]
+        },
+        {
+          "core": [
+            3,
+            1,
+            4,
+            2
+          ],
+          "sources": [
+            [
+              1,
+              4,
+              2,
+              5,
+              3
+            ],
+            [
+              3,
+              1,
+              4,
+              2,
+              5
+            ]
+          ]
+        },
+        {
+          "core": [
+            4,
+            1,
+            2,
+            3
+          ],
+          "sources": [
+            [
+              1,
+              5,
+              2,
+              3,
+              4
+            ],
+            [
+              4,
+              1,
+              2,
+              3,
+              5
+            ]
+          ]
+        }
+      ],
+      "gram_archimedean_price_lambda_2": 5.780743515792329,
+      "integer_moments": {
+        "0": 13,
+        "1": 18,
+        "2": 30,
+        "3": 60
+      },
+      "j_n": 7,
+      "moments": [
+        {
+          "alpha": 0.0,
+          "value": 13.0
+        },
+        {
+          "alpha": 0.5,
+          "value": 14.974691494688162
+        },
+        {
+          "alpha": 0.6666666666666666,
+          "value": 15.842286978956501
+        },
+        {
+          "alpha": 1.0,
+          "value": 18.0
+        }
+      ],
+      "n": 5,
+      "p_primary": {
+        "2": {
+          "determinant_valuation": 3,
+          "gram_local_price_lambda_2": 2.3749057545736716,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 2,
+              "tau": 3
+            },
+            {
+              "j": 2,
+              "prime_power": 4,
+              "tau": 0
+            }
+          ]
+        },
+        "3": {
+          "determinant_valuation": 1,
+          "gram_local_price_lambda_2": 2.4941233048929243,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 3,
+              "tau": 1
+            },
+            {
+              "j": 2,
+              "prime_power": 9,
+              "tau": 0
+            }
+          ]
+        },
+        "5": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 2.5649493574615367,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 5,
+              "tau": 0
+            }
+          ]
+        },
+        "7": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 2.5649493574615367,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 7,
+              "tau": 0
+            }
+          ]
+        }
+      },
+      "raw_mesh_counts": {
+        "174": 18,
+        "234": 18
+      },
+      "run_compression": {
+        "binomial_fiber_formula_checked": true,
+        "core_count": 12,
+        "fiber_size_histogram": {
+          "1": 10,
+          "2": 2
+        },
+        "source_count": 14
+      },
+      "smith_invariant_histogram": {
+        "1": 10,
+        "2": 2,
+        "6": 1
+      },
+      "source_permutations_sha256": "00e5858bf2bbee591391e83bbb4ff666e4ddc94d0b3d04694a9a42dbdf6428f1",
+      "target_count": 13,
+      "torsion_cyclic_order_histogram": {
+        "2": 3,
+        "3": 1
+      },
+      "torsion_exponent": 6,
+      "torsion_order_decimal": "24"
+    },
+    {
+      "a_n": 47,
+      "av321_count": 132,
+      "b_n": 27,
+      "component_count_histogram": {
+        "1": 19,
+        "2": 7,
+        "3": 1
+      },
+      "euclidean_price_log2_width_1_distance_2_over_3": 5.401629613700299,
+      "exact_checks_passed": true,
+      "fiber_size_histogram": {
+        "1": 27,
+        "2": 7,
+        "3": 2
+      },
+      "gram_archimedean_price_lambda_2": 7.700295203420117,
+      "integer_moments": {
+        "0": 36,
+        "1": 47,
+        "2": 73,
+        "3": 137
+      },
+      "j_n": 19,
+      "moments": [
+        {
+          "alpha": 0.0,
+          "value": 36.0
+        },
+        {
+          "alpha": 0.5,
+          "value": 40.36359655174942
+        },
+        {
+          "alpha": 0.6666666666666666,
+          "value": 42.2719750098812
+        },
+        {
+          "alpha": 1.0,
+          "value": 47.0
+        }
+      ],
+      "n": 6,
+      "p_primary": {
+        "2": {
+          "determinant_valuation": 7,
+          "gram_local_price_lambda_2": 3.4258899942525267,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 2,
+              "tau": 7
+            },
+            {
+              "j": 2,
+              "prime_power": 4,
+              "tau": 0
+            }
+          ]
+        },
+        "3": {
+          "determinant_valuation": 2,
+          "gram_local_price_lambda_2": 3.532875205637355,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 3,
+              "tau": 2
+            },
+            {
+              "j": 2,
+              "prime_power": 9,
+              "tau": 0
+            }
+          ]
+        },
+        "5": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 3.58351893845611,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 5,
+              "tau": 0
+            }
+          ]
+        },
+        "7": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 3.58351893845611,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 7,
+              "tau": 0
+            }
+          ]
+        }
+      },
+      "raw_mesh_counts": {
+        "174": 47,
+        "234": 47
+      },
+      "run_compression": {
+        "binomial_fiber_formula_checked": true,
+        "core_count": 31,
+        "fiber_size_histogram": {
+          "1": 23,
+          "2": 5,
+          "3": 3
+        },
+        "source_count": 42
+      },
+      "smith_invariant_histogram": {
+        "1": 29,
+        "2": 5,
+        "6": 2
+      },
+      "source_permutations_sha256": "836618c6de6f3c4ffeb93676e8bddbb72a608f7a01952bbd129405d6ae8f1afe",
+      "target_count": 36,
+      "torsion_cyclic_order_histogram": {
+        "2": 7,
+        "3": 2
+      },
+      "torsion_exponent": 6,
+      "torsion_order_decimal": "1152"
+    },
+    {
+      "a_n": 139,
+      "av321_count": 429,
+      "b_n": 76,
+      "component_count_histogram": {
+        "1": 53,
+        "2": 20,
+        "3": 3
+      },
+      "euclidean_price_log2_width_1_distance_2_over_3": 6.945339055438605,
+      "exact_checks_passed": true,
+      "fiber_size_histogram": {
+        "1": 76,
+        "2": 19,
+        "3": 7,
+        "4": 1
+      },
+      "gram_archimedean_price_lambda_2": 9.868947866261383,
+      "integer_moments": {
+        "0": 103,
+        "1": 139,
+        "2": 231,
+        "3": 481
+      },
+      "j_n": 53,
+      "moments": [
+        {
+          "alpha": 0.0,
+          "value": 103.0
+        },
+        {
+          "alpha": 0.5,
+          "value": 116.99441333807094
+        },
+        {
+          "alpha": 0.6666666666666666,
+          "value": 123.24104884854886
+        },
+        {
+          "alpha": 1.0,
+          "value": 139.0
+        }
+      ],
+      "n": 7,
+      "p_primary": {
+        "2": {
+          "determinant_valuation": 21,
+          "gram_local_price_lambda_2": 4.475203859528065,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 2,
+              "tau": 20
+            },
+            {
+              "j": 2,
+              "prime_power": 4,
+              "tau": 1
+            },
+            {
+              "j": 3,
+              "prime_power": 8,
+              "tau": 0
+            }
+          ]
+        },
+        "3": {
+          "determinant_valuation": 7,
+          "gram_local_price_lambda_2": 4.572417399516284,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 3,
+              "tau": 7
+            },
+            {
+              "j": 2,
+              "prime_power": 9,
+              "tau": 0
+            }
+          ]
+        },
+        "5": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 4.634728988229636,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 5,
+              "tau": 0
+            }
+          ]
+        },
+        "7": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 4.634728988229636,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 7,
+              "tau": 0
+            }
+          ]
+        }
+      },
+      "raw_mesh_counts": {
+        "174": 139,
+        "234": 139
+      },
+      "run_compression": {
+        "binomial_fiber_formula_checked": true,
+        "core_count": 84,
+        "fiber_size_histogram": {
+          "1": 58,
+          "2": 9,
+          "3": 14,
+          "4": 2,
+          "6": 1
+        },
+        "source_count": 132
+      },
+      "smith_invariant_histogram": {
+        "1": 83,
+        "2": 13,
+        "6": 6,
+        "12": 1
+      },
+      "source_permutations_sha256": "cd0bc714b4e7f6f298c73295bfc2d0d7b29043e741c4e9d9655b3b0836ea69ac",
+      "target_count": 103,
+      "torsion_cyclic_order_histogram": {
+        "2": 19,
+        "3": 7,
+        "4": 1
+      },
+      "torsion_exponent": 12,
+      "torsion_order_decimal": "4586471424"
+    },
+    {
+      "a_n": 405,
+      "av321_count": 1430,
+      "b_n": 227,
+      "component_count_histogram": {
+        "1": 153,
+        "2": 61,
+        "3": 12,
+        "4": 1
+      },
+      "euclidean_price_log2_width_1_distance_2_over_3": 8.493028648217079,
+      "exact_checks_passed": true,
+      "fiber_size_histogram": {
+        "1": 227,
+        "2": 53,
+        "3": 20,
+        "4": 3
+      },
+      "gram_archimedean_price_lambda_2": 12.00777413421308,
+      "integer_moments": {
+        "0": 303,
+        "1": 405,
+        "2": 667,
+        "3": 1383
+      },
+      "j_n": 153,
+      "moments": [
+        {
+          "alpha": 0.0,
+          "value": 303.0
+        },
+        {
+          "alpha": 0.5,
+          "value": 342.5943349571516
+        },
+        {
+          "alpha": 0.6666666666666666,
+          "value": 360.29345851472186
+        },
+        {
+          "alpha": 1.0,
+          "value": 405.0
+        }
+      ],
+      "n": 8,
+      "p_primary": {
+        "2": {
+          "determinant_valuation": 59,
+          "gram_local_price_lambda_2": 5.5623629091826725,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 2,
+              "tau": 56
+            },
+            {
+              "j": 2,
+              "prime_power": 4,
+              "tau": 3
+            },
+            {
+              "j": 3,
+              "prime_power": 8,
+              "tau": 0
+            }
+          ]
+        },
+        "3": {
+          "determinant_valuation": 20,
+          "gram_local_price_lambda_2": 5.653268603534921,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 3,
+              "tau": 20
+            },
+            {
+              "j": 2,
+              "prime_power": 9,
+              "tau": 0
+            }
+          ]
+        },
+        "5": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 5.713732805509369,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 5,
+              "tau": 0
+            }
+          ]
+        },
+        "7": {
+          "determinant_valuation": 0,
+          "gram_local_price_lambda_2": 5.713732805509369,
+          "layers": [
+            {
+              "j": 1,
+              "prime_power": 7,
+              "tau": 0
+            }
+          ]
+        }
+      },
+      "raw_mesh_counts": {
+        "174": 405,
+        "234": 405
+      },
+      "run_compression": {
+        "binomial_fiber_formula_checked": true,
+        "core_count": 237,
+        "fiber_size_histogram": {
+          "1": 159,
+          "2": 14,
+          "3": 40,
+          "4": 12,
+          "5": 2,
+          "6": 9,
+          "10": 1
+        },
+        "source_count": 429
+      },
+      "smith_invariant_histogram": {
+        "1": 247,
+        "2": 36,
+        "6": 17,
+        "12": 3
+      },
+      "source_permutations_sha256": "6536d1d503582f661628a448fa2bd02bdbb3cb670aaa4d61e118ecb561acb19b",
+      "target_count": 303,
+      "torsion_cyclic_order_histogram": {
+        "2": 53,
+        "3": 20,
+        "4": 3
+      },
+      "torsion_exponent": 12,
+      "torsion_order_decimal": "2009994358920301836855410688"
+    }
+  ],
+  "equal_rank_examples": [
+    {
+      "flattening_ranks": [
+        3,
+        6,
+        6
+      ],
+      "moment_2_over_3": 4.519842099789747,
+      "moment_2_over_3_exact": "2 + 2*2**(1/3)",
+      "sizes": [
+        4,
+        1,
+        1
+      ],
+      "smith_invariants": [
+        1,
+        1,
+        4
+      ],
+      "torsion_order": 4
+    },
+    {
+      "flattening_ranks": [
+        3,
+        6,
+        6
+      ],
+      "moment_2_over_3": 4.762203155904598,
+      "moment_2_over_3_exact": "3*2**(2/3)",
+      "sizes": [
+        2,
+        2,
+        2
+      ],
+      "smith_invariants": [
+        2,
+        2,
+        2
+      ],
+      "torsion_order": 8
+    }
+  ],
+  "experiment": "fiber_enumeration_geometry",
+  "hermitian_example": {
+    "amplitude_sums": [
+      "0",
+      "3 + I"
+    ],
+    "amplitudes": [
+      "1",
+      "-1",
+      "1",
+      "I",
+      "2"
+    ],
+    "coarse_probabilities": [
+      "1/4",
+      "3/4"
+    ],
+    "exact_checks_passed": true,
+    "fiber_counts": [
+      2,
+      3
+    ],
+    "hermitian_masses": [
+      2,
+      6
+    ],
+    "labels": [
+      0,
+      0,
+      1,
+      1,
+      1
+    ],
+    "total_count": 5,
+    "total_hermitian_mass": 8
+  },
+  "occupancy_profile_example": {
+    "exact_checks_passed": true,
+    "level_counts": {
+      "2": 1080,
+      "3": 840,
+      "4": 1440,
+      "6": 120
+    },
+    "m": 6,
+    "maximum_occupancy": 3,
+    "n": 4,
+    "profile_count": 5,
+    "profiles": [
+      {
+        "fiber_size": 1080,
+        "level": 2,
+        "profile": [
+          0,
+          2,
+          2,
+          0
+        ]
+      },
+      {
+        "fiber_size": 480,
+        "level": 3,
+        "profile": [
+          0,
+          3,
+          0,
+          1
+        ]
+      },
+      {
+        "fiber_size": 360,
+        "level": 3,
+        "profile": [
+          1,
+          0,
+          3,
+          0
+        ]
+      },
+      {
+        "fiber_size": 1440,
+        "level": 4,
+        "profile": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "fiber_size": 120,
+        "level": 6,
+        "profile": [
+          2,
+          0,
+          0,
+          2
+        ]
+      }
+    ],
+    "scope": "Ordinary labeled-function profile fibers only; no RSHEC admissibility or nonrepresentation claim.",
+    "source_count": 3480
+  },
+  "parameters": {
+    "max_n": 8,
+    "mesh_max": 8,
+    "primes": [
+      2,
+      3,
+      5,
+      7
+    ],
+    "randomness": "none; exhaustive enumeration"
+  },
+  "schema_version": 1,
+  "scope": "Finite verification of stated fiber constructions and their explicit tensor models; not a general tensor-price algorithm."
+}

@@ -27,6 +27,7 @@ def test_package_importable() -> None:
         "sphere_cuts",
         "lie_boundary_probes",
         "tensor_ops",
+        "tensor_geometry",
         "symbolic_tensor_ops",
     }
 

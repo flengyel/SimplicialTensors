@@ -13,6 +13,7 @@ __all__ = [
     "kernel_sequences",
     "hypergraph_homology",
     "tensor_chain_complex",
+    "tensor_geometry",
     "introspection_ops",
     "rank_shifted",
     "sphere_cuts",
