@@ -13,6 +13,7 @@ from collections.abc import Sequence
 from fractions import Fraction
 import math
 import operator
+import sys
 
 import numpy as np
 import sympy as sp
@@ -76,7 +77,7 @@ def fiber_histogram(labels: Sequence[int]) -> dict[int, int]:
 def incidence_matrix(labels: Sequence[int]) -> np.ndarray:
     """Return the integer matrix P[y,x] = [labels[x] == y]."""
     values = _labels(labels)
-    result = np.zeros((max(values) + 1, len(values)), dtype=np.int64)
+    result: np.ndarray = np.zeros((max(values) + 1, len(values)), dtype=np.int64)
     result[np.array(values), np.arange(len(values))] = 1
     return result
 
@@ -95,11 +96,17 @@ def diagonal_lift(matrix) -> np.ndarray:
 
     The lift commutes with diagonal faces and unnormalized boundaries.
     It does not commute with coordinate-duplication degeneracies.
-    Coefficient dtype, including exact object scalars, is preserved.
+    Array dtypes are preserved. Integer sequences that would be promoted
+    to floating point are lifted with exact object coefficients.
     """
     source = np.asarray(matrix)
     if source.ndim != 2:
         raise ValueError("diagonal_lift needs a matrix")
+    if source.dtype.kind == "f" and not isinstance(matrix, np.ndarray):
+        # NumPy can infer float64 from a mixture of signed and unsigned integers.
+        original = np.asarray(matrix, dtype=object)
+        if all(isinstance(value, (int, np.integer)) for value in original.flat):
+            source = original
     rows, columns = source.shape
     result = np.zeros((rows, columns, columns), dtype=source.dtype)
     indices = np.arange(columns)
@@ -116,14 +123,17 @@ def fiber_gram(labels: Sequence[int], weights=None) -> np.ndarray:
     values = _labels(labels)
     if weights is None:
         return np.diag(fiber_sizes(values))
-    if np.iscomplexobj(weights):
+    raw = np.asarray(weights)
+    if np.iscomplexobj(raw) or (raw.dtype.kind == "O" and any(np.iscomplexobj(w) for w in raw.flat)):
         raise ValueError("atom masses must be positive real numbers")
-    masses = np.asarray(weights, dtype=float)
+    masses = raw.astype(float, copy=False)
     if masses.shape != (len(values),) or not np.all(np.isfinite(masses)):
         raise ValueError("weights must be one finite real mass per object")
     if np.any(masses <= 0):
         raise ValueError("atom masses must be positive")
     totals = np.bincount(values, weights=masses, minlength=max(values) + 1)
+    if not np.all(np.isfinite(totals)):
+        raise OverflowError("fiber mass exceeds the floating-point range")
     return np.diag(totals)
 
 
@@ -140,7 +150,13 @@ def fiber_moment(sizes: Sequence[int], alpha: float) -> float:
     exponent = float(alpha)
     if not math.isfinite(exponent):
         raise ValueError("alpha must be finite")
-    return math.fsum(value ** exponent for value in values)
+    if exponent == 0:
+        return float(len(values))
+    # A base can exceed binary64 even when its fractional power fits.
+    return math.fsum(
+        value ** exponent if value <= sys.float_info.max else math.exp(exponent * math.log(value))
+        for value in values
+    )
 
 
 def fiber_euclidean_price(
@@ -190,7 +206,7 @@ def diagonal_smith_invariants(diagonal: Sequence[int]) -> tuple[int, ...]:
 
 def integer_smith_invariants(matrix) -> tuple[int, ...]:
     """Return nonzero Smith factors, including units, of an integer matrix."""
-    source = sp.Matrix(matrix)
+    source = ExactField().matrix(matrix)
     if any(entry.is_Integer is not True for entry in source):
         raise TypeError("Smith invariants require exact integer entries")
     if not source.rows or not source.cols:
@@ -201,18 +217,19 @@ def integer_smith_invariants(matrix) -> tuple[int, ...]:
 
 def exact_matrix_rank(matrix, modulus: int | None = None) -> int:
     """Exact rank over Q or F_p using the repository coefficient backend."""
-    return ExactField(modulus).rank(sp.Matrix(matrix))
+    return ExactField(modulus).rank(matrix)
 
 
 def flattening_ranks(tensor, modulus: int | None = None) -> tuple[int, ...]:
     """Return exact single-axis flattening ranks; these are not tensor rank."""
-    array = np.asarray(tensor)
+    field = ExactField(modulus)
+    array = np.asarray(tensor, dtype=object)
     if array.ndim == 0:
         raise ValueError("a tensor must have at least one axis")
     if array.size == 0:
         return (0,) * array.ndim
     return tuple(
-        exact_matrix_rank(np.moveaxis(array, axis, 0).reshape(array.shape[axis], -1), modulus)
+        field.rank(np.moveaxis(array, axis, 0).reshape(array.shape[axis], -1))
         for axis in range(array.ndim)
     )
 
@@ -225,9 +242,11 @@ def boundary_matrix(shape: Sequence[int], *, max_entries: int = 1_000_000) -> np
     limit = _integer(max_entries, "max_entries")
     if limit < 0 or rows * columns > limit:
         raise ValueError("dense boundary matrix exceeds max_entries")
-    result = np.zeros((rows, columns), dtype=np.int64)
+    result: np.ndarray = np.zeros((rows, columns), dtype=np.int64)
+    if rows == 0:
+        return result
     for column in range(columns):
-        basis = np.zeros(columns, dtype=np.int64)
+        basis: np.ndarray = np.zeros(columns, dtype=np.int64)
         basis[column] = 1
         result[:, column] = bdry(basis.reshape(dimensions), exact=True).ravel()
     return result
@@ -251,8 +270,16 @@ def _metric(metric, size: int, name: str) -> np.ndarray:
     result = np.eye(size, dtype=complex) if metric is None else np.asarray(metric, dtype=complex)
     if result.shape != (size, size) or not np.all(np.isfinite(result)):
         raise ValueError(f"{name} must be a finite square matrix of the required size")
-    if not np.allclose(result, result.conj().T, rtol=1e-12, atol=1e-12):
+    # Measure skew relative to the lengths of the two basis vectors. A
+    # fixed absolute tolerance can accept a predominantly imaginary diagonal.
+    lengths = np.sqrt(np.abs(result.diagonal().real))
+    if np.any(np.abs(result - result.conj().T) > 1e-12 * np.outer(lengths, lengths)):
         raise ValueError(f"{name} must be Hermitian")
+    # Cholesky uses the lower triangle and real diagonal. Use the same
+    # Hermitian matrix for the adjoint solve in the presence of roundoff.
+    if not np.array_equal(result, result.conj().T):
+        lower = np.tril(result, -1)
+        result = lower + lower.conj().T + np.diag(result.diagonal().real)
     try:
         np.linalg.cholesky(result)
     except np.linalg.LinAlgError as exc:
@@ -283,6 +310,34 @@ def hermitian_singular_values(matrix, domain_metric=None, codomain_metric=None) 
     return np.linalg.svd(orthonormal, compute_uv=False)
 
 
+def _local_price(logs: Sequence[float], distance: float, lam: float, *, archimedean: bool) -> float:
+    """Combine log norms at scale distance + lam/2 (infinite) or distance (finite)."""
+    if not logs:
+        return -math.inf
+    largest = max(logs)
+    if not archimedean and distance == 0:
+        return lam * largest
+
+    # Center before scaling. For very small distances the ratio can be
+    # infinite, but every maximal term still contributes exactly one.
+    ratio = 1 / (distance / lam + 0.5) if archimedean else lam / distance
+    # Leave one maximizer out of the sum to retain small positive tails.
+    pivot = logs.index(largest)
+    tail = math.fsum(
+        1.0 if value == largest else math.exp((value - largest) * ratio)
+        for i, value in enumerate(logs) if i != pivot
+    )
+    correction = math.log1p(tail) if tail < 1 else math.log(1 + tail)
+    # Factor out the larger multiplier before combining opposite signs.
+    # This also avoids forming distance + lam/2 at the limits of binary64.
+    coefficient = largest + correction / 2 if archimedean else largest
+    if not correction or not coefficient:
+        return lam * coefficient + distance * correction
+    if distance > lam:
+        return distance * (lam / distance * coefficient + correction)
+    return lam * (coefficient + distance / lam * correction)
+
+
 def matrix_archimedean_price(
     matrix, *, distance: float = 1.0, lam: float = 2.0,
     domain_metric=None, codomain_metric=None, rank_tolerance: float | None = None,
@@ -304,14 +359,14 @@ def matrix_archimedean_price(
     if not math.isfinite(tolerance) or tolerance < 0:
         raise ValueError("rank_tolerance must be finite and nonnegative")
     positive = singular[singular > tolerance]
-    scale = length + coefficient / 2
-    return scale * _logsumexp([coefficient / scale * math.log(float(value)) for value in positive])
+    logs = [math.log(float(value)) for value in positive]
+    return _local_price(logs, length, coefficient, archimedean=True)
 
 
 def _rational(value) -> Fraction:
-    if isinstance(value, (float, complex, np.floating, np.complexfloating, bool, np.bool_)):
+    if isinstance(value, (bool, np.bool_)):
         raise TypeError("arithmetic values must be exact rational scalars")
-    scalar = sp.Rational(value)
+    scalar = ExactField().scalar(value)
     return Fraction(int(scalar.p), int(scalar.q))
 
 
@@ -339,6 +394,14 @@ def p_adic_valuation(value, prime: int) -> int:
     return result
 
 
+def _log_abs(value: Fraction) -> float:
+    """Compute log|value| for a nonzero rational without cancellation near one."""
+    numerator, denominator = abs(value.numerator), value.denominator
+    if denominator <= 2 * numerator and numerator <= 2 * denominator:
+        return math.log1p((numerator - denominator) / denominator)
+    return math.log(numerator) - math.log(denominator)
+
+
 def diagonal_local_price(
     diagonal, *, prime: int | None = None, distance: float = 1.0, lam: float = 2.0,
 ) -> float:
@@ -352,14 +415,8 @@ def diagonal_local_price(
     if not math.isfinite(length) or length < 0 or not math.isfinite(coefficient) or coefficient <= 0:
         raise ValueError("distance must be nonnegative and lam positive, both finite")
     if prime is None:
-        scale = length + coefficient / 2
-        logs = [math.log(abs(value.numerator)) - math.log(value.denominator) for value in values if value]
+        logs = [_log_abs(value) for value in values if value]
     else:
         prime = _prime(prime)
-        scale = length
         logs = [-p_adic_valuation(value, prime) * math.log(prime) for value in values if value]
-    if not logs:
-        return -math.inf
-    if scale == 0:
-        return coefficient * max(logs)
-    return scale * _logsumexp([coefficient / scale * value for value in logs])
+    return _local_price(logs, length, coefficient, archimedean=prime is None)

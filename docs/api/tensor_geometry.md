@@ -26,7 +26,7 @@ assert fiber_sizes(labels) == (2, 3)
 assert fiber_histogram(labels) == {2: 1, 3: 1}
 P = incidence_matrix(labels)          # shape (2, 5), integral coefficients
 T = fiber_relation_tensor(labels)     # shape (2, 5, 5), target factor first
-G = fiber_gram(labels)                # diag(2, 3)
+Gamma = fiber_gram(labels)              # diag(2, 3)
 E = fiber_averaging_projection(labels)  # numerical orthogonal averaging
 ```
 
@@ -35,24 +35,27 @@ $T_f=\sum_x e_{f(x)}\otimes e_x\otimes e_x$. Write $G$ for its geometric
 price in base-two units. Its three-site price is
 
 $$
-G(T_f)=W\log_2\sum_y r_y^{d/W},\qquad 0\leq d\leq W,
+G(T_f)=W\log_2\sum_y r_y^{d/W},\qquad W>0,\quad 0\leq d\leq W,
 $$
 
 where $W$ is normalized mean width and $d$ is the distance between the two
 source factors. Use `fiber_euclidean_price(sizes, mean_width=W,
 wire_distance=d)`. The default is the normalized equilateral case $W=1$,
-$d=2/3$. At coincident sites use $W=d=0$; a nonzero tensor has price zero.
-An empty size list represents zero and has price negative infinity.
+$d=2/3$. When only the two source sites coincide, $d=0$ and $W>0$.
+When all three sites coincide, use $W=d=0$. Every nonzero tensor then
+has price zero. An empty size list represents zero and has price negative infinity.
 
 The algebra $\prod_y\operatorname{Mat}_{r_y}$ has multiplication-tensor
 price $W\log_2\sum_y r_y^2$, evaluated by `fiber_multiplication_price`.
 The function `fiber_moment(sizes, alpha)` evaluates $\sum_y r_y^\alpha$.
-These moment and logarithm routines return floating-point values; retain
+These moment and logarithm routines return floating-point values. Use
 integer sums directly when exact integer moments are required.
 
 The optional `weights` of `fiber_gram` are positive real atom masses. Its
 diagonal is $\sum_{f(x)=y}w_x$, corresponding to incidence amplitudes
-$\sqrt{w_x}$. Complex amplitudes must be handled with a conjugate transpose,
+$\sqrt{w_x}$. Weighted sums use floating point. The routine rejects
+nonfinite or complex masses. Overflow of a fiber total raises `OverflowError`.
+For complex amplitudes use a conjugate transpose,
 as in the [fiber experiment](../experiments/fiber_enumeration_geometry.md).
 
 ## The diagonal lift and the existing boundary
@@ -63,8 +66,9 @@ $$
 \mathcal D(M)_{y,x,x'}=M_{y,x}\delta_{x,x'}.
 $$
 
-It preserves the coefficient dtype, including object arrays of exact
-integers or rationals. For the repository's diagonal face and boundary,
+It preserves the dtype of an input array. For nested integer sequences,
+it uses an object array if NumPy would round the entries to floating
+point. The lift satisfies
 
 $$
 d_i\mathcal D(M)=\mathcal D(d_iM),\qquad
@@ -77,12 +81,12 @@ commutes with every face, it also restricts to the Moore kernels and their
 $d_0$ differential. The Moore projection itself need not commute with the
 lift, and the lift need not preserve the subspace of degenerate tensors.
 
-The small-reference routine `boundary_matrix(shape, max_entries=1000000)`
-applies the existing `tensor_ops.bdry` to each coordinate unit and returns
-the integral matrix of that linear operator. It never substitutes another
-boundary implementation. The dense matrix has
-$\prod_a(s_a-1)$ rows and $\prod_a s_a$ columns. The allocation limit is
-checked before constructing it.
+The routine `boundary_matrix(shape, max_entries=1000000)`
+returns the integral matrix of `tensor_ops.bdry` for a positive shape
+$s=(s_1,\ldots,s_k)$. The dense matrix has $\prod_a(s_a-1)$ rows and
+$\prod_a s_a$ columns. The routine checks the entry limit before allocation.
+In degree zero it returns the empty matrix immediately. In positive degree
+it applies the boundary to each coordinate unit.
 
 `boundary_operator_tensor(shape)` regroups the matrix into one local factor
 of dimension $(s_a-1)s_a$ per axis, with output and input at the same site.
@@ -98,22 +102,27 @@ auxiliary factors.
 
 ## Hermitian matrices
 
-Metrics are Hermitian positive-definite Gram matrices. For a matrix $M$
-from a domain with metric $G_D$ to a codomain with metric $G_C$, use
+Metrics are Hermitian positive-definite Gram matrices. For example, give
+the domain of $M$ the metric $G_D$ and its codomain the metric $G_C$.
 
 ```python
 from simplicial_tensors.tensor_geometry import (
     hermitian_adjoint, hermitian_singular_values, matrix_archimedean_price,
 )
 
+M = [[1, 2j], [-1j, 3]]
+G_D = [[2, 1j], [-1j, 3]]
+G_C = [[4, 1], [1, 2]]
 adjoint = hermitian_adjoint(M, domain_metric=G_D, codomain_metric=G_C)
 singular_values = hermitian_singular_values(M, G_D, G_C)
 ```
 
 The adjoint is $G_D^{-1}M^*G_C$. Singular values are computed after
-orthonormalization; a matrix written in a nonorthonormal basis must not be
-passed as though its coordinate basis were orthonormal. The defaults are
-identity metrics, and complex coefficients are preserved.
+orthonormalization. Both metrics default to the identity. For a supplied
+metric $A$, the Hermitian check allows roundoff up to
+$10^{-12}\sqrt{A_{ii}A_{jj}}$ in entry $(i,j)$ of $A-A^*$, using the
+real diagonal. Both routines use the lower triangle and real diagonal
+of the accepted metric.
 
 At sites a distance $\ell$ apart, the archimedean local price is
 
@@ -125,8 +134,9 @@ $$
 
 `matrix_archimedean_price(M, distance=ell, lam=lam, ...)` evaluates this
 formula in natural logarithms. The parameter `lam` must be positive and
-`distance` nonnegative. Numerical singular values below the absolute
-`rank_tolerance` are omitted. Its default is
+`distance` nonnegative. Only singular values strictly greater than the
+absolute `rank_tolerance` contribute. If none remain, the price is $-\infty$.
+The default tolerance is
 `max(M.shape) * machine_epsilon * largest_singular_value`. These numerical
 rank decisions do not certify rank over a prime field.
 
@@ -138,9 +148,12 @@ metrics at every place.
 
 `exact_matrix_rank(M, modulus=None)` uses the repository's `ExactField`
 backend over $\mathbb Q$ or $\mathbb F_p$. Entries must be exact integers
-or rationals; a rational denominator must be invertible modulo $p$.
+or rationals. A rational denominator must be invertible modulo $p$.
 `flattening_ranks(T, modulus=None)` applies that calculation to each
-single-axis flattening. It does not compute tensor rank.
+single-axis flattening. The modulus must be prime even for an empty array.
+Use integers, `fractions.Fraction` or SymPy rationals for exact arithmetic.
+The rank and valuation functions reject floating-point approximations,
+including SymPy floats.
 
 `integer_smith_invariants(M)` returns the nonzero positive Smith factors
 of an integer matrix, including unit entries. The free cokernel rank is
@@ -148,7 +161,9 @@ the number of rows minus the length of this tuple. For a positive diagonal,
 `diagonal_smith_invariants(values)` obtains the same invariant factors by
 sorting prime valuations. Thus `(2, 3)` has invariant factors `(1, 6)`.
 
-For an exact rational diagonal, use
+`p_adic_valuation(c, p)` returns the exponent of the prime $p$ in a
+nonzero rational $c$, with $v_p(p)=1$. For an exact rational diagonal,
+the following calls compute the prices at three places.
 
 ```python
 from simplicial_tensors.tensor_geometry import diagonal_local_price
@@ -167,7 +182,7 @@ P_{p,\lambda}(\operatorname{diag}(c_j))
 $$
 
 At $\ell=0$ it is $\lambda\log\max_j|c_j|_p$. At infinity the direct-sum
-scale is $\ell+\lambda/2$. Zero diagonal entries are omitted; a zero
+scale is $\ell+\lambda/2$. Zero diagonal entries are omitted. A zero
 operator has price negative infinity. Prime valuations are exact, while
 the final logarithmic evaluations are numerical.
 

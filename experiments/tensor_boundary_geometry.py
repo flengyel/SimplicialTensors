@@ -107,6 +107,15 @@ def _ancilla_witness(shape: tuple[int, ...]) -> tuple[np.ndarray, np.ndarray]:
     return product_input, output
 
 
+def _front_inclusion(shape: tuple[int, ...]) -> np.ndarray:
+    """Matrix of the integral inclusion d_0^T into the specified shape."""
+    coordinates = np.arange(math.prod(shape)).reshape(shape)
+    kept = face(coordinates, 0).ravel()
+    inclusion = np.zeros((coordinates.size, kept.size), dtype=np.int64)
+    inclusion[kept, np.arange(kept.size)] = 1
+    return inclusion
+
+
 def operator_case(shape: tuple[int, ...]) -> dict[str, Any]:
     """Certify one small boundary operator over Z, Q, selected F_p, and C."""
     shape = tuple(shape)
@@ -117,6 +126,16 @@ def operator_case(shape: tuple[int, ...]) -> dict[str, Any]:
     lower_hodge = (matrix.T @ matrix).astype(object)
     dimension = lower_hodge.shape[0]
     identity = np.eye(dimension, dtype=object)
+    next_shape = tuple(size + 1 for size in shape)
+    incoming = boundary_matrix(next_shape)
+    _require(not np.any(matrix @ incoming), f"consecutive boundaries failed for {shape}")
+    contraction = incoming @ _front_inclusion(next_shape) + _front_inclusion(shape) @ matrix
+    _require(np.array_equal(contraction, identity), f"integral contraction failed for {shape}")
+    full_hodge = lower_hodge + incoming @ incoming.T
+    diagonal = [1 + len({i for i in index if i <= degree}) for index in np.ndindex(shape)]
+    _require(np.array_equal(full_hodge, np.diag(diagonal)), f"full Hodge identity failed for {shape}")
+    max_entry = int(np.max(np.abs(matrix), initial=0))
+    _require(max_entry == int(degree > 0), f"coefficient norm failed for {shape}")
     eigenvalues = list(range(2, min(order, degree) + 2)) if degree else []
     polynomial = lower_hodge.copy()
     for eigenvalue in eigenvalues:
@@ -127,6 +146,7 @@ def operator_case(shape: tuple[int, ...]) -> dict[str, Any]:
         for value in (0, *eigenvalues)
     }
     _require(sum(multiplicities.values()) == dimension, f"incomplete Hodge spectrum for {shape}")
+    _require(all(multiplicities[v] > 0 for v in eigenvalues), f"missing positive eigenvalue for {shape}")
     singular = hermitian_singular_values(matrix)
     numerical_norm = float(singular[0]) if singular.size else 0.0
     predicted_norm_squared = max(eigenvalues, default=0)
@@ -145,11 +165,15 @@ def operator_case(shape: tuple[int, ...]) -> dict[str, Any]:
         "shape": list(shape),
         "simplicial_degree": degree,
         "boundary_matrix_shape": list(matrix.shape),
+        "consecutive_boundaries_zero": True,
+        "integral_contraction_identity": True,
+        "maximum_absolute_entry": max_entry,
         "boundary_field_ranks": field_ranks,
         "boundary_smith_nonzero": list(integer_smith_invariants(matrix)),
         "gram_field_ranks": gram_ranks,
         "gram_smith_nonzero": list(integer_smith_invariants(gram)),
         "hodge": {
+            "full_hodge_diagonal": diagonal,
             "exact_eigenvalue_multiplicities": [[value, multiplicities[value]] for value in multiplicities],
             "exact_annihilating_polynomial_zero": True,
             "operator_norm_squared_exact": predicted_norm_squared,
@@ -232,7 +256,20 @@ def matrix_examples() -> dict[str, Any]:
     expected_insertion = np.diag([1, 0, 1])
     _require(np.array_equal(inserted, expected_insertion), "zero-insertion witness failed")
     _require(exact_matrix_rank(expected_insertion) == 2, "zero insertion changed matrix rank")
+    incidence = incidence_matrix((0, 0, 1))
+    image = bdry(incidence, exact=True)
+    boundary_of_gram = bdry(incidence @ incidence.T, exact=True)
+    gram_of_boundary = image @ image.T
+    _require(np.array_equal(image, [[-1, 1]]), "two-row incidence boundary changed")
+    _require(np.array_equal(boundary_of_gram, [[-1]]), "negative Gram boundary witness failed")
+    _require(np.array_equal(gram_of_boundary, [[2]]), "Gram of incidence boundary changed")
     return {
+        "gram_noncommutation": {
+            "incidence": incidence.tolist(),
+            "boundary": image.tolist(),
+            "boundary_of_gram": boundary_of_gram.tolist(),
+            "gram_of_boundary": gram_of_boundary.tolist(),
+        },
         "nonmonotonicity": {
             "input": source.tolist(), "boundary": boundary.tolist(),
             "input_rank_exact": 1, "boundary_rank_exact": 2,
@@ -428,7 +465,7 @@ def run_study(seed: int = DEFAULT_SEED) -> dict[str, Any]:
         "experiment": "tensor_boundary_geometry", "schema_version": 1,
         "config": {"seed": int(seed), "shapes": [list(shape) for shape in DEFAULT_SHAPES], "primes": list(PRIMES)},
         "interpretation": {
-            "exact": "integer identities, rational/finite-field ranks, Smith factors, Choi split certificates, and Hodge polynomial",
+            "exact": "integral contraction, rational/finite-field ranks, Smith factors, Choi split maps, full Hodge identity and lower Hodge polynomial",
             "floating": "Hermitian diagnostics and numerical evaluation of stated closed logarithmic formulas",
             "spectral_price_units": "base-two units; W=1 unless a one-site placement is stated",
             "matrix_local_price_units": "natural logarithms; separate Hermitian local invariant",

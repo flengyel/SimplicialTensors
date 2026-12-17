@@ -146,7 +146,7 @@ def av321_levels(max_n: int) -> tuple[tuple[Permutation, ...], ...]:
 
 
 def compress_lr_runs(permutation: Permutation) -> Permutation:
-    """Keep the first entry of each consecutive increasing LR-maximum run."""
+    """Compress maximal intervals of LR maxima increasing by one, then standardize."""
     kept = []
     maximum = index = 0
     while index < len(permutation):

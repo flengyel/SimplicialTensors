@@ -53,7 +53,7 @@ def test_singleton_deletion_fibers_are_the_stated_permutations(experiment):
 def test_compression_does_not_remove_separated_singleton_components(experiment, rows):
     assert experiment.compress_lr_runs((2, 3, 4, 1)) == (2, 1)
     assert experiment.compress_lr_runs((3, 4, 1, 2)) == (3, 1, 2)
-    # This permutation is run-free but has two singleton components.
+    # This permutation has no linked pair but has two singleton components.
     assert experiment.compress_lr_runs((1, 3, 2, 4)) == (1, 3, 2, 4)
     assert experiment.contains_mesh_12((1, 3, 2, 4))
     assert rows[5]["run_compression"] == {
@@ -62,6 +62,12 @@ def test_compression_does_not_remove_separated_singleton_components(experiment, 
         "fiber_size_histogram": {1: 10, 2: 2},
         "binomial_fiber_formula_checked": True,
     }
+
+
+def test_compression_requires_adjacent_positions_and_successive_values(experiment):
+    assert experiment.compress_lr_runs((3, 1, 4, 2)) == (3, 1, 4, 2)
+    assert experiment.compress_lr_runs((2, 4, 1, 3)) == (2, 4, 1, 3)
+    assert experiment.compress_lr_runs((2, 3, 1)) == (2, 1)
 
 
 def test_a289587_counts_and_fiber_distributions(rows):

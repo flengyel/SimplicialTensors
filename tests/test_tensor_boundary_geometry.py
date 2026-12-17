@@ -67,6 +67,27 @@ def test_exact_hodge_spectrum_matches_numerical_norm(results):
         assert case["hodge"]["norm_squared_error"] < 1e-10
 
 
+def test_adjacent_degrees_and_finite_norm_include_degree_zero(results):
+    cases = {tuple(case["shape"]): case for case in results["operator_cases"]}
+    for shape, case in cases.items():
+        assert case["consecutive_boundaries_zero"]
+        assert case["integral_contraction_identity"]
+        assert case["maximum_absolute_entry"] == int(min(shape) > 1)
+    assert cases[(1, 2)]["hodge"]["full_hodge_diagonal"] == [2, 2]
+    # At (3,4) the last column is a tail, never an additional active label.
+    assert cases[(3, 4)]["hodge"]["full_hodge_diagonal"] == [
+        2, 3, 3, 2, 3, 2, 3, 2, 3, 3, 2, 2,
+    ]
+
+
+def test_boundary_can_destroy_gram_positivity(results):
+    witness = results["matrix_examples"]["gram_noncommutation"]
+    assert witness["incidence"] == [[1, 1, 0], [0, 0, 1]]
+    assert witness["boundary"] == [[-1, 1]]
+    assert witness["boundary_of_gram"] == [[-1]]
+    assert witness["gram_of_boundary"] == [[2]]
+
+
 def test_diagonal_boundary_creates_price_while_one_axis_boundaries_do_not(results):
     examples = results["matrix_examples"]
     assert examples["nonmonotonicity"]["boundary"] == [[1, 0], [0, 1]]

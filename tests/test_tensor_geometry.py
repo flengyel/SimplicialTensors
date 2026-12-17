@@ -133,3 +133,79 @@ def test_operator_tensor_regrouping_reconstructs_dense_matrix(shape):
 def test_invalid_inputs_cannot_silently_change_the_arithmetic(call, error):
     with pytest.raises(error):
         call()
+
+
+def test_exact_lift_and_flattenings_preserve_consecutive_large_integers():
+    # Inferring a common NumPy dtype for these integers can round both to 2**63.
+    n = 2**63
+    matrix = [[n + 1, 1], [n, 1]]
+    lifted = geometry.diagonal_lift(matrix)
+    assert int(lifted[0, 0, 0]) == n + 1
+    assert int(lifted[1, 0, 0]) == n
+    assert geometry.integer_smith_invariants(matrix) == (1, 1)
+    for modulus in (None, 2):
+        assert geometry.exact_matrix_rank(matrix, modulus) == 2
+        assert geometry.flattening_ranks(matrix, modulus) == (2, 2)
+        assert geometry.flattening_ranks(lifted, modulus) == (2, 2, 2)
+    assert geometry.diagonal_lift(np.eye(2, dtype=np.complex64)).dtype == np.complex64
+
+
+def test_exact_inputs_are_validated_before_coercion_or_empty_shortcuts():
+    assert geometry.p_adic_valuation(sp.Rational(1, 10), 2) == -1
+    with pytest.raises(TypeError):
+        geometry.p_adic_valuation(sp.Float("0.1"), 2)
+    with pytest.raises(TypeError):
+        geometry.diagonal_local_price([sp.Float("0.1")], prime=2)
+    with pytest.raises(TypeError):
+        geometry.exact_matrix_rank([["1"]])
+    with pytest.raises(TypeError):
+        geometry.integer_smith_invariants([["1"]])
+    with pytest.raises(ValueError, match="prime"):
+        geometry.flattening_ranks(np.empty((0, 2)), 4)
+    assert geometry.flattening_ranks(np.empty((0, 2)), 3) == (0, 0)
+
+
+def test_degree_zero_needs_no_basis_vectors(monkeypatch):
+    def unexpected_boundary(*args, **kwargs):
+        pytest.fail("a degree-zero boundary has no rows")
+
+    monkeypatch.setattr(geometry, "bdry", unexpected_boundary)
+    assert geometry.boundary_matrix((1, 200), max_entries=0).shape == (0, 200)
+    assert geometry.boundary_operator_tensor((1, 200)).shape == (0, 39800)
+    with pytest.raises(ValueError):
+        geometry.boundary_matrix((1, 200), max_entries=-1)
+
+
+def test_moments_with_large_integer_bases_and_representable_results():
+    assert geometry.fiber_moment([2**1024], 0) == 1
+    assert geometry.fiber_moment([2**1024], 0.5) == pytest.approx(2**512)
+    assert geometry.fiber_moment([10**400], -0.5) == pytest.approx(1e-200, rel=1e-12, abs=0)
+
+
+def test_local_prices_at_extreme_scales_and_near_one():
+    diagonal_price = geometry.diagonal_local_price
+    assert diagonal_price([2], prime=2, distance=1e-310) == pytest.approx(-2 * math.log(2))
+    assert diagonal_price([1, 2], prime=2, distance=1e-310) == 0
+    assert diagonal_price([4] * 4, prime=2, distance=1.5e308, lam=1.5e308) == 0
+    assert diagonal_price([1, 2**100], prime=2) == pytest.approx(2**-200, rel=1e-12, abs=0)
+    assert diagonal_price([Fraction(10**17 + 1, 10**17)], lam=1e17) == pytest.approx(1)
+    for distance, lam in ((0, 5e-324), (1.5e308, 1.5e308)):
+        assert diagonal_price([1], distance=distance, lam=lam) == 0
+        assert geometry.matrix_archimedean_price([[1]], distance=distance, lam=lam) == 0
+    assert geometry.matrix_archimedean_price([[1]], rank_tolerance=1) == -math.inf
+
+
+def test_weight_validation_precedes_float_cast():
+    weights = np.array([np.complex128(1 + 2j)], dtype=object)
+    with pytest.raises(ValueError):
+        geometry.fiber_gram([0], weights)
+    with pytest.raises(OverflowError):
+        geometry.fiber_gram([0, 0], [1e308, 1e308])
+
+
+@pytest.mark.parametrize("function", [geometry.hermitian_adjoint, geometry.hermitian_singular_values])
+def test_hermitian_validation_scales_with_the_metric(function):
+    with pytest.raises(ValueError, match="Hermitian"):
+        function([[1]], domain_metric=[[1e-18 - 1e-14j]])
+    expected = [[1]] if function is geometry.hermitian_adjoint else [1]
+    np.testing.assert_allclose(function([[1]], [[1e-18]], [[1e-18]]), expected)

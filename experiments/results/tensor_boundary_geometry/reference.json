@@ -60,11 +60,11 @@
     ],
     "tolerance": 1e-10,
     "weighted_matrix_local_archimedean_price_nats": 4.177919811197306,
-    "weighted_metric_adjoint_relative_error": 2.5665024075250703e-16,
+    "weighted_metric_adjoint_relative_error": 8.115993228084889e-17,
     "weighted_metric_operator_norm_numerical": 3.0995643767897745
   },
   "interpretation": {
-    "exact": "integer identities, rational/finite-field ranks, Smith factors, Choi split certificates, and Hodge polynomial",
+    "exact": "integral contraction, rational/finite-field ranks, Smith factors, Choi split maps, full Hodge identity and lower Hodge polynomial",
     "floating": "Hermitian diagnostics and numerical evaluation of stated closed logarithmic formulas",
     "general_boundary_price_evaluator": false,
     "matrix_local_price_units": "natural logarithms; separate Hermitian local invariant",
@@ -112,6 +112,36 @@
       "price_bits": 0.0,
       "rank_exact": 1,
       "zero_insertion_rank_exact": 2
+    },
+    "gram_noncommutation": {
+      "boundary": [
+        [
+          -1,
+          1
+        ]
+      ],
+      "boundary_of_gram": [
+        [
+          -1
+        ]
+      ],
+      "gram_of_boundary": [
+        [
+          2
+        ]
+      ],
+      "incidence": [
+        [
+          1,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ]
     },
     "nonmonotonicity": {
       "boundary": [
@@ -210,6 +240,7 @@
         "reason": "The repository uses the unaugmented boundary B_0 = 0.",
         "zero_operator": true
       },
+      "consecutive_boundaries_zero": true,
       "gram_field_ranks": {
         "F_2": 0,
         "F_3": 0,
@@ -225,10 +256,16 @@
             2
           ]
         ],
+        "full_hodge_diagonal": [
+          2,
+          2
+        ],
         "norm_squared_error": 0.0,
         "operator_norm_numerical": 0.0,
         "operator_norm_squared_exact": 0
       },
+      "integral_contraction_identity": true,
+      "maximum_absolute_entry": 0,
       "shape": [
         1,
         2
@@ -286,6 +323,7 @@
         },
         "zero_operator": false
       },
+      "consecutive_boundaries_zero": true,
       "gram_field_ranks": {
         "F_2": 1,
         "F_3": 1,
@@ -307,10 +345,17 @@
             1
           ]
         ],
+        "full_hodge_diagonal": [
+          2,
+          2,
+          2
+        ],
         "norm_squared_error": 4.440892098500626e-16,
         "operator_norm_numerical": 1.4142135623730951,
         "operator_norm_squared_exact": 2
       },
+      "integral_contraction_identity": true,
+      "maximum_absolute_entry": 1,
       "shape": [
         3
       ],
@@ -372,6 +417,7 @@
         },
         "zero_operator": false
       },
+      "consecutive_boundaries_zero": true,
       "gram_field_ranks": {
         "F_2": 0,
         "F_3": 1,
@@ -393,10 +439,18 @@
             1
           ]
         ],
+        "full_hodge_diagonal": [
+          2,
+          3,
+          3,
+          2
+        ],
         "norm_squared_error": 4.440892098500626e-16,
         "operator_norm_numerical": 1.4142135623730951,
         "operator_norm_squared_exact": 2
       },
+      "integral_contraction_identity": true,
+      "maximum_absolute_entry": 1,
       "shape": [
         2,
         2
@@ -462,6 +516,7 @@
         },
         "zero_operator": false
       },
+      "consecutive_boundaries_zero": true,
       "gram_field_ranks": {
         "F_2": 3,
         "F_3": 1,
@@ -489,10 +544,23 @@
             2
           ]
         ],
+        "full_hodge_diagonal": [
+          2,
+          3,
+          3,
+          3,
+          2,
+          3,
+          3,
+          3,
+          2
+        ],
         "norm_squared_error": 4.440892098500626e-16,
         "operator_norm_numerical": 1.7320508075688772,
         "operator_norm_squared_exact": 3
       },
+      "integral_contraction_identity": true,
+      "maximum_absolute_entry": 1,
       "shape": [
         3,
         3
@@ -559,6 +627,7 @@
         },
         "zero_operator": false
       },
+      "consecutive_boundaries_zero": true,
       "gram_field_ranks": {
         "F_2": 4,
         "F_3": 2,
@@ -587,10 +656,26 @@
             2
           ]
         ],
+        "full_hodge_diagonal": [
+          2,
+          3,
+          3,
+          2,
+          3,
+          2,
+          3,
+          2,
+          3,
+          3,
+          2,
+          2
+        ],
         "norm_squared_error": 4.440892098500626e-16,
         "operator_norm_numerical": 1.7320508075688772,
         "operator_norm_squared_exact": 3
       },
+      "integral_contraction_identity": true,
+      "maximum_absolute_entry": 1,
       "shape": [
         3,
         4
@@ -659,6 +744,7 @@
         },
         "zero_operator": false
       },
+      "consecutive_boundaries_zero": true,
       "gram_field_ranks": {
         "F_2": 0,
         "F_3": 1,
@@ -680,10 +766,22 @@
             1
           ]
         ],
+        "full_hodge_diagonal": [
+          2,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          2
+        ],
         "norm_squared_error": 4.440892098500626e-16,
         "operator_norm_numerical": 1.4142135623730951,
         "operator_norm_squared_exact": 2
       },
+      "integral_contraction_identity": true,
+      "maximum_absolute_entry": 1,
       "shape": [
         2,
         2,
@@ -760,6 +858,7 @@
         },
         "zero_operator": false
       },
+      "consecutive_boundaries_zero": true,
       "gram_field_ranks": {
         "F_2": 7,
         "F_3": 1,
@@ -791,10 +890,41 @@
             6
           ]
         ],
+        "full_hodge_diagonal": [
+          2,
+          3,
+          3,
+          3,
+          3,
+          4,
+          3,
+          4,
+          3,
+          3,
+          3,
+          4,
+          3,
+          2,
+          3,
+          4,
+          3,
+          3,
+          3,
+          4,
+          3,
+          4,
+          3,
+          3,
+          3,
+          3,
+          2
+        ],
         "norm_squared_error": 4.440892098500626e-16,
         "operator_norm_numerical": 1.7320508075688772,
         "operator_norm_squared_exact": 3
       },
+      "integral_contraction_identity": true,
+      "maximum_absolute_entry": 1,
       "shape": [
         3,
         3,
