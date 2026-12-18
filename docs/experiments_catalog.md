@@ -6,6 +6,11 @@ its dependencies, output, and known execution or interpretation limits.
 
 ## Scripts and notebooks
 
+- `experiments/partition_weight_minima/reference.py` — Arbitrary-precision exhaustive computation of the minimum total positive integer weight distinguishing all set partitions. See [partition_weight_minima](experiments/partition_weight_minima.md).
+- `experiments/partition_weight_minima/verify_witnesses.py` — Independent direct enumeration of squared block sums for a supplied weight tuple. See [partition_weight_minima](experiments/partition_weight_minima.md).
+- `experiments/partition_weight_minima/search.cpp` — C++ exact search with a bitset test for distinct subset sums on proper prefixes. See [partition_weight_minima](experiments/partition_weight_minima.md).
+- `experiments/partition_weight_minima/search_sorted_subsets.cpp` — C++ exact search with sorted subset sums; reproduces the seventh minimum. See [partition_weight_minima](experiments/partition_weight_minima.md).
+- `experiments/partition_weight_minima/enumerate.cpp` — Independent C++ search using squared block sums directly. See [partition_weight_minima](experiments/partition_weight_minima.md).
 - `experiments/fiber_enumeration_geometry.py` — Exact A289587 fiber counts, Euclidean moments, Hermitian masses, and prime-power multiplicities. See [fiber_enumeration_geometry](experiments/fiber_enumeration_geometry.md).
 - `experiments/tensor_boundary_geometry.py` — Boundary operator tensors, exact shared-label costs, Hermitian norms, and integral counterexamples. See [tensor_boundary_geometry](experiments/tensor_boundary_geometry.md).
 - `experiments/Gemini_hallicination.py` — Tensor-product examples comparing selected Moore fillers with their input tensors. See [Gemini_hallicination](experiments/Gemini_hallicination.md).
@@ -227,3 +232,56 @@ The [degree-word guide](experiments/cospectral_degree_fibers.md) and the [paired
 - `experiments/results/paired_boundary_ranks/lines/joint.txt` — Output of the clique-block elimination program for the joint rank table.
 - `experiments/results/paired_boundary_ranks/supplement/sample.csv` — Sample frequencies for the four binary ranks from common shuffled orders.
 - `experiments/results/paired_boundary_ranks/trees/all_orders.txt` — Exact rank frequencies on all vertex orders of the 17-vertex trees.
+
+## Partition-weight results and review archive
+
+The [result guide](../experiments/results/partition_weight_minima/README.md) distinguishes exact minima, witnesses, lower bounds, and historical review files.
+
+- [`experiments/results/partition_weight_minima/OEIS_Partition_Weights_2026-12-17.zip`](../experiments/results/partition_weight_minima/OEIS_Partition_Weights_2026-12-17.zip)
+- [`experiments/results/partition_weight_minima/independent/exact_n3.json`](../experiments/results/partition_weight_minima/independent/exact_n3.json)
+- [`experiments/results/partition_weight_minima/independent/exact_n4.json`](../experiments/results/partition_weight_minima/independent/exact_n4.json)
+- [`experiments/results/partition_weight_minima/independent/exact_n5.json`](../experiments/results/partition_weight_minima/independent/exact_n5.json)
+- [`experiments/results/partition_weight_minima/independent/exact_n6.json`](../experiments/results/partition_weight_minima/independent/exact_n6.json)
+- [`experiments/results/partition_weight_minima/independent/exact_n7_cap355.json`](../experiments/results/partition_weight_minima/independent/exact_n7_cap355.json)
+- [`experiments/results/partition_weight_minima/independent/exact_n7_cap355.log`](../experiments/results/partition_weight_minima/independent/exact_n7_cap355.log)
+- [`experiments/results/partition_weight_minima/primary/compiler.txt`](../experiments/results/partition_weight_minima/primary/compiler.txt)
+- [`experiments/results/partition_weight_minima/primary/recorded_commands.txt`](../experiments/results/partition_weight_minima/primary/recorded_commands.txt)
+- [`experiments/results/partition_weight_minima/primary/s1_bitset.json`](../experiments/results/partition_weight_minima/primary/s1_bitset.json)
+- [`experiments/results/partition_weight_minima/primary/s2_bitset.json`](../experiments/results/partition_weight_minima/primary/s2_bitset.json)
+- [`experiments/results/partition_weight_minima/primary/s3_bitset.json`](../experiments/results/partition_weight_minima/primary/s3_bitset.json)
+- [`experiments/results/partition_weight_minima/primary/s4_bitset.json`](../experiments/results/partition_weight_minima/primary/s4_bitset.json)
+- [`experiments/results/partition_weight_minima/primary/s5_bitset.json`](../experiments/results/partition_weight_minima/primary/s5_bitset.json)
+- [`experiments/results/partition_weight_minima/primary/s6.json`](../experiments/results/partition_weight_minima/primary/s6.json)
+- [`experiments/results/partition_weight_minima/primary/s7.json`](../experiments/results/partition_weight_minima/primary/s7.json)
+- [`experiments/results/partition_weight_minima/primary/s7.log`](../experiments/results/partition_weight_minima/primary/s7.log)
+- [`experiments/results/partition_weight_minima/primary/s8_cap500.json`](../experiments/results/partition_weight_minima/primary/s8_cap500.json)
+- [`experiments/results/partition_weight_minima/primary/s8_cap500.log`](../experiments/results/partition_weight_minima/primary/s8_cap500.log)
+- [`experiments/results/partition_weight_minima/results.json`](../experiments/results/partition_weight_minima/results.json)
+- [`experiments/results/partition_weight_minima/terms.txt`](../experiments/results/partition_weight_minima/terms.txt)
+- [`experiments/results/partition_weight_minima/theory/random8.json`](../experiments/results/partition_weight_minima/theory/random8.json)
+- [`experiments/results/partition_weight_minima/theory/random8.log`](../experiments/results/partition_weight_minima/theory/random8.log)
+- [`experiments/results/partition_weight_minima/values/readings_n1_witness1.csv`](../experiments/results/partition_weight_minima/values/readings_n1_witness1.csv)
+- [`experiments/results/partition_weight_minima/values/readings_n2_witness1.csv`](../experiments/results/partition_weight_minima/values/readings_n2_witness1.csv)
+- [`experiments/results/partition_weight_minima/values/readings_n3_witness1.csv`](../experiments/results/partition_weight_minima/values/readings_n3_witness1.csv)
+- [`experiments/results/partition_weight_minima/values/readings_n4_witness1.csv`](../experiments/results/partition_weight_minima/values/readings_n4_witness1.csv)
+- [`experiments/results/partition_weight_minima/values/readings_n4_witness2.csv`](../experiments/results/partition_weight_minima/values/readings_n4_witness2.csv)
+- [`experiments/results/partition_weight_minima/values/readings_n4_witness3.csv`](../experiments/results/partition_weight_minima/values/readings_n4_witness3.csv)
+- [`experiments/results/partition_weight_minima/values/readings_n5_witness1.csv`](../experiments/results/partition_weight_minima/values/readings_n5_witness1.csv)
+- [`experiments/results/partition_weight_minima/values/readings_n6_witness1.csv`](../experiments/results/partition_weight_minima/values/readings_n6_witness1.csv)
+- [`experiments/results/partition_weight_minima/values/readings_n6_witness2.csv`](../experiments/results/partition_weight_minima/values/readings_n6_witness2.csv)
+- [`experiments/results/partition_weight_minima/values/readings_n7_witness1.csv`](../experiments/results/partition_weight_minima/values/readings_n7_witness1.csv)
+- [`experiments/results/partition_weight_minima/values/readings_n8_upper_bound.csv`](../experiments/results/partition_weight_minima/values/readings_n8_upper_bound.csv)
+- [`experiments/results/partition_weight_minima/witness_checks.json`](../experiments/results/partition_weight_minima/witness_checks.json)
+- [`experiments/results/partition_weight_minima/README.md`](../experiments/results/partition_weight_minima/README.md)
+
+### Repository integration run, 17 December 2026
+
+- [`experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_bitset.json`](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_bitset.json)
+- [`experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_bitset.json.stderr.txt`](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_bitset.json.stderr.txt)
+- [`experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_direct.json`](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_direct.json)
+- [`experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_direct.json.stderr.txt`](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_direct.json.stderr.txt)
+- [`experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_sorted.json`](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_sorted.json)
+- [`experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_sorted.json.stderr.txt`](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_sorted.json.stderr.txt)
+- [`experiments/results/partition_weight_minima/runs/2026-12-17-integration/reference_n6.txt`](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/reference_n6.txt)
+- [`experiments/results/partition_weight_minima/runs/2026-12-17-integration/witness_n7.json`](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/witness_n7.json)
+- [`experiments/results/partition_weight_minima/runs/2026-12-17-integration/witness_n8.json`](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/witness_n8.json)

@@ -443,6 +443,10 @@ $$
 
 Formula (19) measures the shortest representative of each class. It requires the relation subspace as well as the chosen lifts. The stored lifts of a quotient complex need not intertwine a separate ambient differential, and lifts alone do not recover this quotient metric.
 
+## Distinguishing partitions by positive integer weights
+
+The [partition-weight note](partition_weight_minima.md) applies the same block-algebra construction to all set partitions of a fixed finite set. It minimizes the total positive integer weight subject to distinct sums of squared block sums, proves the reductions used in the exhaustive search, and derives the corresponding single Euclidean tensor measurement. The [experiment guide](../experiments/partition_weight_minima.md) records the seven exact minima and the bounds for eight elements.
+
 ## Computation
 
 The reusable constructions are in [tensor_geometry.py](../../src/simplicial_tensors/tensor_geometry.py). They include finite-fiber tensors and Gram operators, their closed geometric price formulas, exact ranks and Smith invariants, Hermitian adjoints and singular values, and dense reference matrices for the existing boundary. The price routines evaluate closed formulas for the specified tensor families.

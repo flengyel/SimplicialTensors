@@ -1,0 +1,119 @@
+NAME
+Least possible w_1+...+w_n, with all w_i positive integers, such that Sum_{B in P} (Sum_{i in B} w_i)^2 takes distinct values for distinct set partitions P of {1,...,n}.
+
+DATA
+1, 2, 6, 16, 39, 103, 337
+
+OFFSET
+1,2
+
+COMMENTS
+
+REFERENCES
+Donald E. Knuth, The Art of Computer Programming, Volume 4A: Combinatorial Algorithms, Part 1, Addison-Wesley, 2011, Section 7.2.1.5, "Generating all set partitions," p. 415 ff.
+Volker Strassen, The asymptotic spectrum of tensors, J. Reine Angew. Math. 384 (1988), 102-152.
+
+LINKS
+Donald E. Knuth, <a href="https://ptgmedia.pearsoncmg.com/imprint_downloads/informit/bookreg/9780201038040/9780201038040_v4A_pages_i-16.pdf">The Art of Computer Programming, Volume 4A: contents and front matter</a>.
+OpenAI, <a href="https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/paper.pdf">Euclidean geometry in the asymptotic spectrum of tensors</a>, preprint, November 24, 2026, Theorem 1.1 (source of the Euclidean tensor interpretation).
+Volker Strassen, <a href="https://doi.org/10.1515/crll.1988.384.102">The asymptotic spectrum of tensors</a>.
+
+FORMULA
+Let Pi_n be the set of set partitions of {1,...,n}, and put N_w(P) = Sum_{B in P} (Sum_{i in B} w_i)^2, where B ranges over the blocks of P. Then a(n) = min{Sum_{i=1..n} w_i : w_i are positive integers and |{N_w(P) : P in Pi_n}| = A000110(n)}.
+N_w(P) = Sum_{i=1..n} w_i^2 + 2*Sum_{1<=i<j<=n, i and j in the same block of P} w_i*w_j.
+a(n) <= n*A000110(n)^2.
+1 + (a(n)^2-a(n))/2 >= A000110(n).
+a(n) >= 2^n-2.
+
+EXAMPLE
+For n=2, the two partitions {{1},{2}} and {{1,2}} give 2 and 4 with weights (1,1), so a(2)=2.
+For n=3 and weights (1,2,3), the partitions {{1},{2},{3}}, {{1,2},{3}}, {{1,3},{2}}, {{1},{2,3}}, and {{1,2,3}} give 14, 18, 20, 26, and 36, respectively. If two of three weights are equal, joining the third element to either of them gives equal values on different partitions. The weights must therefore be distinct, and their sum is at least 1+2+3=6. Thus a(3)=6.
+
+PROG
+(Python)
+"""Minimum totals for squared block sums on all set partitions."""
+import sys
+from math import comb
+
+
+def readings(weights):
+    blocks = []
+
+    def visit(i):
+        if i == len(weights):
+            yield sum(b*b for b in blocks)
+            return
+        x = weights[i]
+        for j in range(len(blocks)):
+            blocks[j] += x
+            yield from visit(i + 1)
+            blocks[j] -= x
+        blocks.append(x)
+        yield from visit(i + 1)
+        blocks.pop()
+
+    yield from visit(0)
+
+
+def identifying(weights):
+    seen = set()
+    for value in readings(weights):
+        if value in seen:
+            return False
+        seen.add(value)
+    return True
+
+
+def distinct_subset_sums(weights):
+    sums = {0}
+    for x in weights:
+        shifted = {s + x for s in sums}
+        if sums & shifted:
+            return False
+        sums |= shifted
+    return True
+
+
+def a(n):
+    if type(n) is not int or n < 1:
+        raise ValueError("n must be a positive integer")
+    if n <= 2:
+        return n
+    sys.setrecursionlimit(max(sys.getrecursionlimit(), 4*n + 100))
+
+    def find(prefix, remaining, total):
+        lo = prefix[-1] + 1 if prefix else 1
+        if remaining == 1:
+            return total >= lo and identifying(prefix + (total,))
+        hi = (total - remaining*(remaining - 1)//2)//remaining
+        for x in range(lo, hi + 1):
+            extended = prefix + (x,)
+            if distinct_subset_sums(extended) and identifying(extended):
+                if find(extended, remaining - 1, total - x):
+                    return True
+        return False
+
+    # Bell[k] counts the partitions of k labels. The polynomial argument
+    # for existence gives an identifying tuple with each weight <= Bell[n]**2.
+    bell = [1]
+    for k in range(n):
+        bell.append(sum(comb(k, j)*bell[j] for j in range(k + 1)))
+    upper = n*bell[n]**2
+    for total in range(n*(n + 1)//2, upper + 1):
+        if find((), n, total):
+            return total
+    raise AssertionError("The explicit upper bound must contain a witness")
+
+
+if __name__ == "__main__":
+    last = int(sys.argv[1]) if len(sys.argv) > 1 else 6
+    print([a(n) for n in range(1, last + 1)])
+
+CROSSREFS
+Cf. A000110 (Bell numbers, the number of set partitions of an n-element set).
+
+KEYWORD
+nonn
+
+AUTHOR
+Florian Lengyel

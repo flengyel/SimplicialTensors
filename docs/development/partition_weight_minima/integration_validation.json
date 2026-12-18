@@ -1,0 +1,182 @@
+{
+  "completed_utc": "2026-12-18T03:49:45.345815+00:00",
+  "repository_base": "c57a00d2c19bfe4744a6e608c68dff2ef8c332d7",
+  "status": "passed",
+  "reviewed_file_mappings_verified": 49,
+  "archive_files_verified": 212,
+  "unchanged_executable_sources": 5,
+  "numerical_summary_unchanged": true,
+  "worksheet_program_matches_standalone": true,
+  "comments_field_empty": true,
+  "local_markdown_targets_checked": 321,
+  "result_record_paths_checked": true,
+  "catalog_covers_all_installed_programs_and_reference_results": true,
+  "python_reference_terms": [
+    1,
+    2,
+    6,
+    16,
+    39,
+    103
+  ],
+  "cpp_programs_compiled_and_reproduced_n6": 3,
+  "cpp_n6_non_timing_fields_match_archived_results": true,
+  "witness_checks": [
+    {
+      "weights": [
+        5,
+        6,
+        7,
+        30,
+        39,
+        92,
+        158
+      ],
+      "total": 337,
+      "label_count": 7,
+      "partition_count": 877,
+      "distinct_readings": 877,
+      "identifying": true,
+      "first_collision": null,
+      "minimum_reading": 35959,
+      "maximum_reading": 113569,
+      "minimum_reading_gap": 2
+    },
+    {
+      "weights": [
+        46,
+        88,
+        159,
+        203,
+        385,
+        480,
+        527,
+        537
+      ],
+      "total": 2425,
+      "label_count": 8,
+      "partition_count": 4140,
+      "distinct_readings": 4140,
+      "identifying": true,
+      "first_collision": null,
+      "minimum_reading": 1021073,
+      "maximum_reading": 5880625,
+      "minimum_reading_gap": 2
+    }
+  ],
+  "commands": [
+    {
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "experiments/partition_weight_minima/reference.py",
+        "6"
+      ],
+      "returncode": 0,
+      "output": "experiments/results/partition_weight_minima/runs/2026-12-17-integration/reference_n6.txt"
+    },
+    {
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "experiments/partition_weight_minima/verify_witnesses.py",
+        "46",
+        "88",
+        "159",
+        "203",
+        "385",
+        "480",
+        "527",
+        "537"
+      ],
+      "returncode": 0,
+      "output": "experiments/results/partition_weight_minima/runs/2026-12-17-integration/witness_n8.json"
+    },
+    {
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "experiments/partition_weight_minima/verify_witnesses.py",
+        "5",
+        "6",
+        "7",
+        "30",
+        "39",
+        "92",
+        "158"
+      ],
+      "returncode": 0,
+      "output": "experiments/results/partition_weight_minima/runs/2026-12-17-integration/witness_n7.json"
+    },
+    {
+      "command": [
+        "/workspace/scratch/f75925615d7d/simplicial_oeis_integration/verification_bin/enumerate",
+        "6",
+        "110"
+      ],
+      "returncode": 0,
+      "output": "experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_direct.json"
+    },
+    {
+      "command": [
+        "/workspace/scratch/f75925615d7d/simplicial_oeis_integration/verification_bin/search",
+        "6",
+        "110"
+      ],
+      "returncode": 0,
+      "output": "experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_bitset.json"
+    },
+    {
+      "command": [
+        "/workspace/scratch/f75925615d7d/simplicial_oeis_integration/verification_bin/search_sorted_subsets",
+        "6",
+        "110"
+      ],
+      "returncode": 0,
+      "output": "experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_sorted.json"
+    },
+    {
+      "command": [
+        "g++",
+        "-O3",
+        "-std=c++17",
+        "-o",
+        "/workspace/scratch/f75925615d7d/simplicial_oeis_integration/verification_bin/enumerate",
+        "experiments/partition_weight_minima/enumerate.cpp"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "g++",
+        "-O3",
+        "-std=c++17",
+        "-o",
+        "/workspace/scratch/f75925615d7d/simplicial_oeis_integration/verification_bin/search",
+        "experiments/partition_weight_minima/search.cpp"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "g++",
+        "-O3",
+        "-std=c++17",
+        "-o",
+        "/workspace/scratch/f75925615d7d/simplicial_oeis_integration/verification_bin/search_sorted_subsets",
+        "experiments/partition_weight_minima/search_sorted_subsets.cpp"
+      ],
+      "returncode": 0
+    }
+  ],
+  "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+  "compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+  "scope": "Integration checks only. Complete n=7 minimality and n=8 lower-bound searches were independently reproduced during the archived review and were not repeated solely for relocation. No library or existing test code changed.",
+  "post_review_documentation_recheck_utc": "2026-12-18T03:50:22.874323+00:00",
+  "integration_review_corrections": [
+    "Clarified that the relocated eighth-element command is in the experiment guide.",
+    "Stated distinct sums of squared block sums in the cross-reference."
+  ],
+  "independent_integration_review": {
+    "status": "accepted",
+    "unresolved_objections": 0,
+    "scope": "Repository layout, reviewed-file identity, numerical summary, metadata paths, source-access qualifications, and two corrected prose references."
+  }
+}

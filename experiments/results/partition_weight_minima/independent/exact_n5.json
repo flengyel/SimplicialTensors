@@ -1,0 +1,6 @@
+{
+  "n": 5, "input_bound": 39, "minimum": 39, "exhaustive": true, "seconds": 0.000309427,
+  "witnesses": [[1,2,4,9,23]],
+  "tested_by_length": [5,21,78,333,687],
+  "valid_by_length": [5,21,78,129,1]
+}

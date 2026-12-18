@@ -1,0 +1,21 @@
+{
+  "weights": [
+    46,
+    88,
+    159,
+    203,
+    385,
+    480,
+    527,
+    537
+  ],
+  "total": 2425,
+  "label_count": 8,
+  "partition_count": 4140,
+  "distinct_readings": 4140,
+  "identifying": true,
+  "first_collision": null,
+  "minimum_reading": 1021073,
+  "maximum_reading": 5880625,
+  "minimum_reading_gap": 2
+}

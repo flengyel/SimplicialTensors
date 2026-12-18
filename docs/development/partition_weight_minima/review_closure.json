@@ -1,0 +1,38 @@
+{
+  "closed_utc": "2026-12-18T03:34:59.595857+00:00",
+  "final_version_manifest_sha256": "947664883b7a5e9c0a9d152bf381b31aa66dc8cc61d4f043ba8a6d76b85005a2",
+  "final_filings": {
+    "mathematical-1": {
+      "file": "review/review_v3/mathematical-1-final.md",
+      "sha256": "98fcf6e2cb66e6488083d8b836353455cf96df0b10c6228377086e97efb17a8d",
+      "status": "accepted within the scope stated in the filing; no maintained objection"
+    },
+    "computation-1": {
+      "file": "review/review_v3/computation-1-final.md",
+      "sha256": "524965ee0653b77c293cc545d5dee8461c169505213f8d73bc09eb436b52a472",
+      "status": "accepted within the scope stated in the filing; no maintained objection"
+    },
+    "writing-1": {
+      "file": "review/review_v3/writing-1-final.md",
+      "sha256": "36b97b46949079fa360b510f825341fa14d85e2422eb3193026a5a260ea3ba0a",
+      "status": "accepted within the scope stated in the filing; no maintained objection"
+    }
+  },
+  "unresolved_objections": [],
+  "participation_deductions": 0,
+  "exact_terms": [
+    1,
+    2,
+    6,
+    16,
+    39,
+    103,
+    337
+  ],
+  "n8": {
+    "status": "exact value unknown",
+    "lower_bound": 501,
+    "upper_bound": 2425
+  },
+  "external_submission": false
+}

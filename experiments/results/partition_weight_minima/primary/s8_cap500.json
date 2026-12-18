@@ -1,0 +1,23 @@
+{
+  "algorithm": "exact increasing-weight DFS, pair-sum recurrence, hereditary and proper-prefix subset-sum pruning",
+  "s": 8,
+  "initial_cap": 500,
+  "search_complete": true,
+  "elapsed_seconds": 89.0677,
+  "attempts": 1420270405,
+  "minimum_total": null,
+  "upper_bound": null,
+  "proven_lower_bound": 501,
+  "witnesses": [
+  ],
+  "counts_by_depth": [
+    {"depth":1,"candidates":59,"subset_collision":0,"reading_collision":0,"identifying":59},
+    {"depth":2,"candidates":1990,"subset_collision":0,"reading_collision":0,"identifying":1990},
+    {"depth":3,"candidates":53155,"subset_collision":1156,"reading_collision":0,"identifying":51999},
+    {"depth":4,"candidates":1251847,"subset_collision":107475,"reading_collision":8538,"identifying":1135834},
+    {"depth":5,"candidates":26780257,"subset_collision":6562272,"reading_collision":2402360,"identifying":17815625},
+    {"depth":6,"candidates":426085323,"subset_collision":240741695,"reading_collision":140120856,"identifying":45222772},
+    {"depth":7,"candidates":966097426,"subset_collision":896053388,"reading_collision":70044002,"identifying":36},
+    {"depth":8,"candidates":348,"subset_collision":0,"reading_collision":348,"identifying":0}
+  ]
+}

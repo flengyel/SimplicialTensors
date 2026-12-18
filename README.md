@@ -9,6 +9,10 @@ Research scripts also compute boundary ranks of ordered adjacency matrices.
 The [tensor geometry studies](docs/api/tensor_geometry.md) compute finite-fiber
 moments, Hermitian Gram operators, arithmetic multiplicities, and the geometric
 cost of applying a diagonal boundary.
+The [partition-weight experiment](docs/experiments/partition_weight_minima.md)
+computes the least total positive integer weight that distinguishes every set
+partition by its sum of squared block weights. Its first seven minima are
+1, 2, 6, 16, 39, 103, and 337.
 
 For a hypermatrix of shape $(n_1,\ldots,n_k)$, the numeric module defines
 its order as $k$ and its simplicial degree as $\min_a n_a-1$.

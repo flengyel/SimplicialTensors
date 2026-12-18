@@ -1,0 +1,1 @@
+incumbent seconds=0.000219912 total=103 weights=1,2,5,15,26,54,

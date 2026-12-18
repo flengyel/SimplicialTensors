@@ -25,11 +25,13 @@ outputs, and interpretation. Useful starting points are the
 [kernel and lifting calculations](experiments/kernel_sequences.md),
 [embedded hypergraph calculations](experiments/hypergraph_homology.md),
 [finite dendroidal chains](experiments/dendroidal_representable_chains.md),
+[partition-weight minima](experiments/partition_weight_minima.md),
 [Petersen calculation](experiments/petersen_coset_enumeration.md), and
 [tensor-boundary notebooks](experiments/tensor_boundary_notebooks.md).
 
 ## Research notes
 
+- [Minimum total weight distinguishing set partitions](research/partition_weight_minima.md)
 - [Tensor geometry and diagonal boundaries](research/tensor_geometry_and_boundaries.md)
 - [Degree words on cospectral graphs](research/cospectral_degree_fibers.md)
 - [Joint boundary-rank distributions under a common group action](research/paired_boundary_ranks.md)
@@ -42,6 +44,7 @@ ancillary computations, and submission packages.
 
 ## Development
 
+- [Partition-weight computation and OEIS preparation review](development/partition_weight_minima/README.md)
 - [Tensor geometry review and validation, 2026-12-17](development/tensor_geometry_review/README.md)
 - [Shell setup and repository commands](development/no_terminal_troubleshooting.md)
 - [Publishing repository changes](development/pushing_from_codex_workspace.md)

@@ -1,0 +1,18 @@
+{
+  "algorithm": "exact increasing-weight DFS, pair-sum recurrence, hereditary and proper-prefix subset-sum pruning",
+  "s": 2,
+  "initial_cap": 2,
+  "search_complete": true,
+  "elapsed_seconds": 0.000115024,
+  "attempts": 2,
+  "minimum_total": 2,
+  "upper_bound": 2,
+  "proven_lower_bound": 2,
+  "witnesses": [
+    [1,1]
+  ],
+  "counts_by_depth": [
+    {"depth":1,"candidates":1,"subset_collision":0,"reading_collision":0,"identifying":1},
+    {"depth":2,"candidates":1,"subset_collision":0,"reading_collision":0,"identifying":1}
+  ]
+}

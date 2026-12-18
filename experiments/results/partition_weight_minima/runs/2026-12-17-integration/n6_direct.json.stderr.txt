@@ -1,0 +1,2 @@
+witness total=103 weights=1,2,5,15,26,54, elapsed=0.000889311
+witness total=103 weights=1,2,5,15,28,52, elapsed=0.000938456

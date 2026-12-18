@@ -1,0 +1,32 @@
+Commands were run in /workspace/scratch/f75925615d7d/replication/primary,
+or with the corresponding absolute filenames.
+
+Compiler flags:
+g++ -O3 -std=c++17 -Wall -Wextra -pedantic
+
+Original sorted-subset source was initially named search.cpp and compiled to search.
+It was preserved as search_sorted_subsets.cpp before optimization.
+
+g++ -O3 -std=c++17 -Wall -Wextra -pedantic search_sorted_subsets.cpp -o search_sorted_subsets
+./search_sorted_subsets 6 110 > s6.json 2> s6.log
+./search_sorted_subsets 7 400 120 > s7.json 2> s7.log
+
+g++ -O3 -std=c++17 -Wall -Wextra -pedantic search.cpp -o search_bitset
+./search_bitset 1 1 > s1_bitset.json 2> s1_bitset.log
+./search_bitset 2 2 > s2_bitset.json 2> s2_bitset.log
+./search_bitset 3 6 > s3_bitset.json 2> s3_bitset.log
+./search_bitset 4 16 > s4_bitset.json 2> s4_bitset.log
+./search_bitset 5 39 > s5_bitset.json 2> s5_bitset.log
+./search_bitset 6 110 > s6_bitset.json 2> s6_bitset.log
+./search_bitset 8 450 180 > s8_cap450.json 2> s8_cap450.log
+./search_bitset 8 500 180 > s8_cap500.json 2> s8_cap500.log
+
+g++ -O3 -std=c++17 -Wall -Wextra -pedantic extend.cpp -o extend
+./extend 9 5 6 7 30 39 92 158 > extensions_from_s7.json 2> extensions_from_s7.log
+python extend_incumbents.py > extensions_all_s7_incumbents.json
+
+g++ --version > compiler.txt
+
+All searches use exact integer arithmetic. The optional third search argument
+sets a wall-time limit in seconds; omit it to run until exhaustive completion.
+Output files here are observed results, not values reconstructed from assumptions.

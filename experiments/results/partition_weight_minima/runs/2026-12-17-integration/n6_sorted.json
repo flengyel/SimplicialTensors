@@ -1,0 +1,23 @@
+{
+  "algorithm": "exact increasing-weight DFS, pair-sum recurrence, hereditary and proper-prefix subset-sum pruning",
+  "s": 6,
+  "initial_cap": 110,
+  "search_complete": true,
+  "elapsed_seconds": 0.00565234,
+  "attempts": 107415,
+  "minimum_total": 103,
+  "upper_bound": 103,
+  "proven_lower_bound": 103,
+  "witnesses": [
+    [1,2,5,15,26,54],
+    [1,2,5,15,28,52]
+  ],
+  "counts_by_depth": [
+    {"depth":1,"candidates":14,"subset_collision":0,"reading_collision":0,"identifying":14},
+    {"depth":2,"candidates":129,"subset_collision":0,"reading_collision":0,"identifying":129},
+    {"depth":3,"candidates":1011,"subset_collision":81,"reading_collision":0,"identifying":930},
+    {"depth":4,"candidates":7227,"subset_collision":2080,"reading_collision":295,"identifying":4852},
+    {"depth":5,"candidates":41017,"subset_collision":26931,"reading_collision":8024,"identifying":6062},
+    {"depth":6,"candidates":58017,"subset_collision":0,"reading_collision":58015,"identifying":2}
+  ]
+}

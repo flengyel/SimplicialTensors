@@ -1,0 +1,357 @@
+{
+  "base_commit": "c57a00d2c19bfe4744a6e608c68dff2ef8c332d7",
+  "reviewed_archive": "experiments/results/partition_weight_minima/OEIS_Partition_Weights_2026-12-17.zip",
+  "reviewed_archive_sha256": "e3bf224f432e46030648212a621c7e2c4809c2af596f99cf8ddf55c0f512ffbb",
+  "final_review_manifest_sha256": "947664883b7a5e9c0a9d152bf381b31aa66dc8cc61d4f043ba8a6d76b85005a2",
+  "mapping": [
+    {
+      "archive_path": "programs/README.md",
+      "repository_path": "experiments/partition_weight_minima/README.md",
+      "reviewed_sha256": "16752ead5aabef113b23192a20d88b6a6974def6d6adc2cf5bb11c8da99a4a24",
+      "installed_sha256": "dd12ccf03996e08889f07c41e768a507a8a20f243ac73b3dfe3e9f1a64b46aa1",
+      "adaptation": "Relocated reproduction commands to the repository experiment guide and replaced label with element in prose."
+    },
+    {
+      "archive_path": "programs/enumerate.cpp",
+      "repository_path": "experiments/partition_weight_minima/enumerate.cpp",
+      "reviewed_sha256": "893403ba64eafada601e6bbaf239450d4918b3701d445cdad8e24b4bebd5855b",
+      "installed_sha256": "893403ba64eafada601e6bbaf239450d4918b3701d445cdad8e24b4bebd5855b",
+      "adaptation": null
+    },
+    {
+      "archive_path": "programs/reference.py",
+      "repository_path": "experiments/partition_weight_minima/reference.py",
+      "reviewed_sha256": "89ea532918338c6b2e470e29535e1a13c7cae6b65f8c712b8697727c0612e037",
+      "installed_sha256": "89ea532918338c6b2e470e29535e1a13c7cae6b65f8c712b8697727c0612e037",
+      "adaptation": null
+    },
+    {
+      "archive_path": "programs/search.cpp",
+      "repository_path": "experiments/partition_weight_minima/search.cpp",
+      "reviewed_sha256": "b8b0232042d4b9843174ba3217b5f553bfde74e4e56c26c5c1421c7ad9702bce",
+      "installed_sha256": "b8b0232042d4b9843174ba3217b5f553bfde74e4e56c26c5c1421c7ad9702bce",
+      "adaptation": null
+    },
+    {
+      "archive_path": "programs/search_sorted_subsets.cpp",
+      "repository_path": "experiments/partition_weight_minima/search_sorted_subsets.cpp",
+      "reviewed_sha256": "d155876bbac8da87d0ea6cb31bae0f850a317ba2e875cffabd2856524f54d187",
+      "installed_sha256": "d155876bbac8da87d0ea6cb31bae0f850a317ba2e875cffabd2856524f54d187",
+      "adaptation": null
+    },
+    {
+      "archive_path": "programs/verify_witnesses.py",
+      "repository_path": "experiments/partition_weight_minima/verify_witnesses.py",
+      "reviewed_sha256": "f9bf09ce0d3a65bf91758759fdbb1eeedcba88c7ec0ec9312e49ab4817e44f63",
+      "installed_sha256": "f9bf09ce0d3a65bf91758759fdbb1eeedcba88c7ec0ec9312e49ab4817e44f63",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/independent/exact_n3.json",
+      "repository_path": "experiments/results/partition_weight_minima/independent/exact_n3.json",
+      "reviewed_sha256": "89d300f0d3ab36ee71c64618dc291f6138739e0518e70110ab21a5c4b278e14f",
+      "installed_sha256": "89d300f0d3ab36ee71c64618dc291f6138739e0518e70110ab21a5c4b278e14f",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/independent/exact_n4.json",
+      "repository_path": "experiments/results/partition_weight_minima/independent/exact_n4.json",
+      "reviewed_sha256": "46f3fd4c08b6fa30861f00364d3a833ac64693636da91c8b9c719b18901df641",
+      "installed_sha256": "46f3fd4c08b6fa30861f00364d3a833ac64693636da91c8b9c719b18901df641",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/independent/exact_n5.json",
+      "repository_path": "experiments/results/partition_weight_minima/independent/exact_n5.json",
+      "reviewed_sha256": "345ba75a9d8eb35827d713b94185aff4678a595e2c7ebc4a68a480944ce35db5",
+      "installed_sha256": "345ba75a9d8eb35827d713b94185aff4678a595e2c7ebc4a68a480944ce35db5",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/independent/exact_n6.json",
+      "repository_path": "experiments/results/partition_weight_minima/independent/exact_n6.json",
+      "reviewed_sha256": "19dd4b00e25daee3dd128cc3f80cb1de4fe5e9881bf7116f3cfa7ecab6acb91d",
+      "installed_sha256": "19dd4b00e25daee3dd128cc3f80cb1de4fe5e9881bf7116f3cfa7ecab6acb91d",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/independent/exact_n7_cap355.json",
+      "repository_path": "experiments/results/partition_weight_minima/independent/exact_n7_cap355.json",
+      "reviewed_sha256": "423f03ff12eafbf2cbed604c3df12aa7ba5c8e788e7bb634cf739ac7d251967c",
+      "installed_sha256": "423f03ff12eafbf2cbed604c3df12aa7ba5c8e788e7bb634cf739ac7d251967c",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/independent/exact_n7_cap355.log",
+      "repository_path": "experiments/results/partition_weight_minima/independent/exact_n7_cap355.log",
+      "reviewed_sha256": "1b96c8a14df22414caf01f8b422f0f3e9cc1115e114c3f4b76a48fa81b5ebdc9",
+      "installed_sha256": "1b96c8a14df22414caf01f8b422f0f3e9cc1115e114c3f4b76a48fa81b5ebdc9",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/primary/compiler.txt",
+      "repository_path": "experiments/results/partition_weight_minima/primary/compiler.txt",
+      "reviewed_sha256": "5f6798e87440f1e8b88bf6822c33bebe434f83374640a7f8ba967902ee1ea098",
+      "installed_sha256": "5f6798e87440f1e8b88bf6822c33bebe434f83374640a7f8ba967902ee1ea098",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/primary/recorded_commands.txt",
+      "repository_path": "experiments/results/partition_weight_minima/primary/recorded_commands.txt",
+      "reviewed_sha256": "d53a67b62a6e6667abfb5ef7868fa8223833227818a9c37e2424910912e15f38",
+      "installed_sha256": "d53a67b62a6e6667abfb5ef7868fa8223833227818a9c37e2424910912e15f38",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/primary/s1_bitset.json",
+      "repository_path": "experiments/results/partition_weight_minima/primary/s1_bitset.json",
+      "reviewed_sha256": "01c745ce37c08bf4332e02a9a64c04eefcf7a4f839067c0177b578d89c982827",
+      "installed_sha256": "01c745ce37c08bf4332e02a9a64c04eefcf7a4f839067c0177b578d89c982827",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/primary/s2_bitset.json",
+      "repository_path": "experiments/results/partition_weight_minima/primary/s2_bitset.json",
+      "reviewed_sha256": "df65336770157f65ea9ae7e86e80fb16670bf116c68478d2957c8306e0166082",
+      "installed_sha256": "df65336770157f65ea9ae7e86e80fb16670bf116c68478d2957c8306e0166082",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/primary/s3_bitset.json",
+      "repository_path": "experiments/results/partition_weight_minima/primary/s3_bitset.json",
+      "reviewed_sha256": "546723a054885abfccce0fa457e58848b2ba163addab655254de61d639ea2493",
+      "installed_sha256": "546723a054885abfccce0fa457e58848b2ba163addab655254de61d639ea2493",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/primary/s4_bitset.json",
+      "repository_path": "experiments/results/partition_weight_minima/primary/s4_bitset.json",
+      "reviewed_sha256": "836e6f35203bc735eeb89fab0f29db49ff04053aeca2a574afc1337574b775e7",
+      "installed_sha256": "836e6f35203bc735eeb89fab0f29db49ff04053aeca2a574afc1337574b775e7",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/primary/s5_bitset.json",
+      "repository_path": "experiments/results/partition_weight_minima/primary/s5_bitset.json",
+      "reviewed_sha256": "33195b2604b90e7758423aaab288a53408d6b92174c645684be637ef6b4ae977",
+      "installed_sha256": "33195b2604b90e7758423aaab288a53408d6b92174c645684be637ef6b4ae977",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/primary/s6.json",
+      "repository_path": "experiments/results/partition_weight_minima/primary/s6.json",
+      "reviewed_sha256": "c7e7484f0d8e2bced70d2aea7a26df212af60a7c9b04d8add57abe93979748e4",
+      "installed_sha256": "c7e7484f0d8e2bced70d2aea7a26df212af60a7c9b04d8add57abe93979748e4",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/primary/s7.json",
+      "repository_path": "experiments/results/partition_weight_minima/primary/s7.json",
+      "reviewed_sha256": "47d4be3f3d86d553a5acd642ede7aa2595ecfc08d498cb2955853990db3fa8bb",
+      "installed_sha256": "47d4be3f3d86d553a5acd642ede7aa2595ecfc08d498cb2955853990db3fa8bb",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/primary/s7.log",
+      "repository_path": "experiments/results/partition_weight_minima/primary/s7.log",
+      "reviewed_sha256": "1bd944e5ad77244ca699d9d4912ac318ef00038dcbabe29dcc6e5fedaefc8193",
+      "installed_sha256": "1bd944e5ad77244ca699d9d4912ac318ef00038dcbabe29dcc6e5fedaefc8193",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/primary/s8_cap500.json",
+      "repository_path": "experiments/results/partition_weight_minima/primary/s8_cap500.json",
+      "reviewed_sha256": "e1661882521e15f4587fa2a1c24cfee18f50f1b85526a632fc4aeb7263b22871",
+      "installed_sha256": "e1661882521e15f4587fa2a1c24cfee18f50f1b85526a632fc4aeb7263b22871",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/primary/s8_cap500.log",
+      "repository_path": "experiments/results/partition_weight_minima/primary/s8_cap500.log",
+      "reviewed_sha256": "ac736af71e0d6de77e2961867569e459cb1e2e86670cdb5f6e556feb95d916ca",
+      "installed_sha256": "ac736af71e0d6de77e2961867569e459cb1e2e86670cdb5f6e556feb95d916ca",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/results.json",
+      "repository_path": "experiments/results/partition_weight_minima/results.json",
+      "reviewed_sha256": "b6b12f0d141b96ddb52f7ab53a88940854473e85cf6884b32da371fb9d1f3a61",
+      "installed_sha256": "d7f02c40428f1f54c3ace30216bb577d6cdf91c998a37591e36afa18723b5703",
+      "adaptation": "Updated the search-record path and added public-definition and private-provenance qualifications; numerical fields unchanged."
+    },
+    {
+      "archive_path": "data/terms.txt",
+      "repository_path": "experiments/results/partition_weight_minima/terms.txt",
+      "reviewed_sha256": "ce7f110f30c0b41df55ded34b2c815c4f052f3ca46cdaea5648b3390f8f5f68c",
+      "installed_sha256": "ce7f110f30c0b41df55ded34b2c815c4f052f3ca46cdaea5648b3390f8f5f68c",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/theory/random8.json",
+      "repository_path": "experiments/results/partition_weight_minima/theory/random8.json",
+      "reviewed_sha256": "cec67ff99e0cc2343cf489904587ad19abcacc38f8522360e15e98b86d5f73da",
+      "installed_sha256": "cec67ff99e0cc2343cf489904587ad19abcacc38f8522360e15e98b86d5f73da",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/theory/random8.log",
+      "repository_path": "experiments/results/partition_weight_minima/theory/random8.log",
+      "reviewed_sha256": "4a0872855b49b94448ae0402c6534b50cd205223e8a717d44f1262a80d4c72be",
+      "installed_sha256": "4a0872855b49b94448ae0402c6534b50cd205223e8a717d44f1262a80d4c72be",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/values/readings_n1_witness1.csv",
+      "repository_path": "experiments/results/partition_weight_minima/values/readings_n1_witness1.csv",
+      "reviewed_sha256": "f7667d22da6883446b5d7cc77b5bdb8a03d43445e6f9e1058d3e8105c0d2133e",
+      "installed_sha256": "f7667d22da6883446b5d7cc77b5bdb8a03d43445e6f9e1058d3e8105c0d2133e",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/values/readings_n2_witness1.csv",
+      "repository_path": "experiments/results/partition_weight_minima/values/readings_n2_witness1.csv",
+      "reviewed_sha256": "eea69a6f3ba16e2033d5413c1d49ce01fc3d49a72fd7fb931b2071690f9e0669",
+      "installed_sha256": "eea69a6f3ba16e2033d5413c1d49ce01fc3d49a72fd7fb931b2071690f9e0669",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/values/readings_n3_witness1.csv",
+      "repository_path": "experiments/results/partition_weight_minima/values/readings_n3_witness1.csv",
+      "reviewed_sha256": "736941c54154951ebf394e921d821eea5d14aaad2fa4e8d51e9e3816f12358a1",
+      "installed_sha256": "736941c54154951ebf394e921d821eea5d14aaad2fa4e8d51e9e3816f12358a1",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/values/readings_n4_witness1.csv",
+      "repository_path": "experiments/results/partition_weight_minima/values/readings_n4_witness1.csv",
+      "reviewed_sha256": "149714e58e8e5e05d52930fd7e20282090f16a6cf64e425c18229b695d3ece01",
+      "installed_sha256": "149714e58e8e5e05d52930fd7e20282090f16a6cf64e425c18229b695d3ece01",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/values/readings_n4_witness2.csv",
+      "repository_path": "experiments/results/partition_weight_minima/values/readings_n4_witness2.csv",
+      "reviewed_sha256": "16ee196eb08ea6d9ef54be82dc55981b1708d9d6b38252071425b7a877ab4d36",
+      "installed_sha256": "16ee196eb08ea6d9ef54be82dc55981b1708d9d6b38252071425b7a877ab4d36",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/values/readings_n4_witness3.csv",
+      "repository_path": "experiments/results/partition_weight_minima/values/readings_n4_witness3.csv",
+      "reviewed_sha256": "a6bfad71c465eb7a18aeb9c13ccd4733542176f78c20ddf266eadb475d8d9165",
+      "installed_sha256": "a6bfad71c465eb7a18aeb9c13ccd4733542176f78c20ddf266eadb475d8d9165",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/values/readings_n5_witness1.csv",
+      "repository_path": "experiments/results/partition_weight_minima/values/readings_n5_witness1.csv",
+      "reviewed_sha256": "3cf292334e4f2bf5684a8238802cfe1f9a1c190f89f239575e9fe4c3969f1e0e",
+      "installed_sha256": "3cf292334e4f2bf5684a8238802cfe1f9a1c190f89f239575e9fe4c3969f1e0e",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/values/readings_n6_witness1.csv",
+      "repository_path": "experiments/results/partition_weight_minima/values/readings_n6_witness1.csv",
+      "reviewed_sha256": "aa5b32bfdc3b9f7191e8ea029a7b9709483a23f03558d7eb1d204add06e5d870",
+      "installed_sha256": "aa5b32bfdc3b9f7191e8ea029a7b9709483a23f03558d7eb1d204add06e5d870",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/values/readings_n6_witness2.csv",
+      "repository_path": "experiments/results/partition_weight_minima/values/readings_n6_witness2.csv",
+      "reviewed_sha256": "d767656cd66a357719b2339a615b395918b80e67395da76dbc93a0a370a65c47",
+      "installed_sha256": "d767656cd66a357719b2339a615b395918b80e67395da76dbc93a0a370a65c47",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/values/readings_n7_witness1.csv",
+      "repository_path": "experiments/results/partition_weight_minima/values/readings_n7_witness1.csv",
+      "reviewed_sha256": "3c875ba3304737b242c76818da627246d97a682b468fcc8b4d578c1a369c8387",
+      "installed_sha256": "3c875ba3304737b242c76818da627246d97a682b468fcc8b4d578c1a369c8387",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/values/readings_n8_upper_bound.csv",
+      "repository_path": "experiments/results/partition_weight_minima/values/readings_n8_upper_bound.csv",
+      "reviewed_sha256": "b64d6e7e420590c69f2b96d79f34102f36545d386a131e92eb530b525be48131",
+      "installed_sha256": "b64d6e7e420590c69f2b96d79f34102f36545d386a131e92eb530b525be48131",
+      "adaptation": null
+    },
+    {
+      "archive_path": "data/witness_checks.json",
+      "repository_path": "experiments/results/partition_weight_minima/witness_checks.json",
+      "reviewed_sha256": "456303b4ed931494c9ad02c3fa5734cd2408535fb86c45ee5530266de887cec3",
+      "installed_sha256": "456303b4ed931494c9ad02c3fa5734cd2408535fb86c45ee5530266de887cec3",
+      "adaptation": null
+    },
+    {
+      "archive_path": "Partition_Weight_Minima.md",
+      "repository_path": "docs/research/partition_weight_minima.md",
+      "reviewed_sha256": "f98e73a2f39def12cb6bf2950599a7a6d4d250eb51d539dfcb98e47223dc9fd1",
+      "installed_sha256": "f98e73a2f39def12cb6bf2950599a7a6d4d250eb51d539dfcb98e47223dc9fd1",
+      "adaptation": null
+    },
+    {
+      "archive_path": "OEIS_Author_Worksheet.txt",
+      "repository_path": "docs/development/partition_weight_minima/OEIS_Author_Worksheet.txt",
+      "reviewed_sha256": "9fbbb3cb9b0e93e32f52700db1d25ce307128f16e91d34d89c5d7f11ae932ca4",
+      "installed_sha256": "9fbbb3cb9b0e93e32f52700db1d25ce307128f16e91d34d89c5d7f11ae932ca4",
+      "adaptation": null
+    },
+    {
+      "archive_path": "OEIS_Search_Record.md",
+      "repository_path": "docs/development/partition_weight_minima/OEIS_Search_Record.md",
+      "reviewed_sha256": "fafeadd3ce84b545c9f0b9e1898c072a6880ef8d33fe74e5412074e8890c12be",
+      "installed_sha256": "5f6373c5999ce4b385b37f216214b1d67f22e71423622e2aa5ad62186fbadc55",
+      "adaptation": "Qualified the private provenance link and linked the public self-contained note."
+    },
+    {
+      "archive_path": "Source_Record.md",
+      "repository_path": "docs/development/partition_weight_minima/Source_Record.md",
+      "reviewed_sha256": "4955eeffe653c9315e8f3eae0006ed4fd05485492b5d90fd6aa35295bd1e7a6c",
+      "installed_sha256": "4955eeffe653c9315e8f3eae0006ed4fd05485492b5d90fd6aa35295bd1e7a6c",
+      "adaptation": null
+    },
+    {
+      "archive_path": "Review_Record.md",
+      "repository_path": "docs/development/partition_weight_minima/Review_Record.md",
+      "reviewed_sha256": "fcbf392c8ac8a3828f8e1eb811f8c7b7b7cc88c3d9a06e14bf2bfe545fb8bf43",
+      "installed_sha256": "fcbf392c8ac8a3828f8e1eb811f8c7b7b7cc88c3d9a06e14bf2bfe545fb8bf43",
+      "adaptation": null
+    },
+    {
+      "archive_path": "review/review_v3/computation-1-final.md",
+      "repository_path": "docs/development/partition_weight_minima/final_reviews/computation-1-final.md",
+      "reviewed_sha256": "524965ee0653b77c293cc545d5dee8461c169505213f8d73bc09eb436b52a472",
+      "installed_sha256": "524965ee0653b77c293cc545d5dee8461c169505213f8d73bc09eb436b52a472",
+      "adaptation": null
+    },
+    {
+      "archive_path": "review/review_v3/mathematical-1-final.md",
+      "repository_path": "docs/development/partition_weight_minima/final_reviews/mathematical-1-final.md",
+      "reviewed_sha256": "98fcf6e2cb66e6488083d8b836353455cf96df0b10c6228377086e97efb17a8d",
+      "installed_sha256": "98fcf6e2cb66e6488083d8b836353455cf96df0b10c6228377086e97efb17a8d",
+      "adaptation": null
+    },
+    {
+      "archive_path": "review/review_v3/writing-1-final.md",
+      "repository_path": "docs/development/partition_weight_minima/final_reviews/writing-1-final.md",
+      "reviewed_sha256": "36b97b46949079fa360b510f825341fa14d85e2422eb3193026a5a260ea3ba0a",
+      "installed_sha256": "36b97b46949079fa360b510f825341fa14d85e2422eb3193026a5a260ea3ba0a",
+      "adaptation": null
+    },
+    {
+      "archive_path": "review/closure.json",
+      "repository_path": "docs/development/partition_weight_minima/review_closure.json",
+      "reviewed_sha256": "fb2c9971d79cc559dcfdc37235114c5bfafbac5530d3251a9b994aa192091325",
+      "installed_sha256": "fb2c9971d79cc559dcfdc37235114c5bfafbac5530d3251a9b994aa192091325",
+      "adaptation": null
+    }
+  ],
+  "historical_paths": "Paths in copied review reports, Review_Record.md and review_closure.json are relative to the original archived package. The full original package and its MANIFEST_SHA256.json are preserved in the ZIP.",
+  "new_repository_documents": [
+    "docs/experiments/partition_weight_minima.md",
+    "docs/development/partition_weight_minima/README.md",
+    "experiments/results/partition_weight_minima/README.md"
+  ]
+}
