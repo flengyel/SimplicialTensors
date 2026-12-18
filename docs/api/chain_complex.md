@@ -5,6 +5,9 @@ The modules [chain_complex.py](../../src/simplicial_tensors/chain_complex.py) an
 provide finite based chain complexes over the rational field or a prime field.
 They expose differential matrices and representatives as well as homology dimensions.
 
+For integral chain lattices, torsion and a comparison of the two reductions
+modulo a prime, see [integral tensor-generated complexes](integral_tensor_complex.md).
+
 ## Fields, bases, and differentials
 
 Let $F=\mathbb Q$ or $F=\mathbb F_p$ for a prime $p$. For $q\geq0$, let

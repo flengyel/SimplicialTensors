@@ -242,6 +242,11 @@ $\nu_2=p-3j$, $\nu_1=m-2p+3j$, and $\nu_0=n-m+p-j$.
 Each fiber of the statistic is a disjoint union of profile fibers.
 For $p=3$ the two corresponding profiles give $480+360=840$ functions.
 
+The [full occupancy calculation](occupancy_6_4.md) computes integral
+homology of this ordered profile map. The [compression study](occupancy_compression.md)
+uses profile counts and a lexicographic prefix for larger inputs, including
+the two-doubleton, three-tripleton occupancy pattern.
+
 ## Reproduction and output
 
 Run the script from the repository root with Python 3.10 or later and

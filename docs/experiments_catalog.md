@@ -6,8 +6,12 @@ its dependencies, output, and known execution or interpretation limits.
 
 ## Scripts and notebooks
 
-- `experiments/partition_weight_minima/reference.py` — Arbitrary-precision exhaustive computation of the minimum total positive integer weight distinguishing all set partitions. See [partition_weight_minima](experiments/partition_weight_minima.md).
-- `experiments/partition_weight_minima/verify_witnesses.py` — Independent direct enumeration of squared block sums for a supplied weight tuple. See [partition_weight_minima](experiments/partition_weight_minima.md).
+- `experiments/integral_tensor_homology/fiber_experiments.py` — [Integral finite-fiber homology and the exhaustive surjection study](experiments/fiber_experiments.md).
+- `experiments/integral_tensor_homology/occupancy/occupancy_compression.py` — [Occupancy homology from counts and a lexicographic prefix](experiments/occupancy_compression.md).
+- `experiments/integral_tensor_homology/occupancy/occupancy_6_4.py` — [Full 3,480-function comparison](experiments/occupancy_6_4.md).
+- `experiments/partition_weight_minima/README.md` — [Partition-weight search programs](../experiments/partition_weight_minima/README.md).
+- `experiments/partition_weight_minima/reference.py` — Arbitrary-precision exhaustive computation of the minimum total positive integer weight distinguishing all set partitions. See [reference search](experiments/partition_weight_minima/reference.md).
+- `experiments/partition_weight_minima/verify_witnesses.py` — Independent direct enumeration of squared block sums for a supplied weight tuple. See [witness verification](experiments/partition_weight_minima/verify_witnesses.md).
 - `experiments/partition_weight_minima/search.cpp` — C++ exact search with a bitset test for distinct subset sums on proper prefixes. See [partition_weight_minima](experiments/partition_weight_minima.md).
 - `experiments/partition_weight_minima/search_sorted_subsets.cpp` — C++ exact search with sorted subset sums; reproduces the seventh minimum. See [partition_weight_minima](experiments/partition_weight_minima.md).
 - `experiments/partition_weight_minima/enumerate.cpp` — Independent C++ search using squared block sums directly. See [partition_weight_minima](experiments/partition_weight_minima.md).
@@ -135,6 +139,9 @@ its dependencies, output, and known execution or interpretation limits.
 
 ## Stored studies
 
+- `experiments/results/integral_tensor_homology/fiber_results.json` — [Normalized lattices, example witnesses and homology histograms](experiments/fiber_experiments.md).
+- `experiments/results/integral_tensor_homology/occupancy_6_4_results.json` — [Full occupancy complexes](experiments/occupancy_6_4.md).
+- `experiments/results/integral_tensor_homology/occupancy_13_5_results.json` — [Two-profile example with 96,096,000 source functions](experiments/occupancy_compression.md).
 - `experiments/results/fiber_enumeration_geometry/reference_n8.json` — Exact fiber enumeration through length eight, including independent raw mesh checks. See [fiber_enumeration_geometry](experiments/fiber_enumeration_geometry.md).
 - `experiments/results/tensor_boundary_geometry/reference.json` — Exact boundary, operator-tensor, Smith-form, and seeded Hermitian checks. See [tensor_boundary_geometry](experiments/tensor_boundary_geometry.md).
 - `experiments/results/convex_boundary_study/signal1.csv` — Per-run results for the indicated signal level. See [convex_boundary_study](experiments/convex_boundary_study.md).
@@ -237,51 +244,51 @@ The [degree-word guide](experiments/cospectral_degree_fibers.md) and the [paired
 
 The [result guide](../experiments/results/partition_weight_minima/README.md) distinguishes exact minima, witnesses, lower bounds, and historical review files.
 
-- [`experiments/results/partition_weight_minima/OEIS_Partition_Weights_2026-12-17.zip`](../experiments/results/partition_weight_minima/OEIS_Partition_Weights_2026-12-17.zip)
-- [`experiments/results/partition_weight_minima/independent/exact_n3.json`](../experiments/results/partition_weight_minima/independent/exact_n3.json)
-- [`experiments/results/partition_weight_minima/independent/exact_n4.json`](../experiments/results/partition_weight_minima/independent/exact_n4.json)
-- [`experiments/results/partition_weight_minima/independent/exact_n5.json`](../experiments/results/partition_weight_minima/independent/exact_n5.json)
-- [`experiments/results/partition_weight_minima/independent/exact_n6.json`](../experiments/results/partition_weight_minima/independent/exact_n6.json)
-- [`experiments/results/partition_weight_minima/independent/exact_n7_cap355.json`](../experiments/results/partition_weight_minima/independent/exact_n7_cap355.json)
-- [`experiments/results/partition_weight_minima/independent/exact_n7_cap355.log`](../experiments/results/partition_weight_minima/independent/exact_n7_cap355.log)
-- [`experiments/results/partition_weight_minima/primary/compiler.txt`](../experiments/results/partition_weight_minima/primary/compiler.txt)
-- [`experiments/results/partition_weight_minima/primary/recorded_commands.txt`](../experiments/results/partition_weight_minima/primary/recorded_commands.txt)
-- [`experiments/results/partition_weight_minima/primary/s1_bitset.json`](../experiments/results/partition_weight_minima/primary/s1_bitset.json)
-- [`experiments/results/partition_weight_minima/primary/s2_bitset.json`](../experiments/results/partition_weight_minima/primary/s2_bitset.json)
-- [`experiments/results/partition_weight_minima/primary/s3_bitset.json`](../experiments/results/partition_weight_minima/primary/s3_bitset.json)
-- [`experiments/results/partition_weight_minima/primary/s4_bitset.json`](../experiments/results/partition_weight_minima/primary/s4_bitset.json)
-- [`experiments/results/partition_weight_minima/primary/s5_bitset.json`](../experiments/results/partition_weight_minima/primary/s5_bitset.json)
-- [`experiments/results/partition_weight_minima/primary/s6.json`](../experiments/results/partition_weight_minima/primary/s6.json)
-- [`experiments/results/partition_weight_minima/primary/s7.json`](../experiments/results/partition_weight_minima/primary/s7.json)
-- [`experiments/results/partition_weight_minima/primary/s7.log`](../experiments/results/partition_weight_minima/primary/s7.log)
-- [`experiments/results/partition_weight_minima/primary/s8_cap500.json`](../experiments/results/partition_weight_minima/primary/s8_cap500.json)
-- [`experiments/results/partition_weight_minima/primary/s8_cap500.log`](../experiments/results/partition_weight_minima/primary/s8_cap500.log)
-- [`experiments/results/partition_weight_minima/results.json`](../experiments/results/partition_weight_minima/results.json)
-- [`experiments/results/partition_weight_minima/terms.txt`](../experiments/results/partition_weight_minima/terms.txt)
-- [`experiments/results/partition_weight_minima/theory/random8.json`](../experiments/results/partition_weight_minima/theory/random8.json)
-- [`experiments/results/partition_weight_minima/theory/random8.log`](../experiments/results/partition_weight_minima/theory/random8.log)
-- [`experiments/results/partition_weight_minima/values/readings_n1_witness1.csv`](../experiments/results/partition_weight_minima/values/readings_n1_witness1.csv)
-- [`experiments/results/partition_weight_minima/values/readings_n2_witness1.csv`](../experiments/results/partition_weight_minima/values/readings_n2_witness1.csv)
-- [`experiments/results/partition_weight_minima/values/readings_n3_witness1.csv`](../experiments/results/partition_weight_minima/values/readings_n3_witness1.csv)
-- [`experiments/results/partition_weight_minima/values/readings_n4_witness1.csv`](../experiments/results/partition_weight_minima/values/readings_n4_witness1.csv)
-- [`experiments/results/partition_weight_minima/values/readings_n4_witness2.csv`](../experiments/results/partition_weight_minima/values/readings_n4_witness2.csv)
-- [`experiments/results/partition_weight_minima/values/readings_n4_witness3.csv`](../experiments/results/partition_weight_minima/values/readings_n4_witness3.csv)
-- [`experiments/results/partition_weight_minima/values/readings_n5_witness1.csv`](../experiments/results/partition_weight_minima/values/readings_n5_witness1.csv)
-- [`experiments/results/partition_weight_minima/values/readings_n6_witness1.csv`](../experiments/results/partition_weight_minima/values/readings_n6_witness1.csv)
-- [`experiments/results/partition_weight_minima/values/readings_n6_witness2.csv`](../experiments/results/partition_weight_minima/values/readings_n6_witness2.csv)
-- [`experiments/results/partition_weight_minima/values/readings_n7_witness1.csv`](../experiments/results/partition_weight_minima/values/readings_n7_witness1.csv)
-- [`experiments/results/partition_weight_minima/values/readings_n8_upper_bound.csv`](../experiments/results/partition_weight_minima/values/readings_n8_upper_bound.csv)
-- [`experiments/results/partition_weight_minima/witness_checks.json`](../experiments/results/partition_weight_minima/witness_checks.json)
-- [`experiments/results/partition_weight_minima/README.md`](../experiments/results/partition_weight_minima/README.md)
+- `experiments/results/partition_weight_minima/OEIS_Partition_Weights_2026-12-17.zip` — [Open file](../experiments/results/partition_weight_minima/OEIS_Partition_Weights_2026-12-17.zip).
+- `experiments/results/partition_weight_minima/independent/exact_n3.json` — [Open file](../experiments/results/partition_weight_minima/independent/exact_n3.json).
+- `experiments/results/partition_weight_minima/independent/exact_n4.json` — [Open file](../experiments/results/partition_weight_minima/independent/exact_n4.json).
+- `experiments/results/partition_weight_minima/independent/exact_n5.json` — [Open file](../experiments/results/partition_weight_minima/independent/exact_n5.json).
+- `experiments/results/partition_weight_minima/independent/exact_n6.json` — [Open file](../experiments/results/partition_weight_minima/independent/exact_n6.json).
+- `experiments/results/partition_weight_minima/independent/exact_n7_cap355.json` — [Open file](../experiments/results/partition_weight_minima/independent/exact_n7_cap355.json).
+- `experiments/results/partition_weight_minima/independent/exact_n7_cap355.log` — [Open file](../experiments/results/partition_weight_minima/independent/exact_n7_cap355.log).
+- `experiments/results/partition_weight_minima/primary/compiler.txt` — [Open file](../experiments/results/partition_weight_minima/primary/compiler.txt).
+- `experiments/results/partition_weight_minima/primary/recorded_commands.txt` — [Open file](../experiments/results/partition_weight_minima/primary/recorded_commands.txt).
+- `experiments/results/partition_weight_minima/primary/s1_bitset.json` — [Open file](../experiments/results/partition_weight_minima/primary/s1_bitset.json).
+- `experiments/results/partition_weight_minima/primary/s2_bitset.json` — [Open file](../experiments/results/partition_weight_minima/primary/s2_bitset.json).
+- `experiments/results/partition_weight_minima/primary/s3_bitset.json` — [Open file](../experiments/results/partition_weight_minima/primary/s3_bitset.json).
+- `experiments/results/partition_weight_minima/primary/s4_bitset.json` — [Open file](../experiments/results/partition_weight_minima/primary/s4_bitset.json).
+- `experiments/results/partition_weight_minima/primary/s5_bitset.json` — [Open file](../experiments/results/partition_weight_minima/primary/s5_bitset.json).
+- `experiments/results/partition_weight_minima/primary/s6.json` — [Open file](../experiments/results/partition_weight_minima/primary/s6.json).
+- `experiments/results/partition_weight_minima/primary/s7.json` — [Open file](../experiments/results/partition_weight_minima/primary/s7.json).
+- `experiments/results/partition_weight_minima/primary/s7.log` — [Open file](../experiments/results/partition_weight_minima/primary/s7.log).
+- `experiments/results/partition_weight_minima/primary/s8_cap500.json` — [Open file](../experiments/results/partition_weight_minima/primary/s8_cap500.json).
+- `experiments/results/partition_weight_minima/primary/s8_cap500.log` — [Open file](../experiments/results/partition_weight_minima/primary/s8_cap500.log).
+- `experiments/results/partition_weight_minima/results.json` — [Open file](../experiments/results/partition_weight_minima/results.json).
+- `experiments/results/partition_weight_minima/terms.txt` — [Open file](../experiments/results/partition_weight_minima/terms.txt).
+- `experiments/results/partition_weight_minima/theory/random8.json` — [Open file](../experiments/results/partition_weight_minima/theory/random8.json).
+- `experiments/results/partition_weight_minima/theory/random8.log` — [Open file](../experiments/results/partition_weight_minima/theory/random8.log).
+- `experiments/results/partition_weight_minima/values/readings_n1_witness1.csv` — [Open file](../experiments/results/partition_weight_minima/values/readings_n1_witness1.csv).
+- `experiments/results/partition_weight_minima/values/readings_n2_witness1.csv` — [Open file](../experiments/results/partition_weight_minima/values/readings_n2_witness1.csv).
+- `experiments/results/partition_weight_minima/values/readings_n3_witness1.csv` — [Open file](../experiments/results/partition_weight_minima/values/readings_n3_witness1.csv).
+- `experiments/results/partition_weight_minima/values/readings_n4_witness1.csv` — [Open file](../experiments/results/partition_weight_minima/values/readings_n4_witness1.csv).
+- `experiments/results/partition_weight_minima/values/readings_n4_witness2.csv` — [Open file](../experiments/results/partition_weight_minima/values/readings_n4_witness2.csv).
+- `experiments/results/partition_weight_minima/values/readings_n4_witness3.csv` — [Open file](../experiments/results/partition_weight_minima/values/readings_n4_witness3.csv).
+- `experiments/results/partition_weight_minima/values/readings_n5_witness1.csv` — [Open file](../experiments/results/partition_weight_minima/values/readings_n5_witness1.csv).
+- `experiments/results/partition_weight_minima/values/readings_n6_witness1.csv` — [Open file](../experiments/results/partition_weight_minima/values/readings_n6_witness1.csv).
+- `experiments/results/partition_weight_minima/values/readings_n6_witness2.csv` — [Open file](../experiments/results/partition_weight_minima/values/readings_n6_witness2.csv).
+- `experiments/results/partition_weight_minima/values/readings_n7_witness1.csv` — [Open file](../experiments/results/partition_weight_minima/values/readings_n7_witness1.csv).
+- `experiments/results/partition_weight_minima/values/readings_n8_upper_bound.csv` — [Open file](../experiments/results/partition_weight_minima/values/readings_n8_upper_bound.csv).
+- `experiments/results/partition_weight_minima/witness_checks.json` — [Open file](../experiments/results/partition_weight_minima/witness_checks.json).
+- `experiments/results/partition_weight_minima/README.md` — [Open file](../experiments/results/partition_weight_minima/README.md).
 
 ### Repository integration run, 17 December 2026
 
-- [`experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_bitset.json`](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_bitset.json)
-- [`experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_bitset.json.stderr.txt`](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_bitset.json.stderr.txt)
-- [`experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_direct.json`](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_direct.json)
-- [`experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_direct.json.stderr.txt`](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_direct.json.stderr.txt)
-- [`experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_sorted.json`](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_sorted.json)
-- [`experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_sorted.json.stderr.txt`](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_sorted.json.stderr.txt)
-- [`experiments/results/partition_weight_minima/runs/2026-12-17-integration/reference_n6.txt`](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/reference_n6.txt)
-- [`experiments/results/partition_weight_minima/runs/2026-12-17-integration/witness_n7.json`](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/witness_n7.json)
-- [`experiments/results/partition_weight_minima/runs/2026-12-17-integration/witness_n8.json`](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/witness_n8.json)
+- `experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_bitset.json` — [Open file](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_bitset.json).
+- `experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_bitset.json.stderr.txt` — [Open file](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_bitset.json.stderr.txt).
+- `experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_direct.json` — [Open file](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_direct.json).
+- `experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_direct.json.stderr.txt` — [Open file](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_direct.json.stderr.txt).
+- `experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_sorted.json` — [Open file](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_sorted.json).
+- `experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_sorted.json.stderr.txt` — [Open file](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/n6_sorted.json.stderr.txt).
+- `experiments/results/partition_weight_minima/runs/2026-12-17-integration/reference_n6.txt` — [Open file](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/reference_n6.txt).
+- `experiments/results/partition_weight_minima/runs/2026-12-17-integration/witness_n7.json` — [Open file](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/witness_n7.json).
+- `experiments/results/partition_weight_minima/runs/2026-12-17-integration/witness_n8.json` — [Open file](../experiments/results/partition_weight_minima/runs/2026-12-17-integration/witness_n8.json).

@@ -54,6 +54,17 @@ def main() -> None:
     from simplicial_tensors.hypergraph_homology import embedded_chain_complex
     from simplicial_tensors.rank_shifted import circle_generator
     from simplicial_tensors.tensor_chain_complex import generated_chain_complex
+    from simplicial_tensors.fiber_compression import FiberTailCompression, finite_fiber_tensor
+    from simplicial_tensors.integral_tensor_complex import integral_generated_complex
+    from simplicial_tensors.integer_linalg import column_hnf
+    integral = integral_generated_complex([1, 3])
+    assert integral.verify() and integral.homology()[0].torsion == (2,)
+    reduction = integral.base_change(2)
+    assert reduction.abstract_homology == (1, 1) and reduction.fresh_homology == (1, 0)
+    assert column_hnf([[2, 4]]).verify()
+    compression = FiberTailCompression((1, 1, 0, 1, 1), 2)
+    tensor = finite_fiber_tensor(compression.labels, 2, relation=True)
+    assert compression.expand(compression.compress(tensor)) == tensor
     tensor_model = generated_chain_complex(circle_generator())
     assert isinstance(tensor_model, ChainComplex)
     assert tensor_model.homology().homology_dimensions == (0, 1)

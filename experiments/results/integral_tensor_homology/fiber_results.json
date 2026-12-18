@@ -1,0 +1,3719 @@
+{
+  "base_commit": "c57a00d2c19bfe4744a6e608c68dff2ef8c332d7",
+  "boundary": "d_0 on integral Moore normalization",
+  "coefficient_ring": "ZZ",
+  "counting_tables": [
+    {
+      "base_change": {
+        "abstract_homology": [
+          0,
+          0,
+          0
+        ],
+        "degree_defects": [
+          0,
+          0,
+          0
+        ],
+        "fresh_homology": [
+          0,
+          0,
+          0
+        ],
+        "prime": 3
+      },
+      "chain_ranks": [
+        1,
+        2,
+        1
+      ],
+      "degree": 2,
+      "differentials": [
+        {
+          "rows": [],
+          "shape": [
+            0,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            1,
+            2
+          ]
+        },
+        {
+          "rows": [
+            [
+              1
+            ],
+            [
+              0
+            ]
+          ],
+          "shape": [
+            2,
+            1
+          ]
+        }
+      ],
+      "homology": [
+        {
+          "free_rank": 0,
+          "torsion": []
+        },
+        {
+          "free_rank": 0,
+          "torsion": []
+        },
+        {
+          "free_rank": 0,
+          "torsion": []
+        }
+      ],
+      "independent_normal_forms_agree": true,
+      "input_sha256": "6f437fd3a1b6d07bb1b2adb64193b71f2328398fcf19628312fd4b5f199c8f53",
+      "m": 1,
+      "shifts": [
+        0,
+        0
+      ],
+      "witnesses_verified": true
+    },
+    {
+      "base_change": {
+        "abstract_homology": [
+          0,
+          1,
+          1
+        ],
+        "degree_defects": [
+          0,
+          0,
+          1
+        ],
+        "fresh_homology": [
+          0,
+          1,
+          0
+        ],
+        "prime": 2
+      },
+      "chain_ranks": [
+        1,
+        2,
+        1
+      ],
+      "degree": 2,
+      "differentials": [
+        {
+          "rows": [],
+          "shape": [
+            0,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            1,
+            2
+          ]
+        },
+        {
+          "rows": [
+            [
+              2
+            ],
+            [
+              0
+            ]
+          ],
+          "shape": [
+            2,
+            1
+          ]
+        }
+      ],
+      "homology": [
+        {
+          "free_rank": 0,
+          "torsion": []
+        },
+        {
+          "free_rank": 0,
+          "torsion": [
+            2
+          ]
+        },
+        {
+          "free_rank": 0,
+          "torsion": []
+        }
+      ],
+      "independent_normal_forms_agree": true,
+      "input_sha256": "ec3decc226f6be6cf86e86820109fc5233c85f55db78c501b65bf3231644ff8f",
+      "m": 2,
+      "shifts": [
+        0,
+        0
+      ],
+      "witnesses_verified": true
+    },
+    {
+      "base_change": {
+        "abstract_homology": [
+          0,
+          1,
+          1
+        ],
+        "degree_defects": [
+          0,
+          0,
+          1
+        ],
+        "fresh_homology": [
+          0,
+          1,
+          0
+        ],
+        "prime": 3
+      },
+      "chain_ranks": [
+        1,
+        2,
+        1
+      ],
+      "degree": 2,
+      "differentials": [
+        {
+          "rows": [],
+          "shape": [
+            0,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            1,
+            2
+          ]
+        },
+        {
+          "rows": [
+            [
+              3
+            ],
+            [
+              0
+            ]
+          ],
+          "shape": [
+            2,
+            1
+          ]
+        }
+      ],
+      "homology": [
+        {
+          "free_rank": 0,
+          "torsion": []
+        },
+        {
+          "free_rank": 0,
+          "torsion": [
+            3
+          ]
+        },
+        {
+          "free_rank": 0,
+          "torsion": []
+        }
+      ],
+      "independent_normal_forms_agree": true,
+      "input_sha256": "21a46b06114d47cd1ad7388fda5d3cd684bc6f96765987413eb58efc9555914f",
+      "m": 3,
+      "shifts": [
+        0,
+        0
+      ],
+      "witnesses_verified": true
+    },
+    {
+      "base_change": {
+        "abstract_homology": [
+          0,
+          1,
+          1
+        ],
+        "degree_defects": [
+          0,
+          0,
+          1
+        ],
+        "fresh_homology": [
+          0,
+          1,
+          0
+        ],
+        "prime": 2
+      },
+      "chain_ranks": [
+        1,
+        2,
+        1
+      ],
+      "degree": 2,
+      "differentials": [
+        {
+          "rows": [],
+          "shape": [
+            0,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            1,
+            2
+          ]
+        },
+        {
+          "rows": [
+            [
+              4
+            ],
+            [
+              0
+            ]
+          ],
+          "shape": [
+            2,
+            1
+          ]
+        }
+      ],
+      "homology": [
+        {
+          "free_rank": 0,
+          "torsion": []
+        },
+        {
+          "free_rank": 0,
+          "torsion": [
+            4
+          ]
+        },
+        {
+          "free_rank": 0,
+          "torsion": []
+        }
+      ],
+      "independent_normal_forms_agree": true,
+      "input_sha256": "735943cdedf0fd65699389c586b2a90cc83929190b42f2e337b08d913509e939",
+      "m": 4,
+      "shifts": [
+        0,
+        0
+      ],
+      "witnesses_verified": true
+    },
+    {
+      "base_change": {
+        "abstract_homology": [
+          0,
+          0,
+          0
+        ],
+        "degree_defects": [
+          0,
+          0,
+          0
+        ],
+        "fresh_homology": [
+          0,
+          0,
+          0
+        ],
+        "prime": 3
+      },
+      "chain_ranks": [
+        1,
+        2,
+        1
+      ],
+      "degree": 2,
+      "differentials": [
+        {
+          "rows": [],
+          "shape": [
+            0,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            1,
+            2
+          ]
+        },
+        {
+          "rows": [
+            [
+              5
+            ],
+            [
+              0
+            ]
+          ],
+          "shape": [
+            2,
+            1
+          ]
+        }
+      ],
+      "homology": [
+        {
+          "free_rank": 0,
+          "torsion": []
+        },
+        {
+          "free_rank": 0,
+          "torsion": [
+            5
+          ]
+        },
+        {
+          "free_rank": 0,
+          "torsion": []
+        }
+      ],
+      "independent_normal_forms_agree": true,
+      "input_sha256": "84e59c3198c63d0b44210c01b9435742b42a99a8cc1cb4f6505b67d0c3cbad2b",
+      "m": 5,
+      "shifts": [
+        0,
+        0
+      ],
+      "witnesses_verified": true
+    },
+    {
+      "base_change": {
+        "abstract_homology": [
+          0,
+          0,
+          0
+        ],
+        "degree_defects": [
+          0,
+          0,
+          0
+        ],
+        "fresh_homology": [
+          0,
+          0,
+          0
+        ],
+        "prime": 3
+      },
+      "chain_ranks": [
+        1,
+        2,
+        1
+      ],
+      "degree": 2,
+      "differentials": [
+        {
+          "rows": [],
+          "shape": [
+            0,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            1,
+            2
+          ]
+        },
+        {
+          "rows": [
+            [
+              7
+            ],
+            [
+              0
+            ]
+          ],
+          "shape": [
+            2,
+            1
+          ]
+        }
+      ],
+      "homology": [
+        {
+          "free_rank": 0,
+          "torsion": []
+        },
+        {
+          "free_rank": 0,
+          "torsion": [
+            7
+          ]
+        },
+        {
+          "free_rank": 0,
+          "torsion": []
+        }
+      ],
+      "independent_normal_forms_agree": true,
+      "input_sha256": "473c0235055dbfce4d4883647bbdcada7b74deaae4421d9a5501e5835a43a927",
+      "m": 7,
+      "shifts": [
+        0,
+        0
+      ],
+      "witnesses_verified": true
+    },
+    {
+      "base_change": {
+        "abstract_homology": [
+          0,
+          0,
+          0
+        ],
+        "degree_defects": [
+          0,
+          0,
+          0
+        ],
+        "fresh_homology": [
+          0,
+          0,
+          0
+        ],
+        "prime": 3
+      },
+      "chain_ranks": [
+        1,
+        2,
+        1
+      ],
+      "degree": 2,
+      "differentials": [
+        {
+          "rows": [],
+          "shape": [
+            0,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            1,
+            2
+          ]
+        },
+        {
+          "rows": [
+            [
+              11
+            ],
+            [
+              0
+            ]
+          ],
+          "shape": [
+            2,
+            1
+          ]
+        }
+      ],
+      "homology": [
+        {
+          "free_rank": 0,
+          "torsion": []
+        },
+        {
+          "free_rank": 0,
+          "torsion": [
+            11
+          ]
+        },
+        {
+          "free_rank": 0,
+          "torsion": []
+        }
+      ],
+      "independent_normal_forms_agree": true,
+      "input_sha256": "0c28d6c9655aba3790f4e540a9d2bccf9ecb42fca643729358f8691af2817f6c",
+      "m": 11,
+      "shifts": [
+        0,
+        0
+      ],
+      "witnesses_verified": true
+    },
+    {
+      "base_change": {
+        "abstract_homology": [
+          0,
+          0,
+          0
+        ],
+        "degree_defects": [
+          0,
+          0,
+          0
+        ],
+        "fresh_homology": [
+          0,
+          0,
+          0
+        ],
+        "prime": 3
+      },
+      "chain_ranks": [
+        1,
+        2,
+        1
+      ],
+      "degree": 2,
+      "differentials": [
+        {
+          "rows": [],
+          "shape": [
+            0,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            1,
+            2
+          ]
+        },
+        {
+          "rows": [
+            [
+              23
+            ],
+            [
+              0
+            ]
+          ],
+          "shape": [
+            2,
+            1
+          ]
+        }
+      ],
+      "homology": [
+        {
+          "free_rank": 0,
+          "torsion": []
+        },
+        {
+          "free_rank": 0,
+          "torsion": [
+            23
+          ]
+        },
+        {
+          "free_rank": 0,
+          "torsion": []
+        }
+      ],
+      "independent_normal_forms_agree": true,
+      "input_sha256": "71c8039157674d49d3e34a2bcd28eb2e0830fd68699d09db0238333f33d8c1bd",
+      "m": 23,
+      "shifts": [
+        0,
+        0
+      ],
+      "witnesses_verified": true
+    }
+  ],
+  "exhaustive_surjections": [
+    {
+      "incidence_homology_histogram": {
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]}]": 1,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]}]": 1
+      },
+      "relation_homology_histogram": {
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]}]": 1,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]}]": 1
+      },
+      "source_count": 2,
+      "surjections": 2,
+      "target_count": 2
+    },
+    {
+      "incidence_homology_histogram": {
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 2,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 4
+      },
+      "relation_homology_histogram": {
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 2,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 4
+      },
+      "source_count": 3,
+      "surjections": 6,
+      "target_count": 2
+    },
+    {
+      "incidence_homology_histogram": {
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 2,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 12
+      },
+      "relation_homology_histogram": {
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 2,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 12
+      },
+      "source_count": 4,
+      "surjections": 14,
+      "target_count": 2
+    },
+    {
+      "incidence_homology_histogram": {
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 2,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 28
+      },
+      "relation_homology_histogram": {
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 2,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 28
+      },
+      "source_count": 5,
+      "surjections": 30,
+      "target_count": 2
+    },
+    {
+      "incidence_homology_histogram": {
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[2]},{\"free_rank\":0,\"torsion\":[]}]": 1,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 2,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 2,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 1
+      },
+      "relation_homology_histogram": {
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 2,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 3,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 1
+      },
+      "source_count": 3,
+      "surjections": 6,
+      "target_count": 3
+    },
+    {
+      "incidence_homology_histogram": {
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[2]},{\"free_rank\":0,\"torsion\":[]}]": 1,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 14,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 12,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 3,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 6
+      },
+      "relation_homology_histogram": {
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 14,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 13,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 3,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 6
+      },
+      "source_count": 4,
+      "surjections": 36,
+      "target_count": 3
+    },
+    {
+      "incidence_homology_histogram": {
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[2]},{\"free_rank\":0,\"torsion\":[]}]": 1,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 74,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 12,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 57,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 6
+      },
+      "relation_homology_histogram": {
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 74,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 13,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 53,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]}]": 4,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 6
+      },
+      "source_count": 5,
+      "surjections": 150,
+      "target_count": 3
+    },
+    {
+      "incidence_homology_histogram": {
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[2]},{\"free_rank\":0,\"torsion\":[]}]": 4,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 17,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 2,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 1
+      },
+      "relation_homology_histogram": {
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[2]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 3,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[2]},{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 1,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 13,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 3,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 1,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 2,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 1
+      },
+      "source_count": 4,
+      "surjections": 24,
+      "target_count": 4
+    },
+    {
+      "incidence_homology_histogram": {
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[2]},{\"free_rank\":0,\"torsion\":[]}]": 24,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[3]},{\"free_rank\":0,\"torsion\":[]}]": 2,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 186,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 12,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 16
+      },
+      "relation_homology_histogram": {
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[2]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 20,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[2]},{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 4,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 128,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 50,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 14,
+        "[{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 8,
+        "[{\"free_rank\":1,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]},{\"free_rank\":0,\"torsion\":[]}]": 16
+      },
+      "source_count": 5,
+      "surjections": 240,
+      "target_count": 4
+    }
+  ],
+  "fixtures": [
+    {
+      "ambient_bases": [
+        [
+          [
+            0,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ]
+      ],
+      "base_change": {
+        "abstract_homology": [
+          0,
+          1,
+          1
+        ],
+        "degree_defects": [
+          0,
+          0,
+          1
+        ],
+        "fresh_homology": [
+          0,
+          1,
+          0
+        ],
+        "prime": 2
+      },
+      "chain_ranks": [
+        1,
+        2,
+        1
+      ],
+      "degree": 2,
+      "differentials": [
+        {
+          "rows": [],
+          "shape": [
+            0,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            1,
+            2
+          ]
+        },
+        {
+          "rows": [
+            [
+              2
+            ],
+            [
+              0
+            ]
+          ],
+          "shape": [
+            2,
+            1
+          ]
+        }
+      ],
+      "fiber_sizes": [
+        1,
+        1,
+        1
+      ],
+      "homology": [
+        {
+          "free_rank": 0,
+          "torsion": []
+        },
+        {
+          "free_rank": 0,
+          "torsion": [
+            2
+          ]
+        },
+        {
+          "free_rank": 0,
+          "torsion": []
+        }
+      ],
+      "homology_representatives": [
+        {
+          "rows": [
+            []
+          ],
+          "shape": [
+            1,
+            0
+          ]
+        },
+        {
+          "rows": [
+            [
+              1
+            ],
+            [
+              0
+            ]
+          ],
+          "shape": [
+            2,
+            1
+          ]
+        },
+        {
+          "rows": [
+            []
+          ],
+          "shape": [
+            1,
+            0
+          ]
+        }
+      ],
+      "independent_normal_forms_agree": true,
+      "input_sha256": "d8d7d64111f02d3b5ad3237bcd891cfbb108ea769dc4e722915c06d53ef04bbe",
+      "kind": "incidence",
+      "labels": [
+        2,
+        1,
+        0
+      ],
+      "lifts": [
+        {
+          "rows": [
+            [
+              1
+            ]
+          ],
+          "shape": [
+            1,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            3,
+            2
+          ]
+        },
+        {
+          "rows": [
+            [
+              2
+            ],
+            [
+              2
+            ]
+          ],
+          "shape": [
+            2,
+            1
+          ]
+        }
+      ],
+      "name": "reverse_three",
+      "shifts": [
+        0,
+        0
+      ],
+      "torsion_bounding_chains": [
+        {
+          "rows": [
+            [],
+            []
+          ],
+          "shape": [
+            2,
+            0
+          ]
+        },
+        {
+          "rows": [
+            [
+              1
+            ]
+          ],
+          "shape": [
+            1,
+            1
+          ]
+        },
+        {
+          "rows": [],
+          "shape": [
+            0,
+            0
+          ]
+        }
+      ],
+      "witnesses_verified": true
+    },
+    {
+      "ambient_bases": [
+        [
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            1,
+            1
+          ]
+        ],
+        [
+          [
+            1,
+            1,
+            2
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            0,
+            1
+          ],
+          [
+            2,
+            1,
+            0
+          ],
+          [
+            2,
+            1,
+            1
+          ],
+          [
+            2,
+            1,
+            2
+          ],
+          [
+            2,
+            2,
+            1
+          ]
+        ]
+      ],
+      "base_change": {
+        "abstract_homology": [
+          0,
+          1,
+          0
+        ],
+        "degree_defects": [
+          0,
+          0,
+          0
+        ],
+        "fresh_homology": [
+          0,
+          1,
+          0
+        ],
+        "prime": 2
+      },
+      "chain_ranks": [
+        1,
+        3,
+        1
+      ],
+      "degree": 2,
+      "differentials": [
+        {
+          "rows": [],
+          "shape": [
+            0,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            1,
+            3
+          ]
+        },
+        {
+          "rows": [
+            [
+              2
+            ],
+            [
+              1
+            ],
+            [
+              0
+            ]
+          ],
+          "shape": [
+            3,
+            1
+          ]
+        }
+      ],
+      "fiber_sizes": [
+        1,
+        1,
+        1
+      ],
+      "homology": [
+        {
+          "free_rank": 0,
+          "torsion": []
+        },
+        {
+          "free_rank": 1,
+          "torsion": []
+        },
+        {
+          "free_rank": 0,
+          "torsion": []
+        }
+      ],
+      "homology_representatives": [
+        {
+          "rows": [
+            []
+          ],
+          "shape": [
+            1,
+            0
+          ]
+        },
+        {
+          "rows": [
+            [
+              1
+            ],
+            [
+              0
+            ],
+            [
+              0
+            ]
+          ],
+          "shape": [
+            3,
+            1
+          ]
+        },
+        {
+          "rows": [
+            []
+          ],
+          "shape": [
+            1,
+            0
+          ]
+        }
+      ],
+      "independent_normal_forms_agree": true,
+      "input_sha256": "2397f97893f409301f25ab210a2bc26c40ac28d947d691ef58b12fe79120b374",
+      "kind": "relation",
+      "labels": [
+        2,
+        1,
+        0
+      ],
+      "lifts": [
+        {
+          "rows": [
+            [
+              1
+            ]
+          ],
+          "shape": [
+            1,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            7,
+            3
+          ]
+        },
+        {
+          "rows": [
+            [
+              1
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              1
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              1
+            ],
+            [
+              1
+            ]
+          ],
+          "shape": [
+            8,
+            1
+          ]
+        }
+      ],
+      "name": "reverse_three",
+      "shifts": [
+        0,
+        0,
+        0
+      ],
+      "torsion_bounding_chains": [
+        {
+          "rows": [
+            [],
+            [],
+            []
+          ],
+          "shape": [
+            3,
+            0
+          ]
+        },
+        {
+          "rows": [
+            []
+          ],
+          "shape": [
+            1,
+            0
+          ]
+        },
+        {
+          "rows": [],
+          "shape": [
+            0,
+            0
+          ]
+        }
+      ],
+      "witnesses_verified": true
+    },
+    {
+      "ambient_bases": [
+        [],
+        [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ]
+      ],
+      "base_change": {
+        "abstract_homology": [
+          0,
+          1,
+          1
+        ],
+        "degree_defects": [
+          0,
+          0,
+          1
+        ],
+        "fresh_homology": [
+          0,
+          1,
+          0
+        ],
+        "prime": 2
+      },
+      "chain_ranks": [
+        0,
+        2,
+        2
+      ],
+      "degree": 3,
+      "differentials": [
+        {
+          "rows": [],
+          "shape": [
+            0,
+            0
+          ]
+        },
+        {
+          "rows": [],
+          "shape": [
+            0,
+            2
+          ]
+        },
+        {
+          "rows": [
+            [
+              2,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            2,
+            2
+          ]
+        }
+      ],
+      "fiber_sizes": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "homology": [
+        {
+          "free_rank": 0,
+          "torsion": []
+        },
+        {
+          "free_rank": 0,
+          "torsion": [
+            2
+          ]
+        },
+        {
+          "free_rank": 0,
+          "torsion": []
+        }
+      ],
+      "homology_representatives": [
+        {
+          "rows": [],
+          "shape": [
+            0,
+            0
+          ]
+        },
+        {
+          "rows": [
+            [
+              0
+            ],
+            [
+              -1
+            ]
+          ],
+          "shape": [
+            2,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [],
+            []
+          ],
+          "shape": [
+            2,
+            0
+          ]
+        }
+      ],
+      "independent_normal_forms_agree": true,
+      "input_sha256": "f2ca260be51954daf8127bfa9195863d430a8819f77d9eb1e0b867f601666724",
+      "kind": "incidence",
+      "labels": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "lifts": [
+        {
+          "rows": [],
+          "shape": [
+            0,
+            0
+          ]
+        },
+        {
+          "rows": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            2,
+            2
+          ]
+        },
+        {
+          "rows": [
+            [
+              2,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            2,
+            2
+          ]
+        }
+      ],
+      "name": "four_cycle",
+      "shifts": [
+        0,
+        0
+      ],
+      "torsion_bounding_chains": [
+        {
+          "rows": [
+            [],
+            []
+          ],
+          "shape": [
+            2,
+            0
+          ]
+        },
+        {
+          "rows": [
+            [
+              1
+            ],
+            [
+              -2
+            ]
+          ],
+          "shape": [
+            2,
+            1
+          ]
+        },
+        {
+          "rows": [],
+          "shape": [
+            0,
+            0
+          ]
+        }
+      ],
+      "witnesses_verified": true
+    },
+    {
+      "ambient_bases": [
+        [],
+        [
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            1,
+            0,
+            0
+          ]
+        ],
+        [
+          [
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            0,
+            1
+          ],
+          [
+            2,
+            1,
+            0
+          ],
+          [
+            2,
+            1,
+            1
+          ]
+        ],
+        [
+          [
+            3,
+            1,
+            2
+          ],
+          [
+            3,
+            2,
+            1
+          ]
+        ]
+      ],
+      "base_change": {
+        "abstract_homology": [
+          0,
+          1,
+          1,
+          0
+        ],
+        "degree_defects": [
+          0,
+          0,
+          1,
+          0
+        ],
+        "fresh_homology": [
+          0,
+          1,
+          0,
+          0
+        ],
+        "prime": 2
+      },
+      "chain_ranks": [
+        0,
+        2,
+        3,
+        1
+      ],
+      "degree": 3,
+      "differentials": [
+        {
+          "rows": [],
+          "shape": [
+            0,
+            0
+          ]
+        },
+        {
+          "rows": [],
+          "shape": [
+            0,
+            2
+          ]
+        },
+        {
+          "rows": [
+            [
+              2,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            2,
+            3
+          ]
+        },
+        {
+          "rows": [
+            [
+              0
+            ],
+            [
+              1
+            ],
+            [
+              0
+            ]
+          ],
+          "shape": [
+            3,
+            1
+          ]
+        }
+      ],
+      "fiber_sizes": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "homology": [
+        {
+          "free_rank": 0,
+          "torsion": []
+        },
+        {
+          "free_rank": 0,
+          "torsion": [
+            2
+          ]
+        },
+        {
+          "free_rank": 0,
+          "torsion": []
+        },
+        {
+          "free_rank": 0,
+          "torsion": []
+        }
+      ],
+      "homology_representatives": [
+        {
+          "rows": [],
+          "shape": [
+            0,
+            0
+          ]
+        },
+        {
+          "rows": [
+            [
+              0
+            ],
+            [
+              -1
+            ]
+          ],
+          "shape": [
+            2,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [],
+            [],
+            []
+          ],
+          "shape": [
+            3,
+            0
+          ]
+        },
+        {
+          "rows": [
+            []
+          ],
+          "shape": [
+            1,
+            0
+          ]
+        }
+      ],
+      "independent_normal_forms_agree": true,
+      "input_sha256": "b6befcaf15afe2cb1de59abca66bbfe43673fb40c7c26ca9c3e3b0449db28789",
+      "kind": "relation",
+      "labels": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "lifts": [
+        {
+          "rows": [],
+          "shape": [
+            0,
+            0
+          ]
+        },
+        {
+          "rows": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            2,
+            2
+          ]
+        },
+        {
+          "rows": [
+            [
+              2,
+              0,
+              1
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            4,
+            3
+          ]
+        },
+        {
+          "rows": [
+            [
+              1
+            ],
+            [
+              1
+            ]
+          ],
+          "shape": [
+            2,
+            1
+          ]
+        }
+      ],
+      "name": "four_cycle",
+      "shifts": [
+        0,
+        0,
+        0
+      ],
+      "torsion_bounding_chains": [
+        {
+          "rows": [
+            [],
+            []
+          ],
+          "shape": [
+            2,
+            0
+          ]
+        },
+        {
+          "rows": [
+            [
+              1
+            ],
+            [
+              0
+            ],
+            [
+              -2
+            ]
+          ],
+          "shape": [
+            3,
+            1
+          ]
+        },
+        {
+          "rows": [
+            []
+          ],
+          "shape": [
+            1,
+            0
+          ]
+        },
+        {
+          "rows": [],
+          "shape": [
+            0,
+            0
+          ]
+        }
+      ],
+      "witnesses_verified": true
+    },
+    {
+      "ambient_bases": [
+        [
+          [
+            0,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ]
+      ],
+      "base_change": {
+        "abstract_homology": [
+          1,
+          0,
+          0
+        ],
+        "degree_defects": [
+          0,
+          0,
+          0
+        ],
+        "fresh_homology": [
+          1,
+          0,
+          0
+        ],
+        "prime": 2
+      },
+      "chain_ranks": [
+        1,
+        1,
+        1
+      ],
+      "degree": 2,
+      "differentials": [
+        {
+          "rows": [],
+          "shape": [
+            0,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [
+              0
+            ]
+          ],
+          "shape": [
+            1,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [
+              1
+            ]
+          ],
+          "shape": [
+            1,
+            1
+          ]
+        }
+      ],
+      "fiber_sizes": [
+        1,
+        1,
+        1
+      ],
+      "homology": [
+        {
+          "free_rank": 1,
+          "torsion": []
+        },
+        {
+          "free_rank": 0,
+          "torsion": []
+        },
+        {
+          "free_rank": 0,
+          "torsion": []
+        }
+      ],
+      "homology_representatives": [
+        {
+          "rows": [
+            [
+              1
+            ]
+          ],
+          "shape": [
+            1,
+            1
+          ]
+        },
+        {
+          "rows": [
+            []
+          ],
+          "shape": [
+            1,
+            0
+          ]
+        },
+        {
+          "rows": [
+            []
+          ],
+          "shape": [
+            1,
+            0
+          ]
+        }
+      ],
+      "independent_normal_forms_agree": true,
+      "input_sha256": "39583683581848f34bcf66e99a3b0175874cc34e77f851d532f527ad1ae0cf8c",
+      "kind": "incidence",
+      "labels": [
+        0,
+        1,
+        2
+      ],
+      "lifts": [
+        {
+          "rows": [
+            [
+              1
+            ]
+          ],
+          "shape": [
+            1,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [
+              1
+            ],
+            [
+              1
+            ]
+          ],
+          "shape": [
+            2,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [
+              1
+            ],
+            [
+              1
+            ]
+          ],
+          "shape": [
+            2,
+            1
+          ]
+        }
+      ],
+      "name": "identity_three",
+      "shifts": [
+        0,
+        0
+      ],
+      "torsion_bounding_chains": [
+        {
+          "rows": [
+            []
+          ],
+          "shape": [
+            1,
+            0
+          ]
+        },
+        {
+          "rows": [
+            []
+          ],
+          "shape": [
+            1,
+            0
+          ]
+        },
+        {
+          "rows": [],
+          "shape": [
+            0,
+            0
+          ]
+        }
+      ],
+      "witnesses_verified": true
+    },
+    {
+      "ambient_bases": [
+        [
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            1,
+            0
+          ]
+        ],
+        [
+          [
+            1,
+            1,
+            2
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            1,
+            1
+          ],
+          [
+            2,
+            1,
+            2
+          ],
+          [
+            2,
+            2,
+            1
+          ]
+        ]
+      ],
+      "base_change": {
+        "abstract_homology": [
+          1,
+          0,
+          0
+        ],
+        "degree_defects": [
+          0,
+          0,
+          0
+        ],
+        "fresh_homology": [
+          1,
+          0,
+          0
+        ],
+        "prime": 2
+      },
+      "chain_ranks": [
+        1,
+        1,
+        1
+      ],
+      "degree": 2,
+      "differentials": [
+        {
+          "rows": [],
+          "shape": [
+            0,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [
+              0
+            ]
+          ],
+          "shape": [
+            1,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [
+              1
+            ]
+          ],
+          "shape": [
+            1,
+            1
+          ]
+        }
+      ],
+      "fiber_sizes": [
+        1,
+        1,
+        1
+      ],
+      "homology": [
+        {
+          "free_rank": 1,
+          "torsion": []
+        },
+        {
+          "free_rank": 0,
+          "torsion": []
+        },
+        {
+          "free_rank": 0,
+          "torsion": []
+        }
+      ],
+      "homology_representatives": [
+        {
+          "rows": [
+            [
+              1
+            ]
+          ],
+          "shape": [
+            1,
+            1
+          ]
+        },
+        {
+          "rows": [
+            []
+          ],
+          "shape": [
+            1,
+            0
+          ]
+        },
+        {
+          "rows": [
+            []
+          ],
+          "shape": [
+            1,
+            0
+          ]
+        }
+      ],
+      "independent_normal_forms_agree": true,
+      "input_sha256": "fbaaf58b774844fa6e534c6400eaafe2ab1fe21c9f1e20c8cc430aeeac84be5f",
+      "kind": "relation",
+      "labels": [
+        0,
+        1,
+        2
+      ],
+      "lifts": [
+        {
+          "rows": [
+            [
+              1
+            ]
+          ],
+          "shape": [
+            1,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [
+              1
+            ],
+            [
+              1
+            ],
+            [
+              1
+            ],
+            [
+              1
+            ],
+            [
+              1
+            ],
+            [
+              1
+            ]
+          ],
+          "shape": [
+            6,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [
+              1
+            ],
+            [
+              1
+            ],
+            [
+              1
+            ],
+            [
+              1
+            ],
+            [
+              1
+            ],
+            [
+              1
+            ]
+          ],
+          "shape": [
+            6,
+            1
+          ]
+        }
+      ],
+      "name": "identity_three",
+      "shifts": [
+        0,
+        0,
+        0
+      ],
+      "torsion_bounding_chains": [
+        {
+          "rows": [
+            []
+          ],
+          "shape": [
+            1,
+            0
+          ]
+        },
+        {
+          "rows": [
+            []
+          ],
+          "shape": [
+            1,
+            0
+          ]
+        },
+        {
+          "rows": [],
+          "shape": [
+            0,
+            0
+          ]
+        }
+      ],
+      "witnesses_verified": true
+    },
+    {
+      "ambient_bases": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ]
+      ],
+      "base_change": {
+        "abstract_homology": [
+          0,
+          0,
+          0
+        ],
+        "degree_defects": [
+          0,
+          0,
+          0
+        ],
+        "fresh_homology": [
+          0,
+          0,
+          0
+        ],
+        "prime": 2
+      },
+      "chain_ranks": [
+        2,
+        4,
+        2
+      ],
+      "degree": 3,
+      "differentials": [
+        {
+          "rows": [],
+          "shape": [
+            0,
+            2
+          ]
+        },
+        {
+          "rows": [
+            [
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            2,
+            4
+          ]
+        },
+        {
+          "rows": [
+            [
+              3,
+              2
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "shape": [
+            4,
+            2
+          ]
+        }
+      ],
+      "fiber_sizes": [
+        2,
+        1,
+        1,
+        1
+      ],
+      "homology": [
+        {
+          "free_rank": 0,
+          "torsion": []
+        },
+        {
+          "free_rank": 0,
+          "torsion": [
+            3
+          ]
+        },
+        {
+          "free_rank": 0,
+          "torsion": []
+        }
+      ],
+      "homology_representatives": [
+        {
+          "rows": [
+            [],
+            []
+          ],
+          "shape": [
+            2,
+            0
+          ]
+        },
+        {
+          "rows": [
+            [
+              0
+            ],
+            [
+              1
+            ],
+            [
+              0
+            ],
+            [
+              0
+            ]
+          ],
+          "shape": [
+            4,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [],
+            []
+          ],
+          "shape": [
+            2,
+            0
+          ]
+        }
+      ],
+      "independent_normal_forms_agree": true,
+      "input_sha256": "69ecc69a34221c899452265a8ab81fc7c222e7d710f9e1e95924796912503b7b",
+      "kind": "incidence",
+      "labels": [
+        0,
+        3,
+        2,
+        0,
+        1
+      ],
+      "lifts": [
+        {
+          "rows": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            2,
+            2
+          ]
+        },
+        {
+          "rows": [
+            [
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            4,
+            4
+          ]
+        },
+        {
+          "rows": [
+            [
+              3,
+              2
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            2,
+            2
+          ]
+        }
+      ],
+      "name": "three_torsion_incidence",
+      "shifts": [
+        0,
+        1
+      ],
+      "torsion_bounding_chains": [
+        {
+          "rows": [
+            [],
+            [],
+            [],
+            []
+          ],
+          "shape": [
+            4,
+            0
+          ]
+        },
+        {
+          "rows": [
+            [
+              -2
+            ],
+            [
+              3
+            ]
+          ],
+          "shape": [
+            2,
+            1
+          ]
+        },
+        {
+          "rows": [],
+          "shape": [
+            0,
+            0
+          ]
+        }
+      ],
+      "witnesses_verified": true
+    },
+    {
+      "ambient_bases": [
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            1
+          ]
+        ],
+        [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            2,
+            2
+          ]
+        ],
+        [
+          [
+            1,
+            1,
+            2
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            0,
+            1
+          ],
+          [
+            2,
+            1,
+            0
+          ],
+          [
+            2,
+            1,
+            1
+          ],
+          [
+            2,
+            1,
+            2
+          ],
+          [
+            2,
+            2,
+            1
+          ]
+        ],
+        [
+          [
+            3,
+            1,
+            2
+          ],
+          [
+            3,
+            2,
+            1
+          ]
+        ]
+      ],
+      "base_change": {
+        "abstract_homology": [
+          0,
+          1,
+          0,
+          0
+        ],
+        "degree_defects": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "fresh_homology": [
+          0,
+          1,
+          0,
+          0
+        ],
+        "prime": 2
+      },
+      "chain_ranks": [
+        2,
+        5,
+        3,
+        1
+      ],
+      "degree": 3,
+      "differentials": [
+        {
+          "rows": [],
+          "shape": [
+            0,
+            2
+          ]
+        },
+        {
+          "rows": [
+            [
+              0,
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            2,
+            5
+          ]
+        },
+        {
+          "rows": [
+            [
+              0,
+              -1,
+              3
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "shape": [
+            5,
+            3
+          ]
+        },
+        {
+          "rows": [
+            [
+              1
+            ],
+            [
+              0
+            ],
+            [
+              0
+            ]
+          ],
+          "shape": [
+            3,
+            1
+          ]
+        }
+      ],
+      "fiber_sizes": [
+        2,
+        1,
+        1,
+        1
+      ],
+      "homology": [
+        {
+          "free_rank": 0,
+          "torsion": []
+        },
+        {
+          "free_rank": 1,
+          "torsion": []
+        },
+        {
+          "free_rank": 0,
+          "torsion": []
+        },
+        {
+          "free_rank": 0,
+          "torsion": []
+        }
+      ],
+      "homology_representatives": [
+        {
+          "rows": [
+            [],
+            []
+          ],
+          "shape": [
+            2,
+            0
+          ]
+        },
+        {
+          "rows": [
+            [
+              0
+            ],
+            [
+              1
+            ],
+            [
+              0
+            ],
+            [
+              0
+            ],
+            [
+              0
+            ]
+          ],
+          "shape": [
+            5,
+            1
+          ]
+        },
+        {
+          "rows": [
+            [],
+            [],
+            []
+          ],
+          "shape": [
+            3,
+            0
+          ]
+        },
+        {
+          "rows": [
+            []
+          ],
+          "shape": [
+            1,
+            0
+          ]
+        }
+      ],
+      "independent_normal_forms_agree": true,
+      "input_sha256": "609235bd5959bd628d74c37218ed4e5f9a96ce25b48f057bb35a8f3e76a09121",
+      "kind": "relation",
+      "labels": [
+        0,
+        3,
+        2,
+        0,
+        1
+      ],
+      "lifts": [
+        {
+          "rows": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            2,
+            2
+          ]
+        },
+        {
+          "rows": [
+            [
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            8,
+            5
+          ]
+        },
+        {
+          "rows": [
+            [
+              0,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              1
+            ],
+            [
+              0,
+              -1,
+              3
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "shape": [
+            8,
+            3
+          ]
+        },
+        {
+          "rows": [
+            [
+              1
+            ],
+            [
+              1
+            ]
+          ],
+          "shape": [
+            2,
+            1
+          ]
+        }
+      ],
+      "name": "three_torsion_incidence",
+      "shifts": [
+        0,
+        1,
+        1
+      ],
+      "torsion_bounding_chains": [
+        {
+          "rows": [
+            [],
+            [],
+            [],
+            [],
+            []
+          ],
+          "shape": [
+            5,
+            0
+          ]
+        },
+        {
+          "rows": [
+            [],
+            [],
+            []
+          ],
+          "shape": [
+            3,
+            0
+          ]
+        },
+        {
+          "rows": [
+            []
+          ],
+          "shape": [
+            1,
+            0
+          ]
+        },
+        {
+          "rows": [],
+          "shape": [
+            0,
+            0
+          ]
+        }
+      ],
+      "witnesses_verified": true
+    }
+  ],
+  "occupancy_profiles": [
+    {
+      "fiber_sizes": [
+        36,
+        18,
+        24
+      ],
+      "first_three_functions": [
+        [
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          1,
+          0
+        ]
+      ],
+      "first_three_labels": [
+        2,
+        2,
+        2
+      ],
+      "incidence": {
+        "chain_ranks": [
+          3,
+          2,
+          0
+        ],
+        "degree": 2,
+        "differentials": [
+          {
+            "rows": [],
+            "shape": [
+              0,
+              3
+            ]
+          },
+          {
+            "rows": [
+              [
+                -1,
+                -1
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ],
+            "shape": [
+              3,
+              2
+            ]
+          },
+          {
+            "rows": [
+              [],
+              []
+            ],
+            "shape": [
+              2,
+              0
+            ]
+          }
+        ],
+        "homology": [
+          {
+            "free_rank": 1,
+            "torsion": []
+          },
+          {
+            "free_rank": 0,
+            "torsion": []
+          },
+          {
+            "free_rank": 0,
+            "torsion": []
+          }
+        ],
+        "independent_normal_forms_agree": true,
+        "input_sha256": "bd776a46c1f1ce07b37b0532708aa974adf947e65e3aa6b509174075b299e815",
+        "shifts": [
+          0,
+          75
+        ],
+        "witnesses_verified": true
+      },
+      "labels_sha256": "875235ae233397fc623e140951d483e52760aedd571fa9a2baadc940f03d590e",
+      "m": 4,
+      "n": 3,
+      "profiles": [
+        [
+          0,
+          2,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          0,
+          1
+        ]
+      ],
+      "relation": {
+        "chain_ranks": [
+          3,
+          2,
+          1
+        ],
+        "degree": 2,
+        "differentials": [
+          {
+            "rows": [],
+            "shape": [
+              0,
+              3
+            ]
+          },
+          {
+            "rows": [
+              [
+                -1,
+                -1
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ],
+            "shape": [
+              3,
+              2
+            ]
+          },
+          {
+            "rows": [
+              [
+                0
+              ],
+              [
+                0
+              ]
+            ],
+            "shape": [
+              2,
+              1
+            ]
+          }
+        ],
+        "homology": [
+          {
+            "free_rank": 1,
+            "torsion": []
+          },
+          {
+            "free_rank": 0,
+            "torsion": []
+          },
+          {
+            "free_rank": 1,
+            "torsion": []
+          }
+        ],
+        "independent_normal_forms_agree": true,
+        "input_sha256": "3faa5599d12d871f2928b9c0f8574f1f53a75c9c0d0e59050fc767a706d19fd1",
+        "shifts": [
+          0,
+          75,
+          75
+        ],
+        "witnesses_verified": true
+      },
+      "source_count": 78,
+      "source_order": "lexicographic function tuples",
+      "target_order": "lexicographic occupancy profiles"
+    },
+    {
+      "fiber_sizes": [
+        24,
+        144,
+        36,
+        48
+      ],
+      "first_three_functions": [
+        [
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          0,
+          3
+        ]
+      ],
+      "first_three_labels": [
+        3,
+        3,
+        3
+      ],
+      "incidence": {
+        "chain_ranks": [
+          4,
+          3,
+          0
+        ],
+        "degree": 3,
+        "differentials": [
+          {
+            "rows": [],
+            "shape": [
+              0,
+              4
+            ]
+          },
+          {
+            "rows": [
+              [
+                -1,
+                -1,
+                -1
+              ],
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                1
+              ]
+            ],
+            "shape": [
+              4,
+              3
+            ]
+          },
+          {
+            "rows": [
+              [],
+              [],
+              []
+            ],
+            "shape": [
+              3,
+              0
+            ]
+          }
+        ],
+        "homology": [
+          {
+            "free_rank": 1,
+            "torsion": []
+          },
+          {
+            "free_rank": 0,
+            "torsion": []
+          },
+          {
+            "free_rank": 0,
+            "torsion": []
+          }
+        ],
+        "independent_normal_forms_agree": true,
+        "input_sha256": "a0b4d1d4ca980f6d29293242644f6d4128a14646e2c7b72a1c346c7ea9929e7c",
+        "shifts": [
+          0,
+          248
+        ],
+        "witnesses_verified": true
+      },
+      "labels_sha256": "eba1cd85b51a1ca6cb800b1f4837fc918f4cbcde274fb7e026ad9c8c781d78f0",
+      "m": 4,
+      "n": 4,
+      "profiles": [
+        [
+          0,
+          4,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          1,
+          0
+        ],
+        [
+          2,
+          0,
+          2,
+          0
+        ],
+        [
+          2,
+          1,
+          0,
+          1
+        ]
+      ],
+      "relation": {
+        "chain_ranks": [
+          4,
+          3,
+          1,
+          1
+        ],
+        "degree": 3,
+        "differentials": [
+          {
+            "rows": [],
+            "shape": [
+              0,
+              4
+            ]
+          },
+          {
+            "rows": [
+              [
+                -1,
+                -1,
+                -1
+              ],
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                1
+              ]
+            ],
+            "shape": [
+              4,
+              3
+            ]
+          },
+          {
+            "rows": [
+              [
+                0
+              ],
+              [
+                0
+              ],
+              [
+                0
+              ]
+            ],
+            "shape": [
+              3,
+              1
+            ]
+          },
+          {
+            "rows": [
+              [
+                1
+              ]
+            ],
+            "shape": [
+              1,
+              1
+            ]
+          }
+        ],
+        "homology": [
+          {
+            "free_rank": 1,
+            "torsion": []
+          },
+          {
+            "free_rank": 0,
+            "torsion": []
+          },
+          {
+            "free_rank": 0,
+            "torsion": []
+          },
+          {
+            "free_rank": 0,
+            "torsion": []
+          }
+        ],
+        "independent_normal_forms_agree": true,
+        "input_sha256": "31ea8b7a1944331689924fc9fd4550899689ef2f0e297f7fa75c7f1fb6d1dc37",
+        "shifts": [
+          0,
+          248,
+          248
+        ],
+        "witnesses_verified": true
+      },
+      "source_count": 252,
+      "source_order": "lexicographic function tuples",
+      "target_order": "lexicographic occupancy profiles"
+    }
+  ],
+  "scope": "Finite labelled examples and exact enumeration; no conclusion about the RSHEC conjecture.",
+  "sympy_version": "1.14.0"
+}

@@ -7,6 +7,7 @@ commands run from the repository root unless a page specifies another directory.
 ## API references
 
 - [Euclidean, Hermitian, and arithmetic tensor geometry](api/tensor_geometry.md)
+- [Integral tensor-generated complexes and integer witnesses](api/integral_tensor_complex.md)
 - [Kernel sequences and exact chain maps](api/kernel_sequences.md)
 - [Exact chain complexes and tensor representatives](api/chain_complex.md)
 - [Embedded hypergraph homology](api/hypergraph_homology.md)
@@ -21,6 +22,8 @@ commands run from the repository root unless a page specifies another directory.
 [The experiment catalog](experiments_catalog.md) lists scripts, notebook documents,
 and stored results. Each linked guide describes inputs, dependencies, commands,
 outputs, and interpretation. Useful starting points are the
+[integral finite-fiber experiments](experiments/fiber_experiments.md),
+[occupancy compression](experiments/occupancy_compression.md),
 [homology examples](experiments/homology_basis.md),
 [kernel and lifting calculations](experiments/kernel_sequences.md),
 [embedded hypergraph calculations](experiments/hypergraph_homology.md),
@@ -31,6 +34,7 @@ outputs, and interpretation. Useful starting points are the
 
 ## Research notes
 
+- [Integral homology of tensor-generated simplicial lattices](research/integral_tensor_generated_homology.md)
 - [Minimum total weight distinguishing set partitions](research/partition_weight_minima.md)
 - [Tensor geometry and diagonal boundaries](research/tensor_geometry_and_boundaries.md)
 - [Degree words on cospectral graphs](research/cospectral_degree_fibers.md)

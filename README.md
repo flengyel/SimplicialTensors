@@ -5,6 +5,9 @@ hypermatrices using NumPy and SymPy. It computes horn fillers,
 normalized homology of generated submodules, and embedded homology of finite
 hypergraphs. Its graph homology routines use sparse tensor representations,
 and its exact chain models expose differential matrices and representatives.
+The [integral interface](docs/api/integral_tensor_complex.md) computes
+torsion, integral cycles and bounding chains for tensor-generated lattices
+and relative horn quotients.
 Research scripts also compute boundary ranks of ordered adjacency matrices.
 The [tensor geometry studies](docs/api/tensor_geometry.md) compute finite-fiber
 moments, Hermitian Gram operators, arithmetic multiplicities, and the geometric
@@ -111,6 +114,9 @@ See [the comparison experiment](docs/experiments/n_hypergroupoid_conjecture.md).
 | `chain_maps` | Exact chain maps, embeddings, isomorphisms, and automorphism lifts of specified quotient maps. |
 | `kernel_sequences` | Full universal realization matrices, normalized kernel sequences, quotient presentations, and sparse tensor realization from a kernel. |
 | `hypergraph_homology` | Embedded homology of finite hypergraphs through joint missing-face constraints. |
+| `integer_linalg` | Hermite and Smith forms with unimodular transformations, lattice quotients, kernels and saturation. |
+| `integral_tensor_complex` | Integral tensor-generated and relative homology, reduction modulo primes and free cone models. |
+| `fiber_compression` | Sparse finite-map tensors and simplicial compression of repeated tail coordinates. |
 | `tensor_chain_complex` | Normalized tensor complexes and relative horn quotients, with explicit sparse degree and shifts. |
 | `homology` | Exact normalized chain dimensions, boundary ranks, and homology dimensions of tensor-generated submodules and relative horn quotients over $\mathbb Q$ or a prime field. |
 | `rank_shifted` | Sparse rational tensors in a declared simplicial degree, graph representations, and a circle generator. |
@@ -179,8 +185,26 @@ These computations use fields and do not compute integral torsion.
 See [the homology examples](docs/experiments/homology_basis.md) and
 [sparse tensor representations](docs/api/rank_shifted.md).
 
-The scripts in [tex/anc](tex/anc) reproduce that example, a matrix horn,
-and the Petersen graph incidence calculation. Their
+For a fixed integral lattice, the normalized edge of `[1, 3]` is
+`[0, 2]`. Its boundary is twice the vertex generator.
+
+```python
+from simplicial_tensors.integral_tensor_complex import integral_generated_complex
+
+c = integral_generated_complex([1, 3])
+assert c.verify() and c.homology()[0].torsion == (2,)
+mod2 = c.base_change(2)
+assert mod2.abstract_homology == (1, 1)
+assert mod2.fresh_homology == (1, 0)
+```
+
+The [integral homology note](docs/research/integral_tensor_generated_homology.md)
+explains why reducing the lattice and generating from the reduced tensor
+can differ. The [finite-fiber experiment](docs/experiments/fiber_experiments.md)
+compares incidence matrices, relation tensors and occupancy counts.
+
+The scripts in [tex/anc](tex/anc) reproduce the field calculations for
+matrix units, a matrix horn, and the Petersen graph incidence example. Their
 [instructions](tex/anc/README.txt) give the commands for an installed
 checkout.
 
