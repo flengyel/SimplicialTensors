@@ -1,185 +1,85 @@
-import itertools
-import numpy as np
-import math
+"""Horn-invariance finite-difference analysis along the canonical greedy path.
+
+Shares exact count, canonical path, finite-difference, and logging routines
+with :mod:`simplicial_tensors.notebooks.finite_difference_analysis` and does
+not require Dask.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
 import logging
-from datetime import datetime
 from pathlib import Path
-from typing import List, Tuple, Set
+from typing import Union
 
-# --- Import the efficient Dask function ---
-# This assumes that horn_map_reduce.py is in the same directory.
-from .horn_map_reduce import compute_missing_indices_dask
+from .finite_difference_analysis import (
+    _analyze_shape_calculus,
+    _generate_greedy_path,
+    calculate_missing_indices_wrapper as _shared_count_wrapper,
+    close_logger,
+    compute_finite_differences,
+    setup_logger,
+    stirling2,
+)
 
-# --- Caches for memoization ---
-_wrapper_cache = {}
-_stirling_cache = {}
+__all__ = [
+    "setup_logger",
+    "close_logger",
+    "stirling2",
+    "calculate_missing_indices_wrapper",
+    "generate_greedy_path",
+    "compute_finite_differences",
+    "analyze_shape_calculus",
+    "main",
+]
 
-def setup_logger(log_dir=None):
-    """Sets up a logger to write to both console and a uniquely named file."""
-    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    if log_dir is None:
-        log_dir = Path.cwd() / "experiments" / "results" / "finite_difference_analysis" / "runs" / "logs"
-    log_dir = Path(log_dir)
-    log_dir.mkdir(parents=True, exist_ok=True)
-    logfile_name = str(log_dir / f"analysis_log_{timestamp}.txt")
-    
-    logger = logging.getLogger('calculus_analyzer')
-    logger.setLevel(logging.INFO)
-    
-    if not logger.handlers:
-        fh = logging.FileHandler(logfile_name)
-        fh.setFormatter(logging.Formatter('%(message)s'))
-        logger.addHandler(fh)
-        ch = logging.StreamHandler()
-        ch.setFormatter(logging.Formatter('%(message)s'))
-        logger.addHandler(ch)
-        
-    return logger, logfile_name
 
-def stirling2(n: int, k: int) -> int:
-    """Computes the Stirling number of the second kind, S2(n, k), with memoization."""
-    if (n, k) in _stirling_cache:
-        return _stirling_cache[(n, k)]
-    if k > n or k < 0: return 0
-    if k == 0 and n == 0: return 1
-    if k == 0 and n > 0: return 0
-    if k == n: return 1
-    if k == 1 and n > 0: return 1
-    result = k * stirling2(n - 1, k) + stirling2(n - 1, k - 1)
-    _stirling_cache[(n, k)] = result
-    return result
+def calculate_missing_indices_wrapper(shape: Iterable[int], horn_j: int = 0) -> int:
+    """Return the exact missing-index count with validated memoization."""
+    return _shared_count_wrapper(shape, horn_j)
 
-def calculate_missing_indices_wrapper(shape: Tuple[int, ...], horn_j: int = 0) -> int:
-    """Wrapper function that calls the imported Dask implementation and handles caching."""
-    # The cache key includes the horn_j to store results for different horns.
-    cache_key = (tuple(sorted(shape)), horn_j)
-    if cache_key in _wrapper_cache:
-        return _wrapper_cache[cache_key]
-    missing_indices_set = compute_missing_indices_dask(shape, horn_j)
-    result = len(missing_indices_set)
-    _wrapper_cache[cache_key] = result
-    return result
 
-def generate_greedy_path(target_shape: Tuple[int, ...]) -> List[Tuple[int, ...]]:
-    """
-    Generates a path from the fundamental shape to the target shape by always
-    choosing the next single-increment step that minimizes the increase in the
-    number of missing indices.
-    """
-    if not target_shape: return []
-    
-    sorted_target = tuple(sorted(target_shape))
-    min_val = sorted_target[0]
-    k = len(sorted_target)
-    
-    current_shape = tuple([min_val] * k)
-    path = [current_shape]
-    
-    while current_shape != sorted_target:
-        candidates = set()
-        for i in range(k):
-            if current_shape[i] < sorted_target[i]:
-                next_shape_list = list(current_shape)
-                next_shape_list[i] += 1
-                candidates.add(tuple(next_shape_list))
-        if not candidates: break
+def generate_greedy_path(
+    target_shape: Iterable[int], horn_j: int = 0
+) -> list[tuple[int, ...]]:
+    """Generate the canonical minimal-step path forwarding ``horn_j``."""
+    return _generate_greedy_path(
+        target_shape, horn_j, calculate_missing_indices_wrapper
+    )
 
-        candidate_counts = {cand: calculate_missing_indices_wrapper(cand) for cand in candidates}
-        best_next_shape = min(candidate_counts, key=candidate_counts.get)
-        current_shape = best_next_shape
-        path.append(current_shape)
-            
-    return path
 
-def compute_finite_differences(sequence: List[int]) -> List[List[int]]:
-    """Computes all orders of finite differences for a given sequence of numbers."""
-    if not sequence: return []
-    all_diffs = []
-    current_seq = sequence
-    while len(current_seq) > 1:
-        next_seq = np.diff(current_seq).astype(int).tolist()
-        all_diffs.append(next_seq)
-        current_seq = next_seq
-    return all_diffs
+def analyze_shape_calculus(
+    target_shape: Iterable[int], logger: logging.Logger, horn_j: int = 0
+) -> None:
+    """Analyze exact counts and finite differences for the requested ``horn_j``."""
+    _analyze_shape_calculus(
+        target_shape,
+        logger,
+        horn_j,
+        generate_greedy_path,
+        calculate_missing_indices_wrapper,
+    )
 
-def analyze_shape_calculus(target_shape: Tuple[int, ...], logger: logging.Logger, horn_j: int = 0):
-    """
-    Main analysis function. It uses the greedy path generation and allows specifying
-    the horn to analyze.
-    """
-    logger.info(f"--- Analyzing Path to Shape: {target_shape} for horn_j = {horn_j} ---")
-    
-    path = generate_greedy_path(target_shape)
-    if not path:
-        logger.info("Invalid target shape or path could not be generated.")
-        return
 
-    fundamental_shape = path[0]
-    k = len(fundamental_shape)
-    N = min(fundamental_shape) - 1
-    predicted_count = math.factorial(N) * stirling2(k + 1, N + 1) if N >= 0 else 0
-    
-    logger.info(f"Fundamental Shape: {fundamental_shape} (k={k}, N={N})")
-    logger.info(f"Predicted Count for Fundamental Shape: {predicted_count}")
-    logger.info(f"Path contains {len(path)} steps.")
+def main(log_dir: Union[str, Path, None] = None) -> str:
+    logger, logfile_name = setup_logger(log_dir=log_dir)
+    try:
+        logger.info("The analyzer forwards horn_j through path selection and exact counts.")
+        logger.info(f"Log file for this session: {logfile_name}\n")
 
-    logger.info(f"\nComputing counts along the path using Dask (for horn_j={horn_j})...")
-    counts = [calculate_missing_indices_wrapper(s, horn_j=horn_j) for s in path]
-    logger.info("Computation complete.")
+        target_shape = (5, 4, 3, 3)
 
-    differences = compute_finite_differences(counts)
-    
-    # --- Tabulation Step ---
-    log_output = "\n--- Finite Difference Calculus Table ---\n"
-    
-    if not path:
-        logger.info(log_output)
-        return
-        
-    max_shape_width = max(len(str(s)) for s in path) if path else 0
-    max_count_width = max(len(str(c)) for c in counts) if counts else 0
-    check_col_width = len(f"(Predicted: {predicted_count}, Matches!)") + 2
-    
-    diff_widths = [max(max((len(str(d)) for d in diff_seq), default=0), 3) for diff_seq in differences]
-    header_parts = [f"{'Shape':<{max_shape_width}}", f"{'Count':>{max_count_width}}", f"{'Prediction Check':<{check_col_width}}"]
-    diff_headers = [f"D{i+1}".rjust(w) for i, w in enumerate(diff_widths)]
-    
-    header = " | ".join(header_parts + diff_headers)
-    log_output += header + "\n"
-    log_output += "-" * len(header) + "\n"
+        logger.info("\n--- Analyzing shape (3,3,4,5) with outer horn j=0 ---")
+        analyze_shape_calculus(target_shape, logger, horn_j=0)
 
-    for i, (shape, count) in enumerate(zip(path, counts)):
-        row_parts = [f"{str(shape):<{max_shape_width}}", f"{count:>{max_count_width}}"]
-        
-        if i == 0:
-            check_str = "Matches!" if count == predicted_count else "MISMATCH!"
-            check_msg = f"(Predicted: {predicted_count}, {check_str})"
-            row_parts.append(f"{check_msg:<{check_col_width}}")
-        else:
-            row_parts.append(f"{'':<{check_col_width}}")
+        logger.info("\n" + "=" * 80 + "\n")
 
-        for j, diff_seq in enumerate(differences):
-             if i < len(diff_seq):
-                row_parts.append(str(diff_seq[i]).rjust(diff_widths[j]))
-             else:
-                row_parts.append(" " * diff_widths[j])
-        log_output += " | ".join(row_parts) + "\n"
-    
-    logger.info(log_output)
+        logger.info("\n--- Analyzing shape (3,3,4,5) with inner horn j=1 ---")
+        analyze_shape_calculus(target_shape, logger, horn_j=1)
+    finally:
+        close_logger(logger)
+    return logfile_name
 
-def main():
-    logger, logfile_name = setup_logger()
-    
-    logger.info("The analyzer now allows for specifying the horn_j to test.")
-    logger.info(f"Log file for this session: {logfile_name}\n")
-    
-    # Define a target shape. The path generator will use the sorted version (3, 3, 4, 5)
-    target_shape = (5, 4, 3, 3) 
-    
-    logger.info("\n--- Analyzing shape (3,3,4,5) with outer horn j=0 ---")
-    analyze_shape_calculus(target_shape, logger, horn_j=0)
-    
-    logger.info("\n" + "="*80 + "\n")
-    
-    logger.info("\n--- Analyzing shape (3,3,4,5) with inner horn j=1 ---")
-    analyze_shape_calculus(target_shape, logger, horn_j=1)
+
+if __name__ == "__main__":
+    main()
