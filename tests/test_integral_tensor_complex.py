@@ -363,6 +363,107 @@ class IntegralTensorRegression(unittest.TestCase):
                     self.assertTrue(comparison.verify())
                 self.assertCertified(c)
 
+    def assertBaseChangeExact(self, complex_, comparison):
+        self.assertTrue(comparison.verify())
+        field = comparison.abstract_complex.field
+        abstract = comparison.abstract_complex
+        fresh = comparison.fresh_complex
+        kernel = comparison.kernel_complex
+        for q in range(len(complex_.dimensions)):
+            i_q = kernel.lifts[q]
+            f_q = comparison.comparison[q]
+            self.assertEqual(field.rank(i_q), i_q.cols)
+            self.assertEqual(field.rank(f_q), f_q.rows)
+            self.assertFalse(any(field.matmul(f_q, i_q)))
+            self.assertEqual(
+                kernel.dimensions[q] + fresh.dimensions[q], abstract.dimensions[q]
+            )
+            if q:
+                a_q = abstract.differentials[q]
+                b_q = fresh.differentials[q]
+                k_q = kernel.differentials[q]
+                self.assertEqual(
+                    field.matmul(a_q, i_q), field.matmul(kernel.lifts[q - 1], k_q)
+                )
+                self.assertEqual(
+                    field.matmul(b_q, f_q),
+                    field.matmul(comparison.comparison[q - 1], a_q),
+                )
+            h_q = complex_.lifts[q]
+            r_q = complex_.relations[q]
+            u_q = abstract.lifts[q]
+            v_q = fresh.lifts[q]
+            hr = field.matmul(h_q, r_q)
+            diff = field.matrix(field.matmul(h_q, u_q) - field.matmul(v_q, f_q))
+            self.assertEqual(field.rank(hr.row_join(diff)), field.rank(hr))
+
+    def test_custom_lattice_lift_base_change_descent_and_diagnostics(self):
+        e1 = sp.Matrix([[1], [0]])
+        e2 = sp.Matrix([[0], [1]])
+
+        # 1. Ranks (1, 1), d1 = h0 = [1], h1 = [2].
+        c1 = IntegralComplex(
+            (1, 1),
+            (sp.zeros(0, 1), sp.Matrix([[1]])),
+            lifts=(sp.Matrix([[1]]), sp.Matrix([[2]])),
+        )
+        with self.assertRaisesRegex(ValueError, r"descend.*degree 1.*modulo 2"):
+            c1.base_change(2)
+        bc1_mod3 = c1.base_change(3)
+        self.assertBaseChangeExact(c1, bc1_mod3)
+        self.assertTrue(
+            ChainMap(
+                bc1_mod3.abstract_complex, bc1_mod3.fresh_complex, bc1_mod3.comparison
+            ).is_isomorphism()
+        )
+        self.assertEqual(bc1_mod3.abstract_homology, (0, 0))
+        self.assertEqual(bc1_mod3.fresh_homology, (0, 0))
+
+        # 2. Ranks (2, 1), h0 = I2, h1 = [2], R = (e1, zeros(1, 0)), d1 = e1.
+        c2 = IntegralComplex(
+            (2, 1),
+            (sp.zeros(0, 2), e1),
+            relations=(e1, sp.zeros(1, 0)),
+            lifts=(sp.eye(2), sp.Matrix([[2]])),
+        )
+        bc2 = c2.base_change(2)
+        self.assertBaseChangeExact(c2, bc2)
+        self.assertEqual(bc2.abstract_homology, (1, 1))
+        self.assertEqual(bc2.fresh_homology, (1, 0))
+        self.assertEqual(bc2.degree_defects, (0, 1))
+
+        # 3. Same data except d1 = e2 -> fails descent in degree 1 at p = 2.
+        c3 = IntegralComplex(
+            (2, 1),
+            (sp.zeros(0, 2), e2),
+            relations=(e1, sp.zeros(1, 0)),
+            lifts=(sp.eye(2), sp.Matrix([[2]])),
+        )
+        with self.assertRaisesRegex(ValueError, r"descend.*degree 1.*modulo 2"):
+            c3.base_change(2)
+
+        # 4. Ranks (2, 2), h0 = h1 = diag(2, 1), d1 = I2 -> descends at p = 2.
+        c4 = IntegralComplex(
+            (2, 2),
+            (sp.zeros(0, 2), sp.eye(2)),
+            lifts=(sp.diag(2, 1), sp.diag(2, 1)),
+        )
+        bc4 = c4.base_change(2)
+        self.assertBaseChangeExact(c4, bc4)
+        self.assertEqual(bc4.kernel_complex.field.rank(bc4.kernel_complex.differentials[1]), 1)
+        self.assertEqual(bc4.fresh_complex.field.rank(bc4.fresh_complex.differentials[1]), 1)
+        self.assertEqual(bc4.degree_defects, (1, 1))
+
+        # 5. Control: integral_generated_complex([1, 3]).
+        c5 = integral_generated_complex([1, 3])
+        self.assertEqual(c5.differentials[1], sp.ImmutableMatrix([[2]]))
+        self.assertEqual(c5.homology()[0].torsion, (2,))
+        bc5 = c5.base_change(2)
+        self.assertBaseChangeExact(c5, bc5)
+        self.assertEqual(bc5.abstract_homology, (1, 1))
+        self.assertEqual(bc5.fresh_homology, (1, 0))
+        self.assertEqual(bc5.degree_defects, (0, 1))
+
 
 if __name__ == "__main__":
     unittest.main()

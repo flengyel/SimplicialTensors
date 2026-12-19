@@ -541,6 +541,13 @@ class IntegralComplex:
                     field.matmul(self.lifts[q - 1], field.matmul(d, fresh_preimages[q])),
                 )
                 fds.append(field.matrix(fc[fresh_relranks[q - 1] :, :]))
+                if field.matmul(fds[q], comparisons[q]) != field.matmul(
+                    comparisons[q - 1], ads[q]
+                ):
+                    raise ValueError(
+                        "Custom lifts fail to descend the differential "
+                        f"in degree {q} modulo {field.modulus}."
+                    )
         kernels = tuple(field.nullspace(f) for f in comparisons)
         kdims = tuple(k.cols for k in kernels)
         kds = [sp.ImmutableMatrix.zeros(0, kdims[0])]
