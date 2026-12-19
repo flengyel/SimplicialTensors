@@ -1,8 +1,10 @@
 # Gemini 4 Nano · SimplicialTensors · WSL2 · 19 December 2026
 
-Establish a reproducible development environment, record the unmodified baseline, then implement and document the four Batch 1 items below. Return one evidence report and the reviewable changes to Florian Lengyel for relay to the mathematical coordinator. Work from [flengyel/SimplicialTensors](https://github.com/flengyel/SimplicialTensors) on remote `main`.
+Establish a reproducible development environment, record the unmodified baseline, then implement and document the four Batch 1 items below. **Pull assignments from `origin/main`. Commit and push verified changes, tests, documentation and the evidence report to `main` in [flengyel/SimplicialTensors](https://github.com/flengyel/SimplicialTensors).** Florian relays the commit links and any open questions. The mathematical coordinator reviews the remote commits and pushes the review and next assignment under `docs/development/`.
 
-The original audit lacked the numerical libraries and development tools. Treat its runtime findings as hypotheses. **Complete §§1–3 on unchanged sources before any corrective edit, including packaging edits.** Run the §5 witnesses on that same baseline. Once recorded, proceed directly to §4 and the Batch 1 changes.
+**If Batch 1 is already in progress**, preserve the working tree and the original baseline SHA. Fetch `origin/main` and read this revision with `git show origin/main:docs/development/SimplicialTensors-Gemini4-Nano-Batch1-2026-12-19.md`. Continue from the last verified step. Integrate the updated instructions before the final checks and push.
+
+Read the [code audit](CODE_AUDIT_2026-12-19.md) pushed in `3c0c792`. It now reports a Python 3.13.5 `.venv` run at `4725f8f` with 787 passes and 19 skips. Retain applicable evidence with its original SHA and complete any missing checks, including isolated wheel imports. This assignment governs scope, order and delivery where the audit suggests other batches or pull requests. **Complete §§1–3 on unchanged sources before any corrective edit, including packaging edits.** Run the §5 witnesses on that same baseline. Once recorded, proceed directly to §4 and the Batch 1 changes.
 
 ## 1. Identify the checkout and verify the interpreter
 
@@ -21,7 +23,7 @@ git log --oneline "$REF..$BASE"
 git diff --stat "$REF" "$BASE"
 ```
 
-Start with a clean checkout of `$BASE`. Preserve existing work and environments. Use a separate worktree at that SHA if necessary. Record the worktree path and confirm `HEAD` equals `$BASE`. Read `AGENTS.md`, `GUIDELINES.md`, `README.md`, `pyproject.toml` and `.github/workflows/ci.yml` there. Inspect relevant intervening changes before proceeding. At assignment time remote main equalled the reference. [GitHub Actions run 143](https://github.com/flengyel/SimplicialTensors/actions/runs/50534612375) passed quality, three Python test jobs and wheel testing. Report local results separately.
+For a new run, use `git pull --ff-only origin main` on a clean local `main`. If there are local changes, unrelated commits or divergent histories, preserve them and start a separate worktree at `$BASE`. Record the worktree path and confirm `HEAD` equals `$BASE`. Read `AGENTS.md`, `GUIDELINES.md`, `README.md`, `pyproject.toml` and `.github/workflows/ci.yml` there. Inspect relevant intervening changes before proceeding. The original reference is the revision used for the coordinator’s spot checks. [GitHub Actions run 143](https://github.com/flengyel/SimplicialTensors/actions/runs/50534612375) passed quality, three Python test jobs and wheel testing. Report local results separately.
 
 Inspect any existing `.venv/pyvenv.cfg`, `.venv/bin/python`, its version, prefixes and pip path before using it. Check for system packages and stale editable installs. Prefer a clean Linux Python 3.12, minimum 3.10. If an existing environment is broken, contaminated or points elsewhere, leave it intact and use a clean worktree. Do not install into system Python. If venv support is missing, identify the matching Debian/Ubuntu venv package and resolve the prerequisite within available permissions.
 
@@ -320,9 +322,27 @@ git diff --stat "$BASE"
 git status --short --branch
 ```
 
-Keep the original `$BASE` fixed. Repeat the interpreter checks, full suite, CI checks, fresh developer installation and wheel tests on the final tree, using a **new** wheel build and environment. Run every changed documentation example. Inspect the whole diff, including new files, independently against §5. Explain any changed numerical output. Do not weaken tests, suppress failures or silently add optional dependencies. Stop after Batch 1 and return the following to Florian.
+Keep the original `$BASE` fixed. Repeat the interpreter checks, full suite, CI checks, fresh developer installation and wheel tests on the final tree, using a **new** wheel build and environment. Run every changed documentation example. Inspect the whole diff, including new files, independently against §5. Explain any changed numerical output. Do not weaken tests, suppress failures or silently add optional dependencies. Write the Batch 1 evidence report in `docs/development/Gemini4-Nano-Batch1-Report.md`. Include the following evidence.
 
-1. **Revision and setup.** Give starting, fetched, tested and final SHAs, any uncommitted delta, WSL distribution, interpreter paths, package and tool versions, installation commands and the clean dev reinstall result.
+1. **Revision and setup.** Give the starting, fetched and tested implementation SHAs, any uncommitted delta, WSL distribution, interpreter paths, package and tool versions, installation commands and the clean dev reinstall result.
 2. **Before and after.** Tabulate commands, Python versions, exit codes, counts and skip reasons for the suite, focused tests and CI checks. Give both wheel filenames and hashes, installation paths, pip checks, smoke results and a separate import result for each module. Identify what was blocked, skipped or never run.
 3. **One entry per finding.** Give function, smallest executable input, expected result, observed baseline value or exact exception, cause, disposition, changed paths, regression test names and outcomes, documentation and example results. Distinguish reproduced defects, improved diagnostics, additional validation, unreproduced claims and open questions.
-4. **Review material.** Include the actual diffs or accessible commit references with all new tests and documentation. A local SHA alone is insufficient for remote review. Give the final tree status, residual failures, any scope deviation and the smallest outstanding mathematical decision. Return the patch for review through Florian. No push is requested in this assignment.
+4. **Review material.** Identify the implementation commits and changed paths, including tests and documentation. List residual failures, departures from scope and any mathematical questions. Compare with `docs/development/CODE_AUDIT_2026-12-19.md` and account for discrepancies. Distinguish reported findings from verified results.
+
+## 8. Commit, push and verify on GitHub
+
+1. Commit the setup and verified Batch 1 changes in small, reviewable commits, including the corresponding tests and documentation. Stage only intended files. Record the tested implementation SHA in the report. Make a separate report commit with `git add docs/development/Gemini4-Nano-Batch1-Report.md` and `git commit -m "Report the WSL2 baseline and Batch 1 verification"`. The report commit SHA belongs in the handoff message.
+2. Fetch `origin/main` again. Inspect `git log --oneline origin/main..HEAD` and `git diff --stat origin/main HEAD`. Confirm that `git merge-base --is-ancestor origin/main HEAD` succeeds and that the outgoing commits contain only the assigned work. If upstream advanced, integrate its changes without losing local work, repeat affected checks and update the report. Never force-push.
+3. Push the reviewed commits to remote `main` and verify that the remote contains the report and its implementation ancestors. Run each command only after the preceding one succeeds.
+
+```bash
+REPORT=$(git rev-parse HEAD)
+git diff --check origin/main HEAD
+git push origin HEAD:main
+git fetch origin main
+git merge-base --is-ancestor "$REPORT" origin/main
+git rev-parse origin/main
+git status --short --branch
+```
+
+Send Florian the GitHub links for the tested implementation and report commits, the verified remote SHA and a brief result with any blockers. If a push fails, preserve the commits and report the error and local SHAs. A local commit alone does not complete the handoff. The coordinator will fetch the remote changes, check the report against the diff and push the review and follow-up assignment. Pull that assignment before beginning another batch.
