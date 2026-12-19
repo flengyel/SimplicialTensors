@@ -20,24 +20,20 @@ The eighth value is unknown; the verified bounds are `501 <= a(8) <= 2425`.
 
 The recorded command log includes the original temporary working directory.
 It is historical provenance. Use the repository-relative commands in the
-experiment guide for a new run. Likewise, the private manuscript URL in
-`results.json` identifies the origin of the question; access to that source
-is unnecessary because the public mathematical note states the complete
-definition and tensor construction.
+experiment guide for a new run. The source link in `results.json` points to
+the public definition and tensor construction.
 
-## Original reviewed package
+## Public review archive
 
 [OEIS_Partition_Weights_2026-12-17.zip](OEIS_Partition_Weights_2026-12-17.zip)
-is the unchanged package saved after the mathematical, computational, and
-writing reviews. Its SHA-256 is
-`e3bf224f432e46030648212a621c7e2c4809c2af596f99cf8ddf55c0f512ffbb`.
-It contains the complete review history, frozen drafts, programs, results,
-and a manifest covering 212 files. Earlier drafts inside that archive are
-historical versions, not the current OEIS worksheet.
+contains the programs, computations, drafts and referee reports. The public
+copy redacts source identifiers in 16 files. Its SHA-256 is
+`0ccd92e310e6a475962619055b21acf91aabf56964dd762fa93633ce93fe8b94`.
+Use the top-level MANIFEST_SHA256.json for this copy. PUBLIC_COPY.md identifies
+the edited files and lists their original hashes. The review records refer to
+the versions seen by the reviewers.
 
 The [integration manifest](../../../docs/development/partition_weight_minima/integration_manifest.json)
-maps the final reviewed files to their repository locations and records the
-small documentation and metadata changes required by the repository layout.
-The executable sources, mathematical note, author worksheet, final referee
-reports, and numerical outputs retain their reviewed bytes. Only the result
-summary's provenance and document paths have been adapted.
+gives the reviewed and installed hashes, together with the public archive
+hashes for entries that differ. The numerical data, programs, mathematical
+note, worksheet and final referee reports retain their reviewed contents.

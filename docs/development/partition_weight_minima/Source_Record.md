@@ -25,7 +25,7 @@ OpenAI, *Euclidean geometry in the asymptotic spectrum of tensors*, OpenAI Math 
 - https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/build/intro.tex
 - https://github.com/openai/math/blob/main/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/README.md
 
-The originating companion in Florian Lengyel's private ReflexiveMathematics repository was read at commit `1674cc803cb072aad3b8f1bec5398aefa3ee50d5c9e95b604b21201b884c198d`, path `manuscript/supplements/Tensor-Geometry-and-Hypergeometric-Summation-v2.tex`, blob SHA `42d042d675876eda0f8ffc3a6709763df5fe7e0cf4fd34e9424af79490498e1a`. Repository metadata confirmed private visibility. It is recorded as provenance rather than offered as a public OEIS reference. The supplied mathematical note defines the construction without requiring access to that repository.
+The public [mathematical note](../../research/partition_weight_minima.md) defines the sequence in Section 1 and gives the tensor construction in Sections 6 and 7.
 
 ## OEIS instructions
 

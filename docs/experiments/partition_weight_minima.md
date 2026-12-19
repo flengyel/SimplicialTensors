@@ -20,7 +20,7 @@ The only increasing minimizing tuple for `n=7` is
 The [result summary](../../experiments/results/partition_weight_minima/results.json)
 lists every minimizing tuple through `n=7` and links the completed primary
 and independent searches. The [result guide](../../experiments/results/partition_weight_minima/README.md)
-describes the stored outputs and original review archive. The
+describes the stored outputs and redacted public review archive. The
 [review and OEIS preparation](../development/partition_weight_minima/README.md)
 records the three completed reviews and distinguishes the author worksheet
 from an OEIS submission. No A-number has been assigned.

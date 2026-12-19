@@ -43,12 +43,6 @@ and "dissociated". No entry for the defining extremal problem was located.
 
 Conclusion: no matching OEIS entry located. No OEIS submission was made.
 
-## Source of the definition
+## Definition and tensor construction
 
-Florian Lengyel, *Tensor Geometry, Hypergeometric Summation, and Reflexive
-Mathematics*, version 2 (17 December 2026), subsection "One experiment with
-repetitions" and proposition "One Euclidean price after replication".
-
-[Private manuscript provenance](https://github.com/flengyel/ReflexiveMathematics/blob/1674cc803cb072aad3b8f1bec5398aefa3ee50d5c9e95b604b21201b884c198d/manuscript/supplements/Tensor-Geometry-and-Hypergeometric-Summation-v2.tex).
-
-The repository above is private. This URL records provenance, not a required public reference. The [self-contained mathematical note](../../research/partition_weight_minima.md) supplies the definition and tensor construction.
+Florian Lengyel, [Minimum total weight distinguishing set partitions by squared block sums](../../research/partition_weight_minima.md), Sections 1, 6 and 7.

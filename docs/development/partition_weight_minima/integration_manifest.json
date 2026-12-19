@@ -1,7 +1,7 @@
 {
   "base_commit": "c57a00d2c19bfe4744a6e608c68dff2ef8c332d7",
   "reviewed_archive": "experiments/results/partition_weight_minima/OEIS_Partition_Weights_2026-12-17.zip",
-  "reviewed_archive_sha256": "e3bf224f432e46030648212a621c7e2c4809c2af596f99cf8ddf55c0f512ffbb",
+  "reviewed_archive_sha256": "0ccd92e310e6a475962619055b21acf91aabf56964dd762fa93633ce93fe8b94",
   "final_review_manifest_sha256": "947664883b7a5e9c0a9d152bf381b31aa66dc8cc61d4f043ba8a6d76b85005a2",
   "mapping": [
     {
@@ -176,8 +176,9 @@
       "archive_path": "data/results.json",
       "repository_path": "experiments/results/partition_weight_minima/results.json",
       "reviewed_sha256": "b6b12f0d141b96ddb52f7ab53a88940854473e85cf6884b32da371fb9d1f3a61",
-      "installed_sha256": "d7f02c40428f1f54c3ace30216bb577d6cdf91c998a37591e36afa18723b5703",
-      "adaptation": "Updated the search-record path and added public-definition and private-provenance qualifications; numerical fields unchanged."
+      "installed_sha256": "dd23fb05190e7f316476ee3ae4c615457d473256dccdfb9b73ad61a5c590ead8",
+      "adaptation": "Link the public definition and the repository search record.",
+      "public_archive_sha256": "99fefd7617618a54554f5cdec94a63563c28fe2a986d2b0e4c748f14d5209eb2"
     },
     {
       "archive_path": "data/terms.txt",
@@ -302,15 +303,17 @@
       "archive_path": "OEIS_Search_Record.md",
       "repository_path": "docs/development/partition_weight_minima/OEIS_Search_Record.md",
       "reviewed_sha256": "fafeadd3ce84b545c9f0b9e1898c072a6880ef8d33fe74e5412074e8890c12be",
-      "installed_sha256": "5f6373c5999ce4b385b37f216214b1d67f22e71423622e2aa5ad62186fbadc55",
-      "adaptation": "Qualified the private provenance link and linked the public self-contained note."
+      "installed_sha256": "bdfae4ac35a1fa81920e51affe8f1bc546f687c7f0c10a61fc72794041608777",
+      "adaptation": "Link to the definition and tensor construction in the public mathematical note.",
+      "public_archive_sha256": "d1f93b8ff841ca0001699475a5094d34df06d72b5949e5e772a8d35e0bc9af68"
     },
     {
       "archive_path": "Source_Record.md",
       "repository_path": "docs/development/partition_weight_minima/Source_Record.md",
       "reviewed_sha256": "4955eeffe653c9315e8f3eae0006ed4fd05485492b5d90fd6aa35295bd1e7a6c",
-      "installed_sha256": "4955eeffe653c9315e8f3eae0006ed4fd05485492b5d90fd6aa35295bd1e7a6c",
-      "adaptation": null
+      "installed_sha256": "cff50c5f022ae50df83da01395c3cc0c151f2aa3520ead1333a2db440b756312",
+      "adaptation": "Cite Sections 1, 6 and 7 of the public mathematical note.",
+      "public_archive_sha256": "5fe3302078df1cb79a95bc30347c6c14b633755124308372625ccc57e0355a60"
     },
     {
       "archive_path": "Review_Record.md",
@@ -348,10 +351,11 @@
       "adaptation": null
     }
   ],
-  "historical_paths": "Paths in copied review reports, Review_Record.md and review_closure.json are relative to the original archived package. The full original package and its MANIFEST_SHA256.json are preserved in the ZIP.",
+  "historical_paths": "Review reports, closure records and snapshot manifests refer to the original files. The public ZIP documents redactions in PUBLIC_COPY.md. Its top-level MANIFEST_SHA256.json covers the distributed files. For each mapping, reviewed_sha256 records the original digest, public_archive_sha256 records a differing archive digest, and installed_sha256 records the repository digest.",
   "new_repository_documents": [
     "docs/experiments/partition_weight_minima.md",
     "docs/development/partition_weight_minima/README.md",
     "experiments/results/partition_weight_minima/README.md"
-  ]
+  ],
+  "original_reviewed_archive_sha256": "e3bf224f432e46030648212a621c7e2c4809c2af596f99cf8ddf55c0f512ffbb"
 }

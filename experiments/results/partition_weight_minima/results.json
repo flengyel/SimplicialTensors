@@ -2,7 +2,7 @@
   "date": "2026-12-17",
   "timezone": "America/New_York",
   "definition": "Minimum sum of n positive integer weights for which the sum of squared block sums is injective on labeled set partitions.",
-  "source": "https://github.com/flengyel/ReflexiveMathematics/blob/1674cc803cb072aad3b8f1bec5398aefa3ee50d5c9e95b604b21201b884c198d/manuscript/supplements/Tensor-Geometry-and-Hypergeometric-Summation-v2.tex",
+  "source": "https://github.com/flengyel/SimplicialTensors/blob/main/docs/research/partition_weight_minima.md",
   "offset": 1,
   "sequence": [
     1,
@@ -162,6 +162,6 @@
     "search_record": "../../../docs/development/partition_weight_minima/OEIS_Search_Record.md",
     "submission_status": "Not submitted"
   },
-  "source_access": "Private manuscript provenance only; reproduction uses the public self-contained mathematical note.",
+  "source_access": "Public mathematical note. Sections 1, 6 and 7 give the definition and tensor construction.",
   "definition_reference": "../../../docs/research/partition_weight_minima.md"
 }

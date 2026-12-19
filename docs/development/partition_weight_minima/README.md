@@ -13,7 +13,7 @@ For eight elements, only `501 <= a(8) <= 2425` is established.
 
 - [OEIS author worksheet](OEIS_Author_Worksheet.txt): proposed fields, seven exact terms, examples, literature references, and a self-contained Python program.
 - [OEIS search record](OEIS_Search_Record.md): dated searches and rejected partial matches; no claim of novelty.
-- [Source record](Source_Record.md): literature and policy checks, with public references distinguished from private provenance.
+- [Source record](Source_Record.md): literature, the definition of the sequence and OEIS policy checks.
 - [Review overview](Review_Record.md): the independent assignments, computations, corrections, and scope of acceptance.
 - [Mathematical referee's final report](final_reviews/mathematical-1-final.md).
 - [Computation referee's final report](final_reviews/computation-1-final.md).
@@ -27,11 +27,12 @@ claim to audit the external preprint's full proof, certify novelty, or provide
 OEIS editorial acceptance.
 
 The copied reviews, review overview, and closure retain their original bytes.
-Paths in those historical records refer to the original package, preserved
-in full as the [reviewed ZIP](../../../experiments/results/partition_weight_minima/OEIS_Partition_Weights_2026-12-17.zip).
-They are not commands to run against the reorganized checkout. The
-[integration manifest](integration_manifest.json) maps the current files to
-their original paths and hashes.
+Paths and hashes in those records refer to the reviewed package.
+The [public ZIP](../../../experiments/results/partition_weight_minima/OEIS_Partition_Weights_2026-12-17.zip)
+redacts source identifiers in 16 files. Its PUBLIC_COPY.md lists the edits,
+and its top-level MANIFEST_SHA256.json covers the public files.
+The [integration manifest](integration_manifest.json) maps the reviewed
+files to the public copies and the installed versions.
 
 ## OEIS status and requirements
 
@@ -63,14 +64,14 @@ this repository commit.
 ## Repository integration
 
 The code is under `experiments/partition_weight_minima/`, numerical records
-and the unchanged review archive under
+and the public review archive under
 `experiments/results/partition_weight_minima/`, and the research note under
 `docs/research/`. This follows the repository's AGENTS.md and GUIDELINES.md.
 The executable sources and mathematical results are unchanged from the
 accepted package. Repository-relative document paths and explanations of
 historical provenance were adapted for publication.
 
-The [integration validation](integration_validation.json) records checks of
+The original [integration validation](integration_validation.json) records checks of
 source identity, the archive manifest, relative links and metadata paths,
 the portable commands, and fresh checks of the seven- and eight-element
 witnesses. The earlier complete searches are retained as reviewed evidence;
