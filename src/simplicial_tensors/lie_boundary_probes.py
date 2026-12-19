@@ -1,15 +1,40 @@
 """Evaluate Lie-boundary polynomials on factored ordered cut probes."""
 
-from collections.abc import Iterator, Sequence
-from operator import index
+from collections.abc import Iterable, Sequence
 
 import numpy as np
 
-from .sphere_cuts import CutSet, CutWord, cut_face_preimages
+from .sphere_cuts import CutSet, CutWord, _exact_int, _validate_cuts, cut_face_preimages
 
 __all__ = ["LieBoundaryProbes"]
 
 FactoredProbe = tuple[tuple[CutSet, ...], ...]
+
+
+def _reduce_assignment_row(raw_row: object, expected_length: int, modulus: int) -> np.ndarray:
+    if isinstance(raw_row, np.ndarray):
+        if raw_row.shape != (expected_length,):
+            raise ValueError("each assignment must match the source alphabet")
+        if raw_row.dtype.kind == "b" or raw_row.dtype.kind not in "iuO":
+            raise TypeError("assignment values must be integers")
+        if raw_row.dtype.kind == "i":
+            return (raw_row.astype(np.int64, copy=False) % modulus).astype(np.int16)
+        if raw_row.dtype.kind == "u":
+            return (raw_row.astype(np.uint64, copy=False) % np.uint64(modulus)).astype(np.int16)
+        entries = raw_row.tolist()
+    else:
+        if isinstance(raw_row, (str, bytes)):
+            raise TypeError("assignment values must be integers")
+        try:
+            entries = list(raw_row)  # type: ignore[arg-type]
+        except TypeError as exc:
+            raise TypeError("each assignment must be a sequence of exact integers") from exc
+    if any(isinstance(item, (list, tuple, np.ndarray)) for item in entries):
+        raise ValueError("each assignment must be a one-dimensional row matching the source alphabet")
+    if len(entries) != expected_length:
+        raise ValueError("each assignment must match the source alphabet")
+    reduced = [_exact_int(item, "assignment value") % modulus for item in entries]
+    return np.array(reduced, dtype=np.int16)
 
 
 class LieBoundaryProbes:
@@ -24,24 +49,27 @@ class LieBoundaryProbes:
     """
 
     def __init__(self, probes: Sequence[FactoredProbe], degree: int):
-        degree = index(degree)
-        if not probes or not probes[0] or degree < 0:
+        q = _exact_int(degree, "degree")
+        if q < 0 or not probes or not probes[0]:
             raise ValueError("supply nonempty probes in a nonnegative degree")
         self.weight = len(probes[0])
         if any(len(probe) != self.weight or not all(probe) for probe in probes):
             raise ValueError("probes must have equal positive weight and nonempty factors")
-        target_cuts = {cuts for probe in probes for choices in probe for cuts in choices}
-        if any(cuts != tuple(sorted(set(cuts))) or any(c < 1 or c > degree for c in cuts)
-               for cuts in target_cuts):
-            raise ValueError("cut sets must be increasing with entries in 1, ..., degree")
-        self.source_degree = degree + 1
+        validated_probes = tuple(
+            tuple(
+                tuple(_validate_cuts(cuts, q) for cuts in choices)
+                for choices in probe
+            )
+            for probe in probes
+        )
+        self.source_degree = q + 1
 
         alphabet: dict[CutSet, int] = {}
-        max_terms = 2 * max(len(choices) for probe in probes for choices in probe)
+        max_terms = 2 * max(len(choices) for probe in validated_probes for choices in probe)
         indices = np.zeros(
-            (max_terms, len(probes), self.source_degree + 1, self.weight), dtype=np.int32,
+            (max_terms, len(validated_probes), self.source_degree + 1, self.weight), dtype=np.int32,
         )
-        for i, probe in enumerate(probes):
+        for i, probe in enumerate(validated_probes):
             for face in range(self.source_degree + 1):
                 for j, choices in enumerate(probe):
                     sources = (source for cuts in choices
@@ -56,26 +84,30 @@ class LieBoundaryProbes:
     @classmethod
     def from_words(cls, words: Sequence[CutWord], degree: int) -> "LieBoundaryProbes":
         """Use a single ordered monomial as each probe."""
+        if isinstance(words, (str, bytes)):
+            raise TypeError("words must be a sequence of cut words")
         return cls([tuple((cuts,) for cuts in word) for word in words], degree)
 
-    def evaluate(self, assignments: Iterator, modulus: int) -> tuple[int, ...]:
+    def evaluate(self, assignments: Iterable, modulus: int) -> tuple[int, ...]:
         """Use one assignment per word position, in position order.
 
         The entries of each assignment follow alphabet order. The interval
         recurrence retains one diagonal of the left-commutator expansion.
         """
-        modulus = index(modulus)
+        modulus = _exact_int(modulus, "modulus")
         if not 2 <= modulus <= 128:
             raise ValueError("modulus must lie in 2, ..., 128")
-        previous = None
+        iterator = iter(assignments)
+        previous: np.ndarray | None = None
         for length in range(1, self.weight + 1):
-            values = np.asarray(next(assignments))
-            if values.shape != (len(self.alphabet),):
-                raise ValueError("each assignment must match the source alphabet")
-            if not np.issubdtype(values.dtype, np.integer):
-                raise TypeError("assignment values must be integers")
-            labelled = np.concatenate((np.zeros(1, dtype=np.int16),
-                                       (values % modulus).astype(np.int16)))
+            try:
+                raw_row = next(iterator)
+            except StopIteration as exc:
+                raise ValueError(
+                    f"expected {self.weight} assignment rows, received {length - 1}"
+                ) from exc
+            reduced = _reduce_assignment_row(raw_row, len(self.alphabet), modulus)
+            labelled = np.concatenate((np.zeros(1, dtype=np.int16), reduced))
             totals = labelled[self._indices[0]]
             for slot in self._indices[1:]:
                 totals += labelled[slot]
@@ -88,10 +120,21 @@ class LieBoundaryProbes:
             end = totals[:, :, length - 1:]
             start = totals[:, :, :count]
             previous = (end * previous[:, :, :-1] - start * previous[:, :, 1:]) % modulus
+        try:
+            next(iterator)
+        except StopIteration:
+            pass
+        else:
+            raise ValueError(f"expected exactly {self.weight} assignment rows, received extra input")
+        if previous is None:
+            raise RuntimeError("probes must have positive weight")
         return tuple(map(int, (previous[:, :, 0] @ self._signs) % modulus))
 
     def random_row(self, rng: np.random.Generator, modulus: int) -> tuple[int, ...]:
         """Generate one valid linear constraint by random evaluation."""
+        modulus = _exact_int(modulus, "modulus")
+        if not 2 <= modulus <= 128:
+            raise ValueError("modulus must lie in 2, ..., 128")
         assignments = (
             rng.integers(modulus, size=len(self.alphabet), dtype=np.int16)
             for _ in range(self.weight)

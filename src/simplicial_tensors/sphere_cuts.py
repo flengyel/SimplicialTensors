@@ -11,6 +11,7 @@ from collections import defaultdict
 from collections.abc import Iterator
 from functools import lru_cache
 from itertools import product
+import operator
 
 from .rank_shifted import SparseTensor
 
@@ -22,6 +23,54 @@ __all__ = [
     "cut_face", "cut_degeneracy", "cut_face_preimages", "cut_word_face",
     "normalized_word_boundary", "contraction_preimages",
 ]
+
+
+def _exact_int(value: object, name: str) -> int:
+    if isinstance(value, bool) or getattr(getattr(value, "dtype", None), "kind", None) == "b":
+        raise TypeError(f"{name} must be an exact integer, not a Boolean")
+    try:
+        return operator.index(value)
+    except TypeError as exc:
+        raise TypeError(f"{name} must be an exact integer") from exc
+
+
+def _validate_degree(degree: object, *, min_degree: int) -> int:
+    q = _exact_int(degree, "degree")
+    if q < min_degree:
+        raise ValueError(f"degree must be at least {min_degree}, got {q}")
+    return q
+
+
+def _validate_index(index: object, degree: int) -> int:
+    i = _exact_int(index, "simplicial index")
+    if not 0 <= i <= degree:
+        raise ValueError(f"simplicial index {i} out of bounds for degree {degree}")
+    return i
+
+
+def _validate_cuts(cuts: object, max_cut: int) -> CutSet:
+    if isinstance(cuts, (str, bytes)):
+        raise TypeError("cuts must be a sequence of exact integers")
+    try:
+        iterator = iter(cuts)  # type: ignore[arg-type]
+    except TypeError as exc:
+        raise TypeError("cuts must be a sequence of exact integers") from exc
+    values = tuple(_exact_int(cut, "cut") for cut in iterator)
+    if any(cut < 1 or cut > max_cut for cut in values):
+        raise ValueError(f"cuts must lie in 1, ..., {max_cut}")
+    if any(left >= right for left, right in zip(values, values[1:])):
+        raise ValueError("cuts must be strictly increasing without duplicates")
+    return values
+
+
+def _validate_word(word: object, max_cut: int) -> CutWord:
+    if isinstance(word, (str, bytes)):
+        raise TypeError("word must be a sequence of cut tuples")
+    try:
+        iterator = iter(word)  # type: ignore[arg-type]
+    except TypeError as exc:
+        raise TypeError("word must be a sequence of cut tuples") from exc
+    return tuple(_validate_cuts(cuts, max_cut) for cuts in iterator)
 
 
 @lru_cache(maxsize=32)
@@ -37,13 +86,7 @@ def _vertex_pullback(degree: int, index: int, repeat: bool) -> tuple[int, ...]:
     return tuple(int(image.entries[(j,)]) for j in range(image.degree + 1))
 
 
-def cut_face(cuts: CutSet, degree: int, index: int) -> CutSet | None:
-    """Apply d_index to increasing cuts in 1, ..., degree.
-
-    Return None if deletion makes an interval empty. The empty cut set
-    represents the nonbasepoint of the simplicial 0-sphere.
-    """
-    vertices = _vertex_pullback(degree, index, repeat=False)
+def _apply_cut_face(cuts: CutSet, vertices: tuple[int, ...]) -> CutSet | None:
     image = tuple(bisect_right(vertices, cut) for cut in cuts)
     if image and (image[0] == 0 or image[-1] == len(vertices)
                   or len(set(image)) != len(cuts)):
@@ -51,10 +94,26 @@ def cut_face(cuts: CutSet, degree: int, index: int) -> CutSet | None:
     return image
 
 
+def cut_face(cuts: CutSet, degree: int, index: int) -> CutSet | None:
+    """Apply d_index to increasing cuts in 1, ..., degree.
+
+    Return None if deletion makes an interval empty. The empty cut set
+    represents the nonbasepoint of the simplicial 0-sphere.
+    """
+    q = _validate_degree(degree, min_degree=1)
+    i = _validate_index(index, q)
+    validated = _validate_cuts(cuts, q)
+    vertices = _vertex_pullback(q, i, repeat=False)
+    return _apply_cut_face(validated, vertices)
+
+
 def cut_degeneracy(cuts: CutSet, degree: int, index: int) -> CutSet:
     """Apply s_index to increasing cuts in 1, ..., degree."""
-    vertices = _vertex_pullback(degree, index, repeat=True)
-    return tuple(bisect_right(vertices, cut) for cut in cuts)
+    q = _validate_degree(degree, min_degree=0)
+    i = _validate_index(index, q)
+    validated = _validate_cuts(cuts, q)
+    vertices = _vertex_pullback(q, i, repeat=True)
+    return tuple(bisect_right(vertices, cut) for cut in validated)
 
 
 def cut_face_preimages(cuts: CutSet, degree: int, index: int) -> Iterator[CutSet]:
@@ -63,13 +122,16 @@ def cut_face_preimages(cuts: CutSet, degree: int, index: int) -> Iterator[CutSet
     The target cuts lie in 1, ..., degree - 1. A new cut must separate
     the old vertices on either side of the corresponding target cut.
     """
-    vertices = _vertex_pullback(degree, index, repeat=False)
-    return product(*(range(vertices[cut - 1], vertices[cut]) for cut in cuts))
+    q = _validate_degree(degree, min_degree=1)
+    i = _validate_index(index, q)
+    validated = _validate_cuts(cuts, q - 1)
+    vertices = _vertex_pullback(q, i, repeat=False)
+    return product(*(range(vertices[cut - 1], vertices[cut]) for cut in validated))
 
 
 def _covers_degree(word: CutWord, degree: int) -> bool:
     # A common missing cut means that every factor repeats the same vertex.
-    return len(set().union(*word)) == degree
+    return set().union(*word) == set(range(1, degree + 1))
 
 
 def cut_word_face(
@@ -80,14 +142,18 @@ def cut_word_face(
     With normalized=True, discard a degenerate image in the normalized
     chains, which are the quotient by the degenerate monomials.
     """
+    q = _validate_degree(degree, min_degree=1)
+    i = _validate_index(index, q)
+    validated = _validate_word(word, q)
+    vertices = _vertex_pullback(q, i, repeat=False)
     factors = []
-    for cuts in word:
-        image = cut_face(cuts, degree, index)
+    for cuts in validated:
+        image = _apply_cut_face(cuts, vertices)
         if image is None:
             return None
         factors.append(image)
     result = tuple(factors)
-    if normalized and not _covers_degree(result, degree - 1):
+    if normalized and not _covers_degree(result, q - 1):
         return None
     return result
 
@@ -99,13 +165,13 @@ def normalized_word_boundary(word: CutWord, degree: int) -> dict[CutWord, int]:
     The result is an integer coefficient map on ordered nondegenerate
     monomials. Degenerate inputs represent zero.
     """
-    if degree <= 0:
-        raise ValueError("the normalized boundary requires positive degree")
-    if not _covers_degree(word, degree):
+    q = _validate_degree(degree, min_degree=1)
+    validated = _validate_word(word, q)
+    if not _covers_degree(validated, q):
         return {}
     result: dict[CutWord, int] = defaultdict(int)
-    for index in range(degree + 1):
-        image = cut_word_face(word, degree, index, normalized=True)
+    for index in range(q + 1):
+        image = cut_word_face(validated, q, index, normalized=True)
         if image is not None:
             result[image] += (-1) ** index
     return {term: value for term, value in result.items() if value}
@@ -128,16 +194,7 @@ def _cuts_from_columns(columns: tuple[int, ...], factors: int) -> CutWord:
     return tuple(tuple(row) for row in rows)
 
 
-def contraction_preimages(probe: CutWord, degree: int) -> Iterator[tuple[CutWord, int]]:
-    """Evaluate the transpose of the ordered cut contraction at one probe.
-
-    Return signed degree-(degree-1) words that contribute to the selected
-    coefficient in the given degree. The matching sorts singleton cut columns
-    by factor order and splits the first required factor off to the right.
-    A degenerate probe has no preimages in the normalized quotient.
-    """
-    if degree <= 0:
-        raise ValueError("the contraction probe requires positive degree")
+def _contraction_preimages_iter(probe: CutWord, degree: int) -> Iterator[tuple[CutWord, int]]:
     masks = [0] * degree
     for i, cuts in enumerate(probe):
         for cut in cuts:
@@ -161,3 +218,16 @@ def contraction_preimages(probe: CutWord, degree: int) -> Iterator[tuple[CutWord
         # word places the pivot singleton on the other side of the split.
         upper = lower[:position - 1] + (bit, upper[position - 1]) + lower[position:]
         coefficient *= -(-1) ** position
+
+
+def contraction_preimages(probe: CutWord, degree: int) -> Iterator[tuple[CutWord, int]]:
+    """Evaluate the transpose of the ordered cut contraction at one probe.
+
+    Return signed degree-(degree-1) words that contribute to the selected
+    coefficient in the given degree. The matching sorts singleton cut columns
+    by factor order and splits the first required factor off to the right.
+    A degenerate probe has no preimages in the normalized quotient.
+    """
+    q = _validate_degree(degree, min_degree=1)
+    validated = _validate_word(probe, q)
+    return _contraction_preimages_iter(validated, q)

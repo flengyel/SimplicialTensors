@@ -100,3 +100,20 @@ common missing cut. The differential is the alternating sum of faces.
 
 `contraction_preimages` enumerates the signed source words that contribute to a
 specified coefficient of the [ordered cut contraction](../research/curtis_moore_lifts_at_five.md#coefficient-fibers-of-the-primitive).
+
+Degrees, simplicial indices, and cuts must be exact integers (accepting Python,
+NumPy, and SymPy integers, and rejecting Booleans and floating-point values
+with `TypeError`). Within a degree-$q$ factor, cuts must be strictly increasing
+entries of $\{1,\ldots,q\}$ (empty tuples are valid); `cut_face_preimages`
+takes target cuts in $\{1,\ldots,q-1\}$ for $q\ge1$. Faces, inverse faces,
+normalized boundaries, and contraction probes require $q\ge1$, while
+`cut_degeneracy` allows $q\ge0$. Whole words are validated before discarding
+basepoints or degenerate inputs.
+
+The [lie_boundary_probes module](../../src/simplicial_tensors/lie_boundary_probes.py)
+provides `LieBoundaryProbes` to evaluate left-commutator boundary polynomials on
+factored cut probes in target degree $q\ge0$ (source degree $q+1$). Every cut
+choice is validated before deduplication. `evaluate(assignments, modulus)`
+requires an integer modulus $2\le m\le128$ and exactly `weight` one-dimensional
+rows of exact integers (matching `len(alphabet)`), reducing signed and
+arbitrary-precision integers modulo $m$ before fixed-width recurrence arithmetic.

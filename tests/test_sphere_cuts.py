@@ -3,11 +3,17 @@
 from collections import Counter
 from itertools import combinations, product
 
+import numpy as np
+import pytest
+import sympy as sp
+
 from simplicial_tensors.rank_shifted import SparseTensor
 from simplicial_tensors.sphere_cuts import (
+    contraction_preimages,
     cut_degeneracy,
     cut_face,
     cut_face_preimages,
+    cut_word_face,
     normalized_word_boundary,
 )
 
@@ -92,3 +98,122 @@ def test_normalized_boundary_squares_to_zero():
             result[term] += coefficient * sign
     assert result
     assert not any(result.values())
+
+
+def test_sphere_cuts_controls():
+    assert cut_degeneracy((), 0, 0) == ()
+    assert list(cut_face_preimages((1,), 3, 1)) == [(1,), (2,)]
+    assert normalized_word_boundary(((1,), (1,)), 2) == {}
+    assert list(contraction_preimages(((1,), (1,)), 2)) == []
+    assert list(contraction_preimages(((2,), (1,)), 2)) == [(((1,), (1,)), -1)]
+    assert cut_word_face(((1,),), 2, 1, normalized=True) == ((1,),)
+
+
+def test_sphere_cuts_accept_numpy_and_sympy_integers():
+    assert cut_face((np.int64(1),), sp.Integer(2), np.int32(1)) == (1,)
+    assert cut_degeneracy((sp.Integer(1),), np.int64(2), sp.Integer(0)) == (2,)
+    assert list(cut_face_preimages((np.int64(1),), sp.Integer(3), np.int64(1))) == [(1,), (2,)]
+    assert normalized_word_boundary(((sp.Integer(1),), (np.int64(2),)), sp.Integer(2)) == {
+        ((1,), (1,)): -1
+    }
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: list(contraction_preimages(((0,), (1,)), 2)),
+        lambda: list(contraction_preimages(((1, 1), (2,)), 2)),
+        lambda: list(cut_face_preimages((-1,), 3, 0)),
+        lambda: list(cut_face_preimages((3,), 3, 0)),
+        lambda: cut_word_face(((1,), (0,)), 2, 0),
+        lambda: normalized_word_boundary(((2, 1), ()), 3),
+        # Upper endpoints + 1, negative indices, zero degree, repeated/descending/late invalid factors.
+        lambda: cut_face((1,), 0, 0),
+        lambda: cut_face((), 0, 0),
+        lambda: cut_face((1,), 2, -1),
+        lambda: cut_face((1,), 2, 3),
+        lambda: cut_face((0,), 2, 0),
+        lambda: cut_face((3,), 2, 0),
+        lambda: cut_face((1, 1), 2, 0),
+        lambda: cut_face((2, 1), 2, 0),
+        lambda: cut_degeneracy((), -1, 0),
+        lambda: cut_degeneracy((1,), 0, 0),
+        lambda: cut_degeneracy((1,), 2, -1),
+        lambda: cut_degeneracy((1,), 2, 3),
+        lambda: cut_degeneracy((3,), 2, 0),
+        lambda: list(cut_face_preimages((), 0, 0)),
+        lambda: list(cut_face_preimages((1,), 1, 0)),
+        lambda: list(cut_face_preimages((1,), 3, -1)),
+        lambda: list(cut_face_preimages((1,), 3, 4)),
+        lambda: list(cut_face_preimages((0,), 3, 0)),
+        lambda: list(cut_face_preimages((1, 1), 3, 0)),
+        lambda: list(cut_face_preimages((2, 1), 3, 0)),
+        # Earlier factor maps to None (basepoint), late factor is still invalid.
+        lambda: cut_word_face(((1,), (3,)), 2, 0),
+        # Degenerate word with invalid late factor.
+        lambda: normalized_word_boundary(((1,), (0,)), 2),
+        lambda: normalized_word_boundary(((),), 0),
+        lambda: list(contraction_preimages(((1,), (3,)), 2)),
+        lambda: list(contraction_preimages(((),), 0)),
+    ],
+)
+def test_sphere_cuts_reject_invalid_ranges_order_and_multiplicity(call):
+    with pytest.raises(ValueError):
+        call()
+
+
+def test_sphere_cuts_reject_bool_and_float_even_with_warmed_cache():
+    # Warm the cache first.
+    assert cut_face((1,), 2, 1) == (1,)
+    assert cut_degeneracy((1,), 2, 1) == (1,)
+    assert list(cut_face_preimages((1,), 3, 1)) == [(1,), (2,)]
+
+    for bad in (True, False, np.bool_(True), 1.0, "1"):
+        with pytest.raises(TypeError):
+            cut_face((1,), 2, bad)
+        with pytest.raises(TypeError):
+            cut_face((1,), bad, 1)
+        with pytest.raises(TypeError):
+            cut_face((bad,), 2, 1)
+        with pytest.raises(TypeError):
+            cut_degeneracy((1,), 2, bad)
+        with pytest.raises(TypeError):
+            cut_degeneracy((1,), bad, 1)
+        with pytest.raises(TypeError):
+            cut_degeneracy((bad,), 2, 1)
+        with pytest.raises(TypeError):
+            list(cut_face_preimages((1,), 3, bad))
+        with pytest.raises(TypeError):
+            list(cut_face_preimages((bad,), 3, 1))
+        with pytest.raises(TypeError):
+            cut_word_face(((1,), (bad,)), 2, 1)
+        with pytest.raises(TypeError):
+            normalized_word_boundary(((1,), (bad,)), 2)
+        with pytest.raises(TypeError):
+            list(contraction_preimages(((1,), (bad,)), 2))
+
+
+def test_normalized_boundary_squares_to_zero_exhaustively_degrees_2_to_4():
+    total_words = 0
+    saw_canceling_terms = False
+    for degree in range(2, 5):
+        all_cuts = [
+            cuts
+            for size in range(degree + 1)
+            for cuts in combinations(range(1, degree + 1), size)
+        ]
+        words = [(c,) for c in all_cuts] + list(product(all_cuts, repeat=2))
+        total_words += len(words)
+        for word in words:
+            first = normalized_word_boundary(word, degree)
+            second: Counter = Counter()
+            nonzero_contributions = 0
+            for target, coeff in first.items():
+                for term, sign in normalized_word_boundary(target, degree - 1).items():
+                    second[term] += coeff * sign
+                    nonzero_contributions += 1
+            if nonzero_contributions > 0:
+                saw_canceling_terms = True
+            assert not any(second.values())
+    assert total_words == 364
+    assert saw_canceling_terms

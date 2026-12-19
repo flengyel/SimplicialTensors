@@ -1,7 +1,11 @@
 """Compare the interval evaluator with exact expanded Lie boundaries."""
 
 from collections import Counter
-from itertools import product
+from itertools import product, repeat
+
+import numpy as np
+import pytest
+import sympy as sp
 
 from simplicial_tensors.lie_boundary_probes import LieBoundaryProbes
 from simplicial_tensors.sphere_cuts import normalized_word_boundary
@@ -49,3 +53,114 @@ def test_subtraction_removes_degenerate_word_in_terminal_product():
         left, right = evaluator.evaluate(assignments(evaluator), 5)
         want, = single_word.evaluate(assignments(single_word), 5)
         assert (left - right) % 5 == want
+
+
+def test_lie_boundary_probes_exact_large_and_int8_evaluations():
+    probe = LieBoundaryProbes.from_words((((1,), (1, 2)),), 2)
+    x, y = 2**100 + 3, -7
+    rows = [
+        [x if c == (1,) else 0 for c in probe.alphabet],
+        [y if c == (2, 3) else 0 for c in probe.alphabet],
+    ]
+    assert probe.evaluate(iter(rows), 5) == (3,)
+    assert probe.evaluate(iter(rows), 128) == (21,)
+    # Non-iterator sequence is also accepted.
+    assert probe.evaluate(rows, 6) == ((-x * y) % 6,)
+
+    rows_int8 = [
+        np.array([3 if c == (1,) else 0 for c in probe.alphabet], dtype=np.int8),
+        np.array([-7 if c == (2, 3) else 0 for c in probe.alphabet], dtype=np.int8),
+    ]
+    assert probe.evaluate(iter(rows_int8), 128) == (21,)
+
+    # Object-dtype arrays of exact integers and SymPy/NumPy integers.
+    rows_obj = [
+        np.array([sp.Integer(x) if c == (1,) else 0 for c in probe.alphabet], dtype=object),
+        np.array([np.int64(y) if c == (2, 3) else 0 for c in probe.alphabet], dtype=object),
+    ]
+    assert probe.evaluate(rows_obj, 128) == (21,)
+
+
+def test_lie_boundary_probes_seeded_random_row_is_deterministic():
+    probe = LieBoundaryProbes.from_words((((1,), (1, 2)),), 2)
+    first = probe.random_row(np.random.default_rng(12345), 12)
+    second = probe.random_row(np.random.default_rng(12345), 12)
+    assert first == second
+    assert len(first) == 1 and 0 <= first[0] < 12
+
+
+def test_lie_boundary_probes_constructor_validation():
+    # Invalid choice comparing equal to a valid choice must be rejected before deduplication.
+    with pytest.raises(TypeError):
+        LieBoundaryProbes([(((1,), (True,)),)], 2)
+    with pytest.raises(TypeError):
+        LieBoundaryProbes([(((1,), (np.bool_(True),)),)], 2)
+    with pytest.raises(TypeError):
+        LieBoundaryProbes([(((1,), (1.0,)),)], 2)
+    with pytest.raises(TypeError):
+        LieBoundaryProbes.from_words((((True,),),), 2)
+    with pytest.raises(TypeError):
+        LieBoundaryProbes.from_words((((1.0,),),), 2)
+    with pytest.raises(TypeError):
+        LieBoundaryProbes.from_words((((1,),),), True)
+    with pytest.raises(TypeError):
+        LieBoundaryProbes.from_words((((1,),),), 2.0)
+
+    for bad_cut in ((0,), (3,), (1, 1), (2, 1)):
+        with pytest.raises(ValueError):
+            LieBoundaryProbes.from_words(((bad_cut,),), 2)
+    with pytest.raises(ValueError):
+        LieBoundaryProbes.from_words((((1,),),), -1)
+
+
+def test_lie_boundary_probes_evaluate_validation():
+    probe = LieBoundaryProbes.from_words((((1,), (1, 2)),), 2)
+    n = len(probe.alphabet)
+    good_row = [0] * n
+
+    # Invalid moduli.
+    for bad_mod in (1, 129, 0, -5):
+        with pytest.raises(ValueError):
+            probe.evaluate([good_row, good_row], bad_mod)
+    for bad_mod in (True, np.bool_(True), 5.0):
+        with pytest.raises(TypeError):
+            probe.evaluate([good_row, good_row], bad_mod)
+
+    # Too few rows.
+    with pytest.raises(ValueError):
+        probe.evaluate(iter([good_row]), 5)
+
+    # Extra rows, verifying at most one extra iterator read on an infinite iterator.
+    reads = 0
+
+    def infinite_rows():
+        nonlocal reads
+        for row in repeat(good_row):
+            reads += 1
+            yield row
+
+    with pytest.raises(ValueError):
+        probe.evaluate(infinite_rows(), 5)
+    assert reads == probe.weight + 1
+
+    # Short, long, and nested rows.
+    with pytest.raises(ValueError):
+        probe.evaluate([[0] * (n - 1), good_row], 5)
+    with pytest.raises(ValueError):
+        probe.evaluate([[0] * (n + 1), good_row], 5)
+    with pytest.raises(ValueError):
+        probe.evaluate([[good_row], good_row], 5)
+    with pytest.raises(ValueError):
+        probe.evaluate([[[0] for _ in range(n)], good_row], 5)
+    with pytest.raises(ValueError):
+        probe.evaluate([np.zeros((1, n), dtype=int), good_row], 5)
+
+    # Mixed Python rows with floats or Booleans must fail before NumPy promotion.
+    for bad_scalar in (True, False, np.bool_(True), 0.0, 1.5, "1"):
+        bad_row = [bad_scalar] + [0] * (n - 1)
+        with pytest.raises(TypeError):
+            probe.evaluate([bad_row, good_row], 5)
+    with pytest.raises(TypeError):
+        probe.evaluate([np.zeros(n, dtype=float), good_row], 5)
+    with pytest.raises(TypeError):
+        probe.evaluate([np.zeros(n, dtype=bool), good_row], 5)
