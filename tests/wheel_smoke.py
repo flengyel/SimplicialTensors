@@ -18,6 +18,8 @@ NOTEBOOK_MODULES = (
 )
 RUNNABLE_MODULES = (
     "cocalc_compatible_tensor_ops",
+    "finite_difference_analysis",
+    "finite_difference_analysis_horn_invariance",
     "homology_basis_dask",
     "homology_basis_with_degeneracy_check_dask",
 )
@@ -46,8 +48,15 @@ def main() -> None:
         origin = Path(spec.origin).resolve()
         if not origin.is_relative_to(prefix) or origin.is_relative_to(checkout):
             raise RuntimeError(f"Module was loaded outside the wheel environment: {origin}")
-
-    import_module("simplicial_tensors.notebooks.cocalc_compatible_tensor_ops")
+        imported = import_module(qualified)
+        loaded_file = getattr(imported, "__file__", None)
+        if loaded_file is None:
+            raise RuntimeError(f"Imported module has no __file__: {qualified}")
+        loaded_path = Path(loaded_file).resolve()
+        if not loaded_path.is_relative_to(prefix) or loaded_path.is_relative_to(checkout):
+            raise RuntimeError(
+                f"Imported module resolved outside the wheel environment: {loaded_path}"
+            )
     from simplicial_tensors.chain_complex import ChainComplex
     from simplicial_tensors.chain_maps import chain_isomorphism, lift_quotient_isomorphism
     from simplicial_tensors.kernel_sequences import kernel_sequence, realize_kernel

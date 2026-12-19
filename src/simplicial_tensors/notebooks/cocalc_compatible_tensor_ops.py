@@ -66,9 +66,6 @@ class SymbolicTensor(_SymbolicTensor):
             if tensor_data is not None:
                 raise TypeError("Supply either tensor_data or tensor, not both.")
             tensor_data = tensor
-        shape = tuple(map(int, shape))
-        if tensor_data is not None and np.shape(tensor_data) != shape:
-            raise ValueError("The supplied tensor data must match the stated shape.")
         super().__init__(shape, tensor=tensor_data, init_type=init_type)
 
     @classmethod
