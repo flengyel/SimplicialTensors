@@ -20,6 +20,7 @@
 #    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 
+from fractions import Fraction
 import pytest
 import random
 
@@ -109,6 +110,54 @@ def test_n_hypergroupoid_comparison_checks_each_inner_horn(monkeypatch):
 
     monkeypatch.setattr(SymbolicTensor, "filler", patched_filler)
     assert T.n_hypergroupoid_comparison() is False
+
+
+@pytest.mark.parametrize("verbose", [False, True])
+@pytest.mark.parametrize(
+    ("values", "expected", "expected_filler0"),
+    [
+        ((1, 2), False, (1, 1)),
+        ((Fraction(1, 2), Fraction(3, 2)), False, (Fraction(1, 2), Fraction(1, 2))),
+        ((sp.Rational(1, 2), sp.Rational(3, 2)), False, (sp.Rational(1, 2), sp.Rational(1, 2))),
+        ((sp.Integer(1), sp.Integer(2)), False, (sp.Integer(1), sp.Integer(1))),
+        ((1, 1), False, (1, 1)),
+        ((1, 2, 3), True, (1, 2, 3)),
+    ],
+)
+def test_n_hypergroupoid_comparison_exact_numeric_entries(values, expected, expected_filler0, verbose, capsys):
+    tensor = SymbolicTensor((len(values),), tensor=values)
+    horn0 = tensor.horn(0)
+    filler0 = tensor.filler(horn0, 0)
+    for j in range(1, len(horn0)):
+        assert filler0.face(j).tensor.tolist() == horn0[j].tensor.tolist()
+    assert tuple(filler0.tensor.tolist()) == expected_filler0
+
+    result = tensor.n_hypergroupoid_comparison(outer_horns=True, allow_degen=True, verbose=verbose)
+    captured = capsys.readouterr().out
+    assert result is expected
+    if not verbose:
+        assert captured == ""
+    else:
+        assert captured != ""
+
+
+def test_n_hypergroupoid_comparison_preserves_filters_and_invalid_filler_error(monkeypatch):
+    # Inner horns alone in degree one are vacuous -> True.
+    vec = SymbolicTensor((2,), tensor=(1, 2))
+    assert vec.n_hypergroupoid_comparison(outer_horns=False, allow_degen=True) is True
+
+    # Default degenerate-boundary filter raises SimplicialException.
+    degen_vec = SymbolicTensor((2,), tensor=(1, 1))
+    with pytest.raises(SimplicialException, match="Degenerate boundary"):
+        degen_vec.n_hypergroupoid_comparison(outer_horns=True)
+
+    # A filler violating a retained face raises SimplicialException.
+    def broken_filler(self, horn_list, k):
+        return SymbolicTensor((2,), tensor=(99, 99))
+
+    monkeypatch.setattr(SymbolicTensor, "filler", broken_filler)
+    with pytest.raises(SimplicialException, match="disagree"):
+        vec.n_hypergroupoid_comparison(outer_horns=True, allow_degen=True)
 
 def test_bdry_squared_zero():
     for _ in range(5):

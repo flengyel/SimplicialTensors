@@ -32,3 +32,14 @@ assert n_hypergroupoid_comparison(np.zeros((4, 4)), allow_degen=True)
 ```
 
 Both tensors equal their selected Moore fillers. The first shape has a nonzero horn kernel, while the second has zero horn kernel.
+
+`SymbolicTensor.n_hypergroupoid_comparison` in [`symbolic_tensor_ops.py`](../../src/simplicial_tensors/symbolic_tensor_ops.py) follows the same rule over exact SymPy expressions as well as exact Python integers and `Fraction` entries:
+
+```python
+from fractions import Fraction
+from simplicial_tensors.symbolic_tensor_ops import SymbolicTensor
+
+assert SymbolicTensor((2,), tensor=(1, 2)).n_hypergroupoid_comparison(outer_horns=True, allow_degen=True) is False
+assert SymbolicTensor((2,), tensor=(Fraction(1, 2), Fraction(3, 2))).n_hypergroupoid_comparison(outer_horns=True, allow_degen=True) is False
+assert SymbolicTensor((3,), tensor=(1, 2, 3)).n_hypergroupoid_comparison(outer_horns=True, allow_degen=True) is True
+```

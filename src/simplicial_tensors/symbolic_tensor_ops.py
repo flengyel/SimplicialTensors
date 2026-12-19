@@ -122,9 +122,18 @@ class SymbolicTensor:
 
     
     def n_hypergroupoid_comparison(self, outer_horns=False, verbose=False, allow_degen=False) -> bool:
-        """
-        Test the n-hypergroupoid conjecture: uniqueness of fillers.
-        Matches tensor_ops.n_hypergroupoid_comparison().
+        """Validate Moore fillers and decide uniqueness for the selected horns.
+
+        For each selected horn, checks that the Moore filler reproduces every
+        retained face (raising ``SimplicialException`` on disagreement) and
+        compares it with ``self`` using exact simplification. Any differing
+        filler witnesses nonuniqueness and returns ``False``; when all selected
+        fillers agree, uniqueness is decided by ``len(shape) < min(shape) - 1``.
+        Empty horn selections (such as inner horns in degree one) return
+        ``True`` vacuously. Unless ``allow_degen=True``, a degenerate boundary
+        raises ``SimplicialException``. Supports SymPy expressions as well as
+        exact Python integer and rational entries; term counts are computed
+        only when ``verbose=True``.
         """
         dim = self.dimen()
         horn_range = range(0 if outer_horns else 1, dim + 1 if outer_horns else dim)
@@ -136,8 +145,9 @@ class SymbolicTensor:
                 print("Boundary is degenerate.")
             raise SimplicialException("Degenerate boundary.")
 
-        dim = self.dimen()  # Updated to use self.dimen() instead of dimen(self.tensor)
-        horn_range = range(0 if outer_horns else 1, dim + 1 if outer_horns else dim)
+        def _monomial_count(expr) -> int:
+            sym = sp.simplify(sp.sympify(expr))
+            return len(sym.as_ordered_terms()) if sym != 0 else 0
 
         for i in horn_range:
             if verbose:
@@ -159,7 +169,6 @@ class SymbolicTensor:
                             print(f"Disagreement at face {j}, index {idx}: {diff}")
                         raise SimplicialException(f"Original horn and filler horn disagree at face {j}, position {idx}.")
 
-            monomial_count = lambda expr: len(expr.as_ordered_terms()) if expr != 0 else 0
             differences = []
             indices_with_correction_terms = 0
             for idx in np.ndindex(self.shape):
@@ -167,8 +176,9 @@ class SymbolicTensor:
                 fill = filler_i.tensor[idx]
                 diff = sp.simplify(orig - fill)
                 if diff != 0:
-                    count = monomial_count(fill)
-                    differences.append((idx, orig, fill, count))
+                    if not verbose:
+                        return False
+                    differences.append((idx, orig, fill, _monomial_count(fill)))
                     indices_with_correction_terms += 1
 
             if differences:
@@ -176,8 +186,8 @@ class SymbolicTensor:
                     print("Multiple fillers exist. The original tensor and the filler differ at the following indices:")
                     for idx, orig, fill, count in differences:
                         print(f"  At index {idx}:")
-                        print(f"    Original: {sp.pretty(orig)}")
-                        print(f"    Filler:   {sp.pretty(fill)}")
+                        print(f"    Original: {sp.pretty(sp.sympify(orig))}")
+                        print(f"    Filler:   {sp.pretty(sp.sympify(fill))}")
                         print(f"    Monomial count: {count}")
                     print(f"    Indices with correction terms: {indices_with_correction_terms}")
                 return False
