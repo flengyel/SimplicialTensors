@@ -109,9 +109,11 @@ these maps.
 
 `lift_quotient_isomorphism(pi_left, pi_right, phi)` takes two surjective chain
 maps from the same finite projective complex and a specified isomorphism between
-their quotients. It returns an automorphism `a` of the source such that
-`pi_right.compose(a)` and `phi.compose(pi_left)` have identical matrices in every
-degree.
+their quotients. The two source presentations may differ by trailing zero
+degrees; components beyond the stored length are zero-extended via `.matrix(q)`.
+It returns an automorphism `a` of the source such that
+`pi_right.compose(a)` and `phi.compose(pi_left)` have identical `.matrix(q)`
+components in every degree.
 For finite complexes of vector spaces, projectivity means that all positive
 homology groups vanish; the standard simplex complex has this property.
 

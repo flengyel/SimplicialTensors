@@ -220,6 +220,55 @@ def test_empty_complexes_and_trailing_zero_terms():
     assert lift_quotient_isomorphism(identity, identity, identity).is_isomorphism()
 
 
+@pytest.mark.parametrize("modulus", [None, 2])
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("automatic", [False, True])
+def test_lift_quotient_isomorphism_trailing_zero_presentations(modulus, reverse, automatic):
+    c_padded = ChainComplex((2, 0), (sp.zeros(0, 2), sp.zeros(2, 0)), modulus=modulus)
+    d_short = ChainComplex((2,), (sp.zeros(0, 2),), modulus=modulus)
+    quotient = ChainComplex((1,), (sp.zeros(0, 1),), modulus=modulus)
+    left_source, right_source = (d_short, c_padded) if reverse else (c_padded, d_short)
+    row = (sp.Matrix([[1, 0]]),)
+    left_proj = ChainMap(left_source, quotient, row)
+    right_proj = ChainMap(right_source, quotient, row)
+    phi = identity_chain_map(quotient)
+    forward = ChainMap(left_source, right_source, (sp.diag(1, 0),))
+    backward = ChainMap(right_source, left_source, (sp.diag(1, 0),))
+    assert not forward.is_isomorphism() and not backward.is_isomorphism()
+
+    field = left_source.field
+    longer = max(len(left_source.dimensions), len(right_source.dimensions))
+    assert longer == 2
+    for q in range(longer):
+        assert field.matmul(right_proj.matrix(q), forward.matrix(q)) == (
+            field.matmul(phi.matrix(q), left_proj.matrix(q))
+        )
+        assert field.matmul(left_proj.matrix(q), backward.matrix(q)) == (
+            field.matmul(phi.inverse().matrix(q), right_proj.matrix(q))
+        )
+
+    kwargs = {} if automatic else {"forward_lift": forward, "backward_lift": backward}
+    alpha = lift_quotient_isomorphism(left_proj, right_proj, phi, **kwargs)
+    assert alpha.is_isomorphism()
+    alpha_inv = alpha.inverse()
+    left_comp = right_proj.compose(alpha)
+    right_comp = phi.compose(left_proj)
+    alpha_left_inv = alpha_inv.compose(alpha)
+    alpha_right_inv = alpha.compose(alpha_inv)
+    for q in range(longer):
+        if q:
+            assert field.matmul(alpha.target.differential(q), alpha.matrix(q)) == (
+                field.matmul(alpha.matrix(q - 1), alpha.source.differential(q))
+            )
+        expected_eye = field.matrix(sp.eye(left_source.dimension(q)))
+        assert alpha_left_inv.matrix(q) == expected_eye
+        assert alpha_right_inv.matrix(q) == expected_eye
+        assert left_comp.matrix(q) == right_comp.matrix(q)
+        assert field.matmul(right_proj.matrix(q), alpha.matrix(q)) == (
+            field.matmul(phi.matrix(q), left_proj.matrix(q))
+        )
+
+
 @pytest.mark.parametrize("modulus", [None, 2, 3])
 def test_constructed_matrices_satisfy_native_sage_rank_and_chain_equations(modulus):
     sage = pytest.importorskip("sage.all")

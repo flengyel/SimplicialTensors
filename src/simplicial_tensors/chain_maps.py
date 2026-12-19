@@ -312,10 +312,11 @@ def lift_quotient_isomorphism(
     if a.is_isomorphism():
         return a
     field = source.field
+    degrees = range(len(source.dimensions))
     exponent = max(source.dimensions, default=0)
     u, v = b.compose(a), a.compose(b)
-    u_power = tuple(_power(field, value, exponent) for value in u.matrices)
-    v_power = tuple(_power(field, value, exponent) for value in v.matrices)
+    u_power = tuple(_power(field, u.matrix(q), exponent) for q in degrees)
+    v_power = tuple(_power(field, v.matrix(q), exponent) for q in degrees)
     u_image = tuple(field.column_basis(value) for value in u_power)
     v_image = tuple(field.column_basis(value) for value in v_power)
     u_kernel = tuple(field.nullspace(value) for value in u_power)
@@ -323,13 +324,13 @@ def lift_quotient_isomorphism(
     image_left, image_right = _subcomplex(source, u_image), _subcomplex(source, v_image)
     image_map = ChainMap(image_left, image_right, tuple(
         field.coordinates(v_image[q], field.matmul(a.matrix(q), u_image[q]))
-        for q in range(len(source.dimensions))
+        for q in degrees
     ))
     if not image_map.is_isomorphism():
         raise ArithmeticError("The stable Fitting images are not isomorphic.")
     correction = chain_isomorphism(_subcomplex(source, u_kernel), _subcomplex(source, v_kernel))
     matrices = []
-    for q in range(len(source.dimensions)):
+    for q in degrees:
         basis = u_image[q].row_join(u_kernel[q])
         images = field.matmul(a.matrix(q), u_image[q]).row_join(
             field.matmul(v_kernel[q], correction.matrix(q)))
