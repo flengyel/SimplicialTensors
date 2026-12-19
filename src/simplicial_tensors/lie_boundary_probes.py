@@ -4,7 +4,14 @@ from collections.abc import Iterable, Sequence
 
 import numpy as np
 
-from .sphere_cuts import CutSet, CutWord, _exact_int, _validate_cuts, cut_face_preimages
+from .sphere_cuts import (
+    CutSet,
+    CutWord,
+    _exact_int,
+    _ordered_iterable,
+    _validate_cuts,
+    cut_face_preimages,
+)
 
 __all__ = ["LieBoundaryProbes"]
 
@@ -12,6 +19,10 @@ FactoredProbe = tuple[tuple[CutSet, ...], ...]
 
 
 def _reduce_assignment_row(raw_row: object, expected_length: int, modulus: int) -> np.ndarray:
+    if np.ma.isMaskedArray(raw_row):
+        if np.ma.is_masked(raw_row):
+            raise ValueError("assignment rows must not contain masked or missing values")
+        raw_row = np.asarray(raw_row)
     if isinstance(raw_row, np.ndarray):
         if raw_row.shape != (expected_length,):
             raise ValueError("each assignment must match the source alphabet")
@@ -23,12 +34,7 @@ def _reduce_assignment_row(raw_row: object, expected_length: int, modulus: int) 
             return (raw_row.astype(np.uint64, copy=False) % np.uint64(modulus)).astype(np.int16)
         entries = raw_row.tolist()
     else:
-        if isinstance(raw_row, (str, bytes)):
-            raise TypeError("assignment values must be integers")
-        try:
-            entries = list(raw_row)  # type: ignore[arg-type]
-        except TypeError as exc:
-            raise TypeError("each assignment must be a sequence of exact integers") from exc
+        entries = list(_ordered_iterable(raw_row, "assignment row"))
     if any(isinstance(item, (list, tuple, np.ndarray)) for item in entries):
         raise ValueError("each assignment must be a one-dimensional row matching the source alphabet")
     if len(entries) != expected_length:
@@ -50,17 +56,27 @@ class LieBoundaryProbes:
 
     def __init__(self, probes: Sequence[FactoredProbe], degree: int):
         q = _exact_int(degree, "degree")
-        if q < 0 or not probes or not probes[0]:
+        raw_probes = tuple(_ordered_iterable(probes, "probes"))
+        if q < 0 or not raw_probes:
             raise ValueError("supply nonempty probes in a nonnegative degree")
-        self.weight = len(probes[0])
-        if any(len(probe) != self.weight or not all(probe) for probe in probes):
+        structured_probes = tuple(
+            tuple(
+                tuple(_ordered_iterable(choices, "probe choices"))
+                for choices in _ordered_iterable(probe, "probe")
+            )
+            for probe in raw_probes
+        )
+        if not structured_probes[0]:
+            raise ValueError("supply nonempty probes in a nonnegative degree")
+        self.weight = len(structured_probes[0])
+        if any(len(probe) != self.weight or not all(probe) for probe in structured_probes):
             raise ValueError("probes must have equal positive weight and nonempty factors")
         validated_probes = tuple(
             tuple(
                 tuple(_validate_cuts(cuts, q) for cuts in choices)
                 for choices in probe
             )
-            for probe in probes
+            for probe in structured_probes
         )
         self.source_degree = q + 1
 
@@ -84,9 +100,12 @@ class LieBoundaryProbes:
     @classmethod
     def from_words(cls, words: Sequence[CutWord], degree: int) -> "LieBoundaryProbes":
         """Use a single ordered monomial as each probe."""
-        if isinstance(words, (str, bytes)):
-            raise TypeError("words must be a sequence of cut words")
-        return cls([tuple((cuts,) for cuts in word) for word in words], degree)
+        _ordered_iterable(words, "words")
+        factored: list[FactoredProbe] = []
+        for word in words:
+            _ordered_iterable(word, "word")
+            factored.append(tuple((cuts,) for cuts in word))
+        return cls(factored, degree)
 
     def evaluate(self, assignments: Iterable, modulus: int) -> tuple[int, ...]:
         """Use one assignment per word position, in position order.
@@ -97,7 +116,7 @@ class LieBoundaryProbes:
         modulus = _exact_int(modulus, "modulus")
         if not 2 <= modulus <= 128:
             raise ValueError("modulus must lie in 2, ..., 128")
-        iterator = iter(assignments)
+        iterator = iter(_ordered_iterable(assignments, "assignments"))
         previous: np.ndarray | None = None
         for length in range(1, self.weight + 1):
             try:

@@ -8,10 +8,11 @@ interval indicator vectors in the unshifted SparseTensor module.
 
 from bisect import bisect_right
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Mapping, MappingView, Set
 from functools import lru_cache
 from itertools import product
 import operator
+from typing import SupportsIndex
 
 from .rank_shifted import SparseTensor
 
@@ -28,10 +29,17 @@ __all__ = [
 def _exact_int(value: object, name: str) -> int:
     if isinstance(value, bool) or getattr(getattr(value, "dtype", None), "kind", None) == "b":
         raise TypeError(f"{name} must be an exact integer, not a Boolean")
-    try:
-        return operator.index(value)
-    except TypeError as exc:
-        raise TypeError(f"{name} must be an exact integer") from exc
+    if not isinstance(value, SupportsIndex):
+        raise TypeError(f"{name} must be an exact integer")
+    return operator.index(value)
+
+
+def _ordered_iterable(value: object, name: str) -> Iterable[object]:
+    if isinstance(value, (str, bytes, bytearray, Mapping, Set, MappingView)):
+        raise TypeError(f"{name} must be an ordered positional sequence or iterator")
+    if not isinstance(value, Iterable):
+        raise TypeError(f"{name} must be an ordered positional sequence or iterator")
+    return value
 
 
 def _validate_degree(degree: object, *, min_degree: int) -> int:
@@ -49,13 +57,7 @@ def _validate_index(index: object, degree: int) -> int:
 
 
 def _validate_cuts(cuts: object, max_cut: int) -> CutSet:
-    if isinstance(cuts, (str, bytes)):
-        raise TypeError("cuts must be a sequence of exact integers")
-    try:
-        iterator = iter(cuts)  # type: ignore[arg-type]
-    except TypeError as exc:
-        raise TypeError("cuts must be a sequence of exact integers") from exc
-    values = tuple(_exact_int(cut, "cut") for cut in iterator)
+    values = tuple(_exact_int(cut, "cut") for cut in _ordered_iterable(cuts, "cuts"))
     if any(cut < 1 or cut > max_cut for cut in values):
         raise ValueError(f"cuts must lie in 1, ..., {max_cut}")
     if any(left >= right for left, right in zip(values, values[1:])):
@@ -64,13 +66,7 @@ def _validate_cuts(cuts: object, max_cut: int) -> CutSet:
 
 
 def _validate_word(word: object, max_cut: int) -> CutWord:
-    if isinstance(word, (str, bytes)):
-        raise TypeError("word must be a sequence of cut tuples")
-    try:
-        iterator = iter(word)  # type: ignore[arg-type]
-    except TypeError as exc:
-        raise TypeError("word must be a sequence of cut tuples") from exc
-    return tuple(_validate_cuts(cuts, max_cut) for cuts in iterator)
+    return tuple(_validate_cuts(cuts, max_cut) for cuts in _ordered_iterable(word, "word"))
 
 
 @lru_cache(maxsize=32)
@@ -130,8 +126,9 @@ def cut_face_preimages(cuts: CutSet, degree: int, index: int) -> Iterator[CutSet
 
 
 def _covers_degree(word: CutWord, degree: int) -> bool:
-    # A common missing cut means that every factor repeats the same vertex.
-    return set().union(*word) == set(range(1, degree + 1))
+    # After full cut validation every entry lies in 1, ..., degree, so
+    # union cardinality tests full coverage without allocating range(1, degree + 1).
+    return len(set().union(*word)) == degree
 
 
 def cut_word_face(

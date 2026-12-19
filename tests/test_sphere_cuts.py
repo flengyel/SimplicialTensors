@@ -217,3 +217,48 @@ def test_normalized_boundary_squares_to_zero_exhaustively_degrees_2_to_4():
             assert not any(second.values())
     assert total_words == 364
     assert saw_canceling_terms
+
+
+def test_sphere_cuts_reject_unordered_containers_and_keep_ordered_iterators():
+    for bad_cuts in ({1: "bad"}, {1}, frozenset({1}), {1: 2}.keys()):
+        with pytest.raises(TypeError):
+            cut_face(bad_cuts, 2, 1)
+        with pytest.raises(TypeError):
+            cut_degeneracy(bad_cuts, 2, 1)
+        with pytest.raises(TypeError):
+            list(cut_face_preimages(bad_cuts, 3, 1))
+        with pytest.raises(TypeError):
+            cut_word_face((bad_cuts,), 2, 1)
+        with pytest.raises(TypeError):
+            normalized_word_boundary((bad_cuts,), 2)
+        with pytest.raises(TypeError):
+            list(contraction_preimages((bad_cuts,), 2))
+
+    for bad_word in ({(1,): "bad"}, {(1,)}, frozenset({(1,)})):
+        with pytest.raises(TypeError):
+            cut_word_face(bad_word, 2, 1)
+        with pytest.raises(TypeError):
+            normalized_word_boundary(bad_word, 2)
+        with pytest.raises(TypeError):
+            list(contraction_preimages(bad_word, 2))
+
+    # Ordered iterators remain accepted.
+    assert cut_face(iter((1,)), 2, 1) == (1,)
+    assert cut_word_face(iter(((1,),)), 2, 1, normalized=True) == ((1,),)
+
+
+def test_high_degree_sparse_word_avoids_dense_range_allocation_and_validates_late_factor():
+    import tracemalloc
+
+    tracemalloc.start()
+    try:
+        assert normalized_word_boundary(((),), 100000) == {}
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert peak < 100_000
+
+    with pytest.raises(ValueError):
+        normalized_word_boundary(((), (0,)), 100000)
+    with pytest.raises(ValueError):
+        normalized_word_boundary(((), (100001,)), 100000)

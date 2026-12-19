@@ -77,12 +77,17 @@ The underlying free differentials must compose to zero and carry relations
 to relations. Relation columns may be dependent. Use explicitly shaped
 two-dimensional matrices, including `sp.zeros(r, 0)` for an empty set of columns.
 The optional lifts on a custom complex must define compatible ambient images
-for the fresh comparison to descend modulo the chosen prime $p$: reducing all
-matrices modulo $p$, the lifts $h_q$ must satisfy
-$h_{q-1}d_q(\ker h_q)\subseteq\operatorname{im}(h_{q-1}R_{q-1})$ (equivalently
-$a_q(\ker f_q)\subseteq\ker f_{q-1}$ on the abstract quotient) in every degree
-$q>0$. When this descent condition fails, `base_change(p)` raises `ValueError`
-identifying the failing source degree and prime.
+for the fresh comparison to descend modulo the chosen prime $p$. Working over
+$\mathbb F_p$, let $d_q$ be the reduced differential, $R_q$ the reduced
+relation matrix in rank $r_q$, and $h_q$ the reduced ambient lift. Write
+$A_q=\mathbb F_p^{r_q}/\operatorname{im}R_q$ for the abstract reduction with
+induced differential $a_q$, $B_q=\operatorname{im}h_q/\operatorname{im}(h_qR_q)$
+for the fresh quotient, and $f_q:A_q\to B_q$ for the surjection induced by
+$h_q$. A fresh differential $b_q$ making $f$ a chain map exists precisely when
+$a_q(\ker f_q)\subseteq\ker f_{q-1}$ (equivalently
+$h_{q-1}d_q(\ker h_q)\subseteq\operatorname{im}(h_{q-1}R_{q-1})$) in every
+degree $q>0$. When this descent condition fails, `base_change(p)` raises
+`ValueError` identifying the failing source degree and prime.
 
 A homology result gives the torsion factors followed by the free generators.
 Its `orders` uses zero for infinite order. Columns of `representatives` are

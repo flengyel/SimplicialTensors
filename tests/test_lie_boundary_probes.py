@@ -164,3 +164,40 @@ def test_lie_boundary_probes_evaluate_validation():
         probe.evaluate([np.zeros(n, dtype=float), good_row], 5)
     with pytest.raises(TypeError):
         probe.evaluate([np.zeros(n, dtype=bool), good_row], 5)
+
+
+def test_lie_boundary_probes_reject_unordered_containers_and_masked_rows():
+    probe = LieBoundaryProbes.from_words((((1,), (1, 2)),), 2)
+    positions = range(len(probe.alphabet))
+    second = [7 if c == (2, 3) else 0 for c in probe.alphabet]
+
+    # Review follow-up: mappings and sets must be rejected as TypeError.
+    with pytest.raises(TypeError):
+        probe.evaluate([{i: "bad" for i in positions}, second], 5)
+    with pytest.raises(TypeError):
+        probe.evaluate([set(positions), second], 5)
+    with pytest.raises(TypeError):
+        probe.evaluate({0: list(positions), 1: second}, 5)
+
+    # Masked rows with missing entries must be rejected before the numeric path.
+    with pytest.raises(ValueError, match="masked"):
+        probe.evaluate([np.ma.array(list(positions), mask=True), second], 5)
+    partial_mask = [True] + [False] * (len(probe.alphabet) - 1)
+    with pytest.raises(ValueError, match="masked"):
+        probe.evaluate([np.ma.array(list(positions), mask=partial_mask), second], 5)
+
+    # Unordered containers in constructor and from_words.
+    with pytest.raises(TypeError):
+        LieBoundaryProbes({(((1,),),): "bad"}, 2)
+    with pytest.raises(TypeError):
+        LieBoundaryProbes([{(1,): "bad"}], 2)
+    with pytest.raises(TypeError):
+        LieBoundaryProbes([({(1,)},)], 2)
+    with pytest.raises(TypeError):
+        LieBoundaryProbes([(({1: "bad"},),)], 2)
+    with pytest.raises(TypeError):
+        LieBoundaryProbes.from_words({((1,),)}, 2)
+    with pytest.raises(TypeError):
+        LieBoundaryProbes.from_words([{(1,)}], 2)
+    with pytest.raises(TypeError):
+        LieBoundaryProbes.from_words([({1: "bad"},)], 2)

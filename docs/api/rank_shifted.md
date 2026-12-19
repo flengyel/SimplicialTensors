@@ -103,7 +103,9 @@ specified coefficient of the [ordered cut contraction](../research/curtis_moore_
 
 Degrees, simplicial indices, and cuts must be exact integers (accepting Python,
 NumPy, and SymPy integers, and rejecting Booleans and floating-point values
-with `TypeError`). Within a degree-$q$ factor, cuts must be strictly increasing
+with `TypeError`). Cuts, words, probe factors, and assignment rows must be
+ordered positional sequences or iterators (mappings and unordered sets raise
+`TypeError`). Within a degree-$q$ factor, cuts must be strictly increasing
 entries of $\{1,\ldots,q\}$ (empty tuples are valid); `cut_face_preimages`
 takes target cuts in $\{1,\ldots,q-1\}$ for $q\ge1$. Faces, inverse faces,
 normalized boundaries, and contraction probes require $q\ge1$, while
@@ -115,5 +117,6 @@ provides `LieBoundaryProbes` to evaluate left-commutator boundary polynomials on
 factored cut probes in target degree $q\ge0$ (source degree $q+1$). Every cut
 choice is validated before deduplication. `evaluate(assignments, modulus)`
 requires an integer modulus $2\le m\le128$ and exactly `weight` one-dimensional
-rows of exact integers (matching `len(alphabet)`), reducing signed and
-arbitrary-precision integers modulo $m$ before fixed-width recurrence arithmetic.
+rows of exact integers (matching `len(alphabet)`), rejecting masked rows with
+missing values (`ValueError`) and reducing signed and arbitrary-precision
+integers modulo $m$ before fixed-width recurrence arithmetic.
