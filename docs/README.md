@@ -49,6 +49,7 @@ ancillary computations, and submission packages.
 
 ## Development
 
+- [WSL2 development and verification guide](development/wsl2_development.md)
 - [Partition-weight computation and OEIS preparation review](development/partition_weight_minima/README.md)
 - [Tensor geometry review and validation, 2026-12-17](development/tensor_geometry_review/README.md)
 - [Shell setup and repository commands](development/no_terminal_troubleshooting.md)

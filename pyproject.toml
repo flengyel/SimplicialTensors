@@ -12,6 +12,9 @@ dependencies = [
     "scipy",
 ]
 
+[project.optional-dependencies]
+dev = ["pytest", "ruff", "mypy", "bandit"]
+
 [tool.setuptools]
 package-dir = {"" = "src"}
 packages = ["simplicial_tensors", "simplicial_tensors.notebooks"]

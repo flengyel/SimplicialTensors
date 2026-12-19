@@ -38,11 +38,20 @@ git clone https://github.com/flengyel/SimplicialTensors.git
 cd SimplicialTensors
 python -m venv .venv
 . .venv/bin/activate
+python -m pip install --upgrade pip
 python -m pip install -e .
 ```
 
+For testing and static quality checks, install the developer extras:
+
+```sh
+python -m pip install -e '.[dev]'
+```
+
 On Windows PowerShell, activate the environment with
-`.\.venv\Scripts\Activate.ps1`.
+`.\.venv\Scripts\Activate.ps1` and install with `python -m pip install -e ".[dev]"`.
+See the [WSL2 development guide](docs/development/wsl2_development.md) for
+interpreter verification, CI commands, isolated wheel checks, and recovery steps.
 
 Additional dependencies belong to individual experiments. Graph scripts
 use NetworkX. Plotting and statistical scripts may require Matplotlib,
@@ -232,7 +241,7 @@ conventions.
 ## Tests and development
 
 ```sh
-python -m pip install pytest
+python -m pip install -e '.[dev]'
 python -m pytest -q
 ```
 
