@@ -6,6 +6,12 @@ its dependencies, output, and known execution or interpretation limits.
 
 ## Scripts and notebooks
 
+- `experiments/arithmetic_tensor_geometry/run_atg.py` — [Run the arithmetic tensor geometry examples by chapter](experiments/arithmetic_tensor_geometry/run_atg.md).
+- `experiments/arithmetic_tensor_geometry/tensors.py` — [Local maps, ranks, interpolation and simplicial boundaries](experiments/arithmetic_tensor_geometry/tensors.md).
+- `experiments/arithmetic_tensor_geometry/plane.py` — [Planar costs and optimal placement](experiments/arithmetic_tensor_geometry/plane.md).
+- `experiments/arithmetic_tensor_geometry/errors.py` — [Norm errors and divisibility](experiments/arithmetic_tensor_geometry/errors.md).
+- `experiments/arithmetic_tensor_geometry/places.py` — [Traces, heights and local prices](experiments/arithmetic_tensor_geometry/places.md).
+- `experiments/arithmetic_tensor_geometry/applications.py` — [Finite calculations from the applications chapters](experiments/arithmetic_tensor_geometry/applications.md).
 - `experiments/integral_tensor_homology/fiber_experiments.py` — [Integral finite-fiber homology and the exhaustive surjection study](experiments/fiber_experiments.md).
 - `experiments/integral_tensor_homology/occupancy/occupancy_compression.py` — [Occupancy homology from counts and a lexicographic prefix](experiments/occupancy_compression.md).
 - `experiments/integral_tensor_homology/occupancy/occupancy_6_4.py` — [Full 3,480-function comparison](experiments/occupancy_6_4.md).

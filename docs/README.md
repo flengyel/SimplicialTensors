@@ -22,6 +22,7 @@ commands run from the repository root unless a page specifies another directory.
 [The experiment catalog](experiments_catalog.md) lists scripts, notebook documents,
 and stored results. Each linked guide describes inputs, dependencies, commands,
 outputs, and interpretation. Useful starting points are the
+[arithmetic tensor geometry exercises](experiments/arithmetic_tensor_geometry/run_atg.md),
 [integral finite-fiber experiments](experiments/fiber_experiments.md),
 [occupancy compression](experiments/occupancy_compression.md),
 [homology examples](experiments/homology_basis.md),

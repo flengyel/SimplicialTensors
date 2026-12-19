@@ -12,6 +12,8 @@ Research scripts also compute boundary ranks of ordered adjacency matrices.
 The [tensor geometry studies](docs/api/tensor_geometry.md) compute finite-fiber
 moments, Hermitian Gram operators, arithmetic multiplicities, and the geometric
 cost of applying a diagonal boundary.
+The [arithmetic tensor geometry exercises](docs/experiments/arithmetic_tensor_geometry/run_atg.md)
+include an exhaustive comparison of simplicial boundaries for two tensors with equal cut ranks.
 The [partition-weight experiment](docs/experiments/partition_weight_minima.md)
 computes the least total positive integer weight that distinguishes every set
 partition by its sum of squared block weights. Its first seven minima are
