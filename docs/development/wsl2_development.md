@@ -75,7 +75,11 @@ are absent.
 ## Isolated wheel test
 
 Build a wheel in a fresh temporary directory and verify installation in an
-empty environment containing only core runtime dependencies:
+empty environment containing only core runtime dependencies. `tests/wheel_smoke.py`
+imports all six `simplicial_tensors.notebooks` adapters from the installed
+wheel, verifies that every loaded module resolves outside the checkout, and
+runs the core runnable modules (including both finite-difference analyses
+without Dask):
 
 ```bash
 W=$(mktemp -d /tmp/simplicial-wheel.XXXXXXXX)
@@ -88,6 +92,22 @@ P="$W/env/bin/python"
 (
   cd "$W"
   "$P" -I "$ROOT/tests/wheel_smoke.py"
+)
+```
+
+To also exercise explicit nontrivial horn coordinate-set enumeration in
+`simplicial_tensors.notebooks.horn_map_reduce`, install the same wheel with
+optional `dask[bag]` in a separate virtual environment:
+
+```bash
+python3 -m venv "$W/optional"
+D="$W/optional/bin/python"
+"$D" -m pip install "$W"/dist/*.whl 'dask[bag]'
+"$D" -m pip check
+(
+  cd "$W"
+  "$D" -I "$ROOT/tests/wheel_smoke.py"
+  "$D" -I -m simplicial_tensors.notebooks.horn_map_reduce
 )
 ```
 

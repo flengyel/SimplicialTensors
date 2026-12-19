@@ -46,8 +46,10 @@ The [CoCalc notebook](../../experiments/notebooks/cocalc_compatible_tensor_ops.i
 
 ## Shape validation
 
-Both symbolic tensor backends check that supplied storage matches the declared
-shape and copy it into an object array. Shapes have at least one axis and
+Both symbolic tensor backends and the CoCalc adapter delegate to the same
+shared validation, checking that supplied storage matches the declared
+shape and copying it into an object array. Shapes have at least one axis and
 nonnegative integer lengths; exact integer-index scalars are accepted. Boolean
-or nonintegral lengths and mismatched data are rejected. Zero-length axes are
-accepted so that the output of a degree-zero face or boundary can be stored.
+or nonintegral lengths (such as `(True, 2)`, `(2.4, 3)`, or `("2", 3)`) and
+mismatched data are rejected. Zero-length axes are accepted so that the output
+of a degree-zero face or boundary can be stored.

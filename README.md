@@ -138,10 +138,13 @@ Import these modules through `simplicial_tensors`, for example
 The package root lazily exports the numeric, symbolic, adjoint,
 architecture, introspection, homology, graph, and rank-shifted modules.
 The other modules are available through their full submodule paths.
-The `simplicial_tensors.notebooks` namespace ships the CoCalc and homology
-adapters and the finite-difference analysis helpers. Notebook documents
-live in `experiments/notebooks/`. The Dask analysis helpers require Dask;
-the CoCalc and homology adapters use the package dependencies.
+The `simplicial_tensors.notebooks` namespace ships the CoCalc, homology,
+finite-difference analysis, and horn coordinate adapters. Notebook documents
+live in `experiments/notebooks/`. All six notebook adapters import with the
+core package dependencies; exact missing-index counts and canonical paths run
+without Dask, while explicit nontrivial horn coordinate-set enumeration in
+`horn_map_reduce.compute_missing_indices_dask` lazily imports optional
+`dask[bag]`.
 
 `tensor_ops` has a private generator initialized with seed 123.
 After NumPy and SymPy initialization, importing it leaves Python's and
