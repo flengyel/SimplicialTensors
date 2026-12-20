@@ -18,9 +18,8 @@ from .rank_shifted import SparseTensor
 from .tensor_chain_complex import (
     _columns,
     _fraction,
+    _generated_chain_complex_with_records,
     _input_tensor,
-    _normalized_images,
-    generated_chain_complex,
 )
 
 __all__ = ["KernelSequence", "kernel_sequence", "realize_kernel", "simplex_chain_complex"]
@@ -105,12 +104,12 @@ def kernel_sequence(tensor, *, modulus=None):
     field = ExactField(modulus)
     tensor = _input_tensor(tensor, field)
     source = simplex_chain_complex(tensor.degree, modulus=field.modulus)
-    image = generated_chain_complex(tensor, modulus=field.modulus)
+    image, records = _generated_chain_complex_with_records(tensor, modulus=field.modulus)
     labels, matrices, kernels, realization = [], [], [], []
     for q, dimension in enumerate(source.dimensions):
         if q < len(image.dimensions):
             coordinates = image.ambient_bases[q]
-            columns = [value for _, value in _normalized_images(tensor, q)]
+            columns = [value for _, value in records[q]]
             matrix = _columns(columns, coordinates, field)
             image_coordinates = field.coordinates(image.lifts[q], matrix)
         else:

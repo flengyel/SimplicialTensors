@@ -272,3 +272,80 @@ def test_native_sage_preparsed_integer_and_exact_rational_inputs(modulus):
         field.scalar(sage.RR(1) / 5)
     with pytest.raises(TypeError, match="integer"):
         simplex_chain_complex(sage.RR(2))
+
+
+@pytest.mark.parametrize("modulus", [None, 2, 3])
+def test_kernel_sequence_evaluates_normalized_images_once_per_degree(monkeypatch, modulus):
+    from simplicial_tensors import tensor_chain_complex
+
+    orig_norm_images = tensor_chain_complex._normalized_images
+    orig_sparse_normalize = SparseTensor.normalize
+
+    cases = [
+        ("dense_3x3", np.array([[0, 1, 0], [0, 1, 1], [1, 1, 2]], dtype=object), 2, 2),
+        ("sparse_shifted", SparseTensor(2, (1, 2), {(0, 0): 1, (1, 2): 3, (2, 3): 5}), 2, 2),
+        ("zero_above_order", SparseTensor.zero(3, (0, 0)), 3, 2),
+        ("nonzero_above_order", SparseTensor(3, (0, 0), {(0, 1): 1, (2, 3): 2}), 3, 2),
+    ]
+    for label, tensor, n, order in cases:
+        seen_degrees: list[int] = []
+        normalize_calls = 0
+
+        def spy_norm_images(t, degree):
+            seen_degrees.append(degree)
+            return orig_norm_images(t, degree)
+
+        def spy_normalize(self):
+            nonlocal normalize_calls
+            normalize_calls += 1
+            return orig_sparse_normalize(self)
+
+        monkeypatch.setattr(tensor_chain_complex, "_normalized_images", spy_norm_images)
+        monkeypatch.setattr(SparseTensor, "normalize", spy_normalize)
+
+        seq = kernel_sequence(tensor, modulus=modulus)
+        _check_sequence(seq)
+        top = min(n, order)
+        assert seen_degrees == list(range(top + 1)), (label, modulus, seen_degrees)
+        expected_normalizations = sum(comb(n + 1, q + 1) for q in range(top + 1))
+        assert normalize_calls == expected_normalizations, (label, modulus, normalize_calls)
+
+
+def test_p3_path_adjacency_preserves_coordinates_zero_rows_and_homology(monkeypatch):
+    from simplicial_tensors import tensor_chain_complex
+
+    p3 = np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]], dtype=object)
+    orig_norm_images = tensor_chain_complex._normalized_images
+    orig_sparse_normalize = SparseTensor.normalize
+
+    for modulus, expected_betti in ((None, (0, 0, 0)), (2, (0, 1, 0))):
+        seen_degrees: list[int] = []
+        normalize_calls = 0
+
+        def spy_norm_images(t, degree):
+            seen_degrees.append(degree)
+            return orig_norm_images(t, degree)
+
+        def spy_normalize(self):
+            nonlocal normalize_calls
+            normalize_calls += 1
+            return orig_sparse_normalize(self)
+
+        monkeypatch.setattr(tensor_chain_complex, "_normalized_images", spy_norm_images)
+        monkeypatch.setattr(SparseTensor, "normalize", spy_normalize)
+
+        seq = kernel_sequence(p3, modulus=modulus)
+        _check_sequence(seq)
+        assert seen_degrees == [0, 1, 2]
+        assert normalize_calls == comb(3, 1) + comb(3, 2) + comb(3, 3)
+
+        assert seq.tensor_bases[2] == ((1, 2), (2, 1))
+        assert seq.image.ambient_bases[2] == ((1, 2), (2, 1))
+        assert seq.quotient.homology().homology_dimensions == expected_betti
+        assert seq.image.homology().homology_dimensions == expected_betti
+        if modulus is None:
+            assert seq.g_matrices[2] == sp.ImmutableMatrix([[2], [2]])
+            assert seq.image.lifts[2].shape == (2, 1)
+        else:
+            assert seq.g_matrices[2] == sp.ImmutableMatrix.zeros(2, 1)
+            assert seq.image.lifts[2] == sp.ImmutableMatrix.zeros(2, 0)
