@@ -227,7 +227,7 @@ class HermiteResult:
         return True
 
 
-def column_hnf(value):
+def column_hnf(value, *, _observer=None):
     """Compute the column Hermite basis, preserving its integral lattice.
 
     The Euclidean algorithm works from the bottom row upward and places
@@ -238,14 +238,28 @@ def column_hnf(value):
     m, n = A.shape
     work = [[int(A[i, j]) for j in range(n)] for i in range(m)]
     transform = _identity(n)
+    if _observer is not None:
+        _observer.on_init(work=work, right=transform, inverse_peak_observable=False)
 
     def swap(a, b):
+        if a == b:
+            return
         _swap_columns(work, a, b)
         _swap_columns(transform, a, b)
+        if _observer is not None:
+            _observer.on_op("swap_col")
 
     def add(target, source, multiple):
+        if not multiple:
+            return
         _add_column(work, target, source, multiple)
         _add_column(transform, target, source, multiple)
+        if _observer is not None:
+            _observer.on_op(
+                "add_col",
+                work_slice=(row[target] for row in work),
+                right_slice=(row[target] for row in transform),
+            )
 
     offset = n
     for row in range(m - 1, -1, -1):
@@ -265,6 +279,8 @@ def column_hnf(value):
         if work[row][pivot_col] < 0:
             _negate_column(work, pivot_col)
             _negate_column(transform, pivot_col)
+            if _observer is not None:
+                _observer.on_op("neg_col")
         pivot = work[row][pivot_col]
         for j in range(pivot_col + 1, n):
             add(j, pivot_col, -(work[row][j] // pivot))
@@ -339,7 +355,7 @@ class SmithResult:
         return all(D[i, i] != 0 for i in range(self.rank))
 
 
-def smith_normal_form(value):
+def smith_normal_form(value, *, _observer=None):
     """Compute Smith normal form by witnessed integer row/column operations.
 
     A pivot is cleared by Euclidean division.  If it does not divide an
@@ -350,22 +366,44 @@ def smith_normal_form(value):
     m, n = A.shape
     work = [[int(A[i, j]) for j in range(n)] for i in range(m)]
     left, right = _identity(m), _identity(n)
+    if _observer is not None:
+        _observer.on_init(work=work, left=left, right=right, inverse_peak_observable=False)
 
     def swap_rows(a, b):
+        if a == b:
+            return
         work[a], work[b] = work[b], work[a]
         left[a], left[b] = left[b], left[a]
+        if _observer is not None:
+            _observer.on_op("swap_row")
 
     def swap_cols(a, b):
+        if a == b:
+            return
         _swap_columns(work, a, b)
         _swap_columns(right, a, b)
+        if _observer is not None:
+            _observer.on_op("swap_col")
 
     def add_row(target, source, multiple):
+        if not multiple:
+            return
         _add_row(work, target, source, multiple)
         _add_row(left, target, source, multiple)
+        if _observer is not None:
+            _observer.on_op("add_row", work_slice=work[target], left_slice=left[target])
 
     def add_col(target, source, multiple):
+        if not multiple:
+            return
         _add_column(work, target, source, multiple)
         _add_column(right, target, source, multiple)
+        if _observer is not None:
+            _observer.on_op(
+                "add_col",
+                work_slice=(row[target] for row in work),
+                right_slice=(row[target] for row in right),
+            )
 
     rank = 0
     for k in range(min(m, n)):
@@ -404,6 +442,8 @@ def smith_normal_form(value):
         if work[k][k] < 0:
             work[k] = [-x for x in work[k]]
             left[k] = [-x for x in left[k]]
+            if _observer is not None:
+                _observer.on_op("neg_row")
         rank += 1
 
     U, V, D = _matrix(left, m, m), _matrix(right, n, n), _matrix(work, m, n)
@@ -419,9 +459,9 @@ def smith_normal_form(value):
     )
 
 
-def integral_kernel(value):
+def integral_kernel(value, *, _observer=None):
     """A basis of the full integer kernel, as columns in the source lattice."""
-    smith = smith_normal_form(value)
+    smith = smith_normal_form(value, _observer=_observer)
     return smith.right[:, smith.rank :]
 
 
