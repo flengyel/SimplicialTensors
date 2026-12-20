@@ -20,8 +20,38 @@ def _load(name):
     return module
 
 
-@pytest.mark.parametrize("name", ["examples_range_tensors", "shape_generator", "simplicial_permutation_group", "n_hypergroupoid_conjecture", "Gemini_hallicination"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "examples_range_tensors",
+        "shape_generator",
+        "simplicial_permutation_group",
+        "n_hypergroupoid_conjecture",
+        "Gemini_hallicination",
+        "verify_injective_face_map",
+        "homotopy_constraint_verification",
+        "homotopy_constraint_verification_with_independence_test",
+    ],
+)
 def test_import_does_not_run_experiments(name):
+    result = subprocess.run(
+        [sys.executable, "-c", f"import runpy; runpy.run_path({str(EXPERIMENTS / (name + '.py'))!r})"],
+        capture_output=True, text=True, check=True, timeout=15,
+    )
+    assert result.stdout == ""
+    assert result.stderr == ""
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "g115_g117_full_enumeration",
+        "atlas_cospectral_scan",
+        "cospectral_proof",
+    ],
+)
+def test_graph_experiments_import_silently_when_networkx_installed(name):
+    pytest.importorskip("networkx")
     result = subprocess.run(
         [sys.executable, "-c", f"import runpy; runpy.run_path({str(EXPERIMENTS / (name + '.py'))!r})"],
         capture_output=True, text=True, check=True, timeout=15,

@@ -96,10 +96,12 @@ The homology routines use the unaugmented convention $\partial_0=0$.
 `split_normalized(t)` returns the Moore projection and the components
 of a degeneracy decomposition. `is_degen` tests whether that projection
 vanishes. `decompose_degen` uses exact rational arithmetic for integer
-and rational inputs, interprets finite floats as binary rationals, and
-uses $\mathbb F_2$ for Boolean inputs. The zero tensor in degree zero is
-the empty sum of degeneracies. `decompose_degen_numpy` supplies a
-separate least-squares calculation with a numerical reconstruction check.
+and rational inputs, interprets finite real floats as binary rationals,
+decomposes finite complex inputs via their real and imaginary parts, and
+uses $\mathbb F_2$ for Boolean inputs (raising on nonfinite or unsupported
+types). The zero tensor in degree zero is the empty sum of degeneracies.
+`decompose_degen_numpy` supplies a separate least-squares calculation with
+a numerical reconstruction check.
 
 The function `n_hypergroupoid_conjecture(shape)` evaluates
 `len(shape) < min(shape) - 1`, the horn-uniqueness threshold in the
@@ -131,13 +133,21 @@ See [the comparison experiment](docs/experiments/n_hypergroupoid_conjecture.md).
 | `tensor_chain_complex` | Normalized tensor complexes and relative horn quotients, with explicit sparse degree and shifts. |
 | `homology` | Exact normalized chain dimensions, boundary ranks, and homology dimensions of tensor-generated submodules and relative horn quotients over $\mathbb Q$ or a prime field. |
 | `rank_shifted` | Sparse rational tensors in a declared simplicial degree, graph representations, and a circle generator. |
-| `graph_ops` | Graph incidence homology from tensor faces, deletion-chain homology over $\mathbb F_2$, and ordered boundary-rank distributions. |
+| `graph_ops` | Graph incidence homology from tensor faces, packed binary row operations and mod-2 boundary ranks, deletion-chain homology over $\mathbb F_2$, and ordered boundary-rank distributions. |
+| `sphere_cuts` | Cut-word faces, degeneracies, normalized boundaries, and contraction preimages for simplicial sphere-cut complexes. |
+| `lie_boundary_probes` | Exact finite-field evaluation of Lie boundary probes built from sphere-cut words. |
 
 Import these modules through `simplicial_tensors`, for example
 `from simplicial_tensors.adjoint_ops import face_adjoint`.
-The package root lazily exports the numeric, symbolic, adjoint,
-architecture, introspection, homology, graph, and rank-shifted modules.
-The other modules are available through their full submodule paths.
+The package root lazily exports the 19 modules listed in `simplicial_tensors.__all__`:
+`tensor_ops`, `symbolic_tensor_ops`, `adjoint_ops`, `architecture_ops`,
+`introspection_ops`, `tensor_geometry`, `chain_complex`, `chain_maps`,
+`kernel_sequences`, `hypergraph_homology`, `tensor_chain_complex`,
+`integer_linalg`, `integral_tensor_complex`, `fiber_compression`, `homology`,
+`rank_shifted`, `graph_ops`, `sphere_cuts`, and `lie_boundary_probes`.
+The remaining library modules (`sagemath_compatible_tensor_ops` and
+`cyclic_tensor_ops`) are imported via their full submodule paths (e.g.,
+`from simplicial_tensors import cyclic_tensor_ops`).
 The `simplicial_tensors.notebooks` namespace ships the CoCalc, homology,
 finite-difference analysis, and horn coordinate adapters. Notebook documents
 live in `experiments/notebooks/`. All six notebook adapters import with the

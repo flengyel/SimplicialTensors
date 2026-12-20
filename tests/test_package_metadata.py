@@ -100,6 +100,25 @@ def test_each_experiment_script_has_dedicated_doc_page() -> None:
     missing_docs = sorted(stem for stem in expected_doc_stems if stem not in docs)
     assert not missing_docs, f"Missing documentation pages for experiment scripts: {missing_docs}"
 
+    # Verify full relative script paths in docs/experiments_catalog.md map to existing docs.
+    catalog_text = (REPO_ROOT / "docs" / "experiments_catalog.md").read_text(encoding="utf-8")
+    catalog_links = dict(
+        re.findall(r"^- `([^`]+)`[^\n]*?\[[^\]]+\]\(([^)]+)\)", catalog_text, flags=re.MULTILINE)
+    )
+    missing_full_path_docs = sorted(s for s in scripts if s not in catalog_links)
+    assert not missing_full_path_docs, (
+        f"Experiment scripts missing full-path doc links in catalog: {missing_full_path_docs}"
+    )
+    unreferenced = []
+    for script in sorted(scripts):
+        doc_rel = catalog_links[script].split("#")[0]
+        doc_path = (REPO_ROOT / "docs" / doc_rel).resolve()
+        assert doc_path.is_file(), f"Catalog links {script} to missing doc {doc_rel}"
+        doc_text = doc_path.read_text(encoding="utf-8")
+        if script not in doc_text and pathlib.Path(script).name not in doc_text:
+            unreferenced.append((script, doc_rel))
+    assert not unreferenced, f"Linked docs do not reference their script: {unreferenced}"
+
 
 def test_notebook_artifacts_are_outside_installed_sources() -> None:
     assert not list((REPO_ROOT / "src").rglob("*.ipynb"))

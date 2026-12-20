@@ -14,8 +14,15 @@ commands run from the repository root unless a page specifies another directory.
 - [Degeneracy membership and Moore projection](api/is_degen.md)
 - [Exact generated and relative homology](api/homology.md)
 - [Sparse shifted tensors and graph chains](api/rank_shifted.md)
-- [Boundary adjoints, regularization, and synthesis](api/boundary_homeostasis.md)
+- [Boundary adjoints, regularization, synthesis, and network diagnostics](api/boundary_homeostasis.md)
 - [SageMath-compatible operations and the CoCalc adapter](api/sagemath_compatible_tensor_ops.md)
+
+Additional core library modules documented in [the root README](../README.md#library-modules)
+and their source docstrings include `sphere_cuts` (sphere-cut words and
+contractions), `lie_boundary_probes` (finite-field Lie boundary probe
+evaluation), `cyclic_tensor_ops` (per-axis faces, degeneracies, and cyclic
+shifts), and `architecture_ops` (feed-forward network balance and path-diamond
+diagnostics).
 
 ## Experiments and notebooks
 
@@ -43,6 +50,11 @@ outputs, and interpretation. Useful starting points are the
 - [Comparisons with induced paths and cycles](research/cospectral_comparison.md)
 - [Dendroidal homology and the array presheaf](research/dendroidal_homology.md)
 - [Spectrum of the diagonal tensor boundary](research/exact_boundary_spectrum.md)
+- [Lie homology at composite weights](research/composite_weight_tensor_lie_homology.md)
+- [Lifting a weight-25 Curtis source at five](research/curtis_moore_lifts_at_five.md)
+- [The weight-125 Curtis boundary in the one-cut quotient](research/curtis_one_cut_at_five.md)
+- [Prime-weight tensor Lie homology from a permutation module](research/prime_weight_tensor_lie_homology.md)
+- [Four unstable sphere groups and one order at the prime two](research/unstable_sphere_groups_at_two.md)
 
 The [manuscript guide](../tex/README.md) identifies the drivers, build commands,
 ancillary computations, and submission packages.

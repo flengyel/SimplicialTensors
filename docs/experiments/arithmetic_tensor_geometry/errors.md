@@ -48,7 +48,25 @@ and this suffices for the entire matrix.
 Each row's squared error is at most the sum of the first three terms
 of $\sum_{k\ge 1}8^{-2k}$. Averaging the four rows gives a squared
 relative error strictly below $1/63$. The smaller error in the second
-case requires twice as many denominator bits.
+case requires twice as many denominator bits, illustrating the cost in
+denominators when reducing approximation error at fixed divisibility.
+
+For comparison with a conjugate trace decomposition, see
+[quadratic transfer](places.md#quadratic-transfer). For integral tensors
+$A,B$ let $T^\pm=A\pm\sqrt{2}\,B$. If $T^+$ approximates $Y$ and $V$
+approximates $T^-$, then
+
+$$
+Y = -V + 2A + \bigl[(Y - T^+) + (V - T^-)\bigr].
+$$
+
+The trace $2A$ is even, and in general the triangle inequality bounds the
+combined residual norm by $\|Y - T^+\|_F + \|V - T^-\|_F$. In the specific
+`quadratic_transfer` example of Chapter 11, $T^+$ has trace $6728Y$ and
+$V = 6727Y$, where the two residuals $Y - T^+$ and $V - T^-$ cancel each other
+exactly (combined error $0$); that exact cancellation is a special property of
+the chosen conjugate example rather than a consequence of the general triangle
+bound.
 
 ## Rank retained across a cut
 

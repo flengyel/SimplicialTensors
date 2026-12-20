@@ -44,9 +44,11 @@ $N=n!\,S(k+1,n+1)$ where $S$ is a Stirling number of the second kind.
 starting at $(m,\ldots,m)$ with $m=\min_i t_i$ and ending at the sorted target
 $t$. Each unit increment minimizes `(N(candidate, horn_j), candidate)` in
 lexicographic order, which fills coordinates from right to left and achieves
-the minimum count at every fixed step among all feasible shapes. `horn_j` is
-validated even when no move is made and forwarded through path selection and
-count calls.
+the minimum count at every fixed step among all feasible shapes (see the
+right-to-left exchange proof in
+[Batch 2 §4](../development/Gemini4-Nano-Batch2.md#4-canonical-path-and-exact-differences)).
+`horn_j` is validated even when no move is made and forwarded through path
+selection and count calls.
 
 Choosing among tied greedy moves changes later counts and higher differences.
 For target `(5, 4, 3, 3)` (sorted `(3, 3, 4, 5)`, starting at `(3, 3, 3, 3)`),
