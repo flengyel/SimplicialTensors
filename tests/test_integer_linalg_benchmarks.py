@@ -166,12 +166,18 @@ def test_bounded_probe_subprocess_censors_cleanly_and_reports_limits() -> None:
         mem_mb=1024,
     )
     assert rec["status"] == "censored_bits"
+    assert rec["censoring_reason"] == "max_bits_exceeded_during_operation"
+    assert rec["censored_at_init"] is False
+    assert rec["exceeded_phase"] == "operation"
     assert rec["rank"] == "unknown"
+    assert rec["nullity"] == "unknown"
     assert rec["verified"] is None
     assert rec["verification_status"] == "skipped"
     assert rec["observer_comparison_status"] == "skipped"
     assert rec["observed_lower_bound_bits"] > 10
-    assert rec["last_completed_step"] >= 0
+    assert rec["last_completed_step"] >= 1
+    assert rec["completed_operations"] == rec["last_completed_step"]
+    assert rec["op_counts"]["total_ops"] == rec["completed_operations"]
     assert rec["exceeded_at_step"] == rec["last_completed_step"] + 1
     assert "mem_limit_applied" in rec["limits_applied"]
     assert rec["limits_applied"]["max_bits_applied"] is True
@@ -190,7 +196,14 @@ def test_cli_rejects_invalid_controls_with_nonzero_exit() -> None:
         ["--suite", "smoke", "--routines", "nonexistent_routine", "--no-write"],
         ["--suite", "smoke", "--skip-growth", "--skip-timing", "--no-write"],
         ["--suite", "dense", "--seeds", "", "--sizes", "4", "--no-write"],
+        ["--suite", "dense", "--seeds", "-1", "--sizes", "1", "--no-write"],
+        ["--suite", "dense", "--seeds", "0,-5", "--sizes", "1", "--no-write"],
+        ["--suite", "probe", "--probe-seed", "-1", "--probe-sizes", "1", "--no-write"],
         ["--suite", "probe", "--probe-sizes", "", "--no-write"],
+        ["--suite", "probe", "--probe-sizes", "1", "--routines", "smith_normal_form", "--no-write"],
+        ["--suite", "probe", "--probe-sizes", "1", "--routines", "integral_kernel", "--no-write"],
+        ["--suite", "probe", "--probe-sizes", "1", "--routines", "column_hnf,smith_normal_form", "--no-write"],
+        ["--suite", "all", "--routines", "smith_normal_form", "--probe-sizes", "1", "--no-write"],
     )
     for argv in invalid_argvs:
         proc = subprocess.run(
@@ -968,3 +981,238 @@ def test_enclosing_checkout_ignored_module_and_source_identity_binding(
     assert prov_modified["impl_source_identity_status"] == "modified_tracked_git_file"
     with pytest.raises(bench.RevisionMismatchError):
         bench._check_expected_impl_rev(prov_modified, sha)
+
+
+def test_zero_size_and_seed_zero_and_timeout_parameter_reporting() -> None:
+    # Seed 0 and size 0 are valid for dense and probe suites; zero stays distinct from 'unknown'.
+    proc_dense = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "experiments.integer_linalg_benchmarks",
+            "--suite",
+            "dense",
+            "--seeds",
+            "0",
+            "--sizes",
+            "0",
+            "--routines",
+            "column_hnf,integral_kernel",
+            "--warmup",
+            "0",
+            "--repeats",
+            "1",
+            "--timeout",
+            "15",
+            "--no-write",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert proc_dense.returncode == 0, proc_dense.stderr
+    rep_d = json.loads(proc_dense.stdout)
+    assert rep_d["overall_status"] == "passed"
+    assert rep_d["parameters"]["probe_timeout_s"] == 15.0
+    assert rep_d["parameters"]["worker_timeout_s"] == 120.0
+    assert rep_d["parameters"]["regular_routines"] == ["column_hnf", "integral_kernel"]
+    assert rep_d["parameters"]["probe_routine"] is None
+    for rec in rep_d["growth"] + rep_d["timings"]:
+        assert rec["status"] == "completed"
+        assert rec["rank"] == 0 and rec["nullity"] == 0
+
+    proc_probe = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "experiments.integer_linalg_benchmarks",
+            "--suite",
+            "probe",
+            "--probe-seed",
+            "0",
+            "--probe-sizes",
+            "0",
+            "--timeout",
+            "15",
+            "--no-write",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert proc_probe.returncode == 0, proc_probe.stderr
+    rep_p = json.loads(proc_probe.stdout)
+    assert rep_p["overall_status"] == "passed"
+    assert rep_p["parameters"]["routines"] == ["column_hnf"]
+    assert rep_p["parameters"]["regular_routines"] == []
+    assert rep_p["parameters"]["probe_routine"] == "column_hnf"
+    assert rep_p["parameters"]["probe_timeout_s"] == 15.0
+    assert rep_p["parameters"]["worker_timeout_s"] == 120.0
+    assert rep_p["probes"][0]["rank"] == 0 and rep_p["probes"][0]["nullity"] == 0
+
+    with pytest.raises(ValueError, match="column_hnf"):
+        bench.run_bounded_probe_subprocess(0, 1, routine="smith_normal_form")
+
+
+def test_bit_stop_init_vs_later_and_mem_limit_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Step-0 initialization bit stop: dense_matrix(20261219, 4) has entries in [-5, 5] (3 bits).
+    rec_init = bench.run_bounded_probe_subprocess(
+        20261219, 4, max_bits=2, timeout_s=20.0, mem_mb=1024
+    )
+    assert rec_init["status"] == "censored_bits"
+    assert rec_init["censored_at_init"] is True
+    assert rec_init["exceeded_phase"] == "initialization"
+    assert rec_init["censoring_reason"] == "max_bits_exceeded_at_init"
+    assert rec_init["exceeded_at_step"] == 0
+    assert rec_init["last_completed_step"] == 0
+    assert rec_init["completed_operations"] == 0
+    assert rec_init["op_counts"]["total_ops"] == 0
+    assert rec_init["observed_lower_bound_bits"] > 2
+    assert rec_init["rank"] == "unknown" and rec_init["nullity"] == "unknown"
+
+    # Simulated RLIMIT_AS installation failure is reported honestly as False with note.
+    def fail_setrlimit(res_id: int, limits: tuple[int, int]) -> None:
+        raise OSError("simulated setrlimit failure")
+
+    monkeypatch.setattr(bench.resource, "setrlimit", fail_setrlimit)
+    applied, note = bench._apply_mem_limit(1024)
+    assert applied is False
+    assert "Failed to apply RLIMIT_AS" in note
+
+
+def test_probe_pre_reply_timeout_and_mixed_censoring_vs_failure(tmp_path: Path) -> None:
+    # Deterministic pre-reply timeout: parent timeout applied, worker controls 'unknown'.
+    sleeper = tmp_path / "sleep_worker.sh"
+    sleeper.write_text("#!/bin/sh\ncat >/dev/null\nsleep 5\n", encoding="utf-8")
+    sleeper.chmod(sleeper.stat().st_mode | stat.S_IXUSR)
+
+    proc_to = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "experiments.integer_linalg_benchmarks",
+            "--suite",
+            "probe",
+            "--probe-sizes",
+            "1",
+            "--timeout",
+            "0.2",
+            "--impl-python",
+            str(sleeper),
+            "--no-write",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert proc_to.returncode == 0, proc_to.stderr
+    rep_to = json.loads(proc_to.stdout)
+    assert rep_to["overall_status"] == "completed_with_censoring"
+    assert rep_to["summary"] == {"total_records": 1, "completed": 0, "censored": 1, "failed": 0}
+    prec = rep_to["probes"][0]
+    assert prec["status"] == "censored_timeout"
+    assert prec["censoring_reason"] == "timeout_exceeded"
+    assert prec["limits_applied"]["timeout_s_applied"] is True
+    assert prec["limits_applied"]["max_bits_applied"] == "unknown"
+    assert prec["limits_applied"]["mem_limit_applied"] == "unknown"
+    assert prec["rank"] == "unknown"
+    assert prec["nullity"] == "unknown"
+    assert prec["completed_operations"] == "unknown"
+    assert prec["last_completed_step"] == "unknown"
+    assert prec["verified"] is None
+    assert prec["verification_status"] == "skipped"
+
+    # Intentional censoring alongside a completed probe exits 0 with completed_with_censoring.
+    proc_cen = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "experiments.integer_linalg_benchmarks",
+            "--suite",
+            "probe",
+            "--probe-seed",
+            "20261219",
+            "--probe-sizes",
+            "1,12",
+            "--max-bits",
+            "10",
+            "--timeout",
+            "20",
+            "--no-write",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert proc_cen.returncode == 0, proc_cen.stderr
+    rep_cen = json.loads(proc_cen.stdout)
+    assert rep_cen["overall_status"] == "completed_with_censoring"
+    assert rep_cen["summary"] == {"total_records": 2, "completed": 1, "censored": 1, "failed": 0}
+
+    # Mixed report: failure dominates censoring in both stdout (--no-write) and saved report.
+    repo_root = Path(__file__).resolve().parent.parent
+    mixed_worker = tmp_path / "mixed_probe_worker.py"
+    mixed_worker.write_text(
+        f"#!{sys.executable}\n"
+        "import io, json, sys\n"
+        f"sys.path.insert(0, {str(repo_root)!r})\n"
+        "raw = sys.stdin.read()\n"
+        "payload = json.loads(raw)\n"
+        "if payload['name'] == 'probe_s20261219_n1':\n"
+        "    sys.stderr.write('forced failure on n1\\n')\n"
+        "    raise SystemExit(2)\n"
+        "sys.stdin = io.StringIO(raw)\n"
+        "from experiments import integer_linalg_benchmarks as bench\n"
+        "bench.main(sys.argv[2:])\n",
+        encoding="utf-8",
+    )
+    mixed_worker.chmod(mixed_worker.stat().st_mode | stat.S_IXUSR)
+
+    out_dir = tmp_path / "mixed_runs"
+    for extra_args, use_file in (
+        (["--no-write"], False),
+        (["--output-dir", str(out_dir), "--tag", "mixed"], True),
+    ):
+        proc_mix = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "experiments.integer_linalg_benchmarks",
+                "--suite",
+                "probe",
+                "--probe-seed",
+                "20261219",
+                "--probe-sizes",
+                "1,12",
+                "--max-bits",
+                "10",
+                "--timeout",
+                "20",
+                "--impl-python",
+                str(mixed_worker),
+                *extra_args,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        assert proc_mix.returncode == 1
+        if use_file:
+            files = list(out_dir.glob("run_*_probe_mixed.json"))
+            assert len(files) == 1
+            rep_mix = json.loads(files[0].read_text(encoding="utf-8"))
+        else:
+            rep_mix = json.loads(proc_mix.stdout)
+        assert rep_mix["overall_status"] == "failed"
+        assert rep_mix["summary"] == {"total_records": 2, "completed": 0, "censored": 1, "failed": 1}
+        by_case = {p["case"]: p for p in rep_mix["probes"]}
+        assert by_case["probe_s20261219_n1"]["status"] == "worker_error"
+        assert by_case["probe_s20261219_n1"]["verification_status"] == "skipped"
+        assert by_case["probe_s20261219_n12"]["status"] == "censored_bits"

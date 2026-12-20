@@ -107,6 +107,10 @@ def matrix_digest(rows: list[list[int]]) -> str:
 
 def dense_matrix(seed: int, size: int) -> list[list[int]]:
     """Draw a ``size x size`` matrix in ``[-5, 5]`` with a fresh generator."""
+    if seed < 0:
+        raise ValueError(f"seed must be nonnegative, got {seed}")
+    if size < 0:
+        raise ValueError(f"size must be nonnegative, got {size}")
     return (
         np.random.default_rng(seed)
         .integers(-5, 6, size=(size, size), dtype=np.int64)
@@ -116,6 +120,10 @@ def dense_matrix(seed: int, size: int) -> list[list[int]]:
 
 def dense_rect_matrix(seed: int, rows: int, cols: int) -> list[list[int]]:
     """Draw a ``rows x cols`` matrix in ``[-5, 5]`` with a fresh generator."""
+    if seed < 0:
+        raise ValueError(f"seed must be nonnegative, got {seed}")
+    if rows < 0 or cols < 0:
+        raise ValueError(f"rows and cols must be nonnegative, got ({rows}, {cols})")
     return (
         np.random.default_rng(seed)
         .integers(-5, 6, size=(rows, cols), dtype=np.int64)
@@ -1774,6 +1782,10 @@ def run_bounded_probe_subprocess(
     expected_impl_rev: str | None = None,
 ) -> dict[str, Any]:
     """Run a bounded growth probe (e.g. 25x25, 30x30 HNF) in an isolated subprocess."""
+    if routine != "column_hnf":
+        raise ValueError(
+            f"Bounded probes support only 'column_hnf' (got {routine!r})."
+        )
     rows = dense_matrix(seed, size)
     case = BenchmarkCase(
         name=f"probe_s{seed}_n{size}",
@@ -1839,14 +1851,19 @@ def _record_failed(record: dict[str, Any]) -> bool:
 def _validate_cli_args(parser: argparse.ArgumentParser, args: argparse.Namespace) -> tuple[
     tuple[str, ...], tuple[int, ...], tuple[int, ...], tuple[int, ...]
 ]:
-    routines = tuple(r.strip() for r in args.routines.split(",") if r.strip())
-    if not routines:
-        parser.error("--routines must specify at least one routine.")
-    unknown = [r for r in routines if r not in VALID_ROUTINES]
-    if unknown:
-        parser.error(
-            f"Unknown routine(s): {', '.join(unknown)}. Valid choices: {', '.join(DEFAULT_ROUTINES)}."
-        )
+    if args.routines is None:
+        routines = ("column_hnf",) if args.suite == "probe" else DEFAULT_ROUTINES
+    else:
+        parsed_routines = [r.strip() for r in args.routines.split(",") if r.strip()]
+        if not parsed_routines:
+            parser.error("--routines must specify at least one routine.")
+        unknown = [r for r in parsed_routines if r not in VALID_ROUTINES]
+        if unknown:
+            parser.error(
+                f"Unknown routine(s): {', '.join(unknown)}. Valid choices: {', '.join(DEFAULT_ROUTINES)}."
+            )
+        routines = tuple(dict.fromkeys(parsed_routines))
+
     if args.warmup < 0:
         parser.error(f"--warmup must be >= 0 (got {args.warmup}).")
     if args.repeats < 1:
@@ -1857,6 +1874,8 @@ def _validate_cli_args(parser: argparse.ArgumentParser, args: argparse.Namespace
         parser.error(f"--timeout must be a finite positive number (got {args.timeout}).")
     if args.mem_mb < 1:
         parser.error(f"--mem-mb must be >= 1 (got {args.mem_mb}).")
+    if args.probe_seed < 0:
+        parser.error(f"--probe-seed must be a nonnegative integer (got {args.probe_seed}).")
 
     try:
         seeds = _parse_int_list(args.seeds)
@@ -1865,10 +1884,27 @@ def _validate_cli_args(parser: argparse.ArgumentParser, args: argparse.Namespace
     except ValueError as exc:
         parser.error(f"Invalid integer list argument: {exc}")
 
+    if any(s < 0 for s in seeds):
+        parser.error("--seeds entries must be nonnegative integers.")
     if any(s < 0 for s in sizes):
         parser.error("--sizes entries must be nonnegative integers.")
     if any(s < 0 for s in probe_sizes):
         parser.error("--probe-sizes entries must be nonnegative integers.")
+
+    if args.suite == "probe" and routines != ("column_hnf",):
+        parser.error(
+            f"--suite probe is Hermite-only ('column_hnf'); got --routines {','.join(routines)}."
+        )
+    if (
+        args.suite == "all"
+        and probe_sizes
+        and args.routines is not None
+        and "column_hnf" not in routines
+    ):
+        parser.error(
+            "--suite all with probes enabled requires 'column_hnf' in --routines "
+            "(bounded probes are Hermite-only)."
+        )
 
     if args.suite in ("smoke", "dense", "nullity") and args.skip_growth and args.skip_timing:
         parser.error("Cannot set both --skip-growth and --skip-timing for this suite (no work would run).")
@@ -1892,29 +1928,33 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     )
     parser.add_argument(
         "--routines",
-        default=",".join(DEFAULT_ROUTINES),
-        help="Comma-separated routines: column_hnf,smith_normal_form,integral_kernel.",
+        default=None,
+        help=(
+            "Comma-separated regular routines (column_hnf,smith_normal_form,integral_kernel). "
+            "Defaults to all three for regular suites and to column_hnf for --suite probe; "
+            "bounded probes always run column_hnf only."
+        ),
     )
     parser.add_argument(
         "--seeds",
         default=",".join(str(s) for s in DEFAULT_DENSE_SEEDS),
-        help="Comma-separated dense RNG seeds (default: 20261219,20261220,20261221).",
+        help="Comma-separated nonnegative dense RNG seeds (default: 20261219,20261220,20261221).",
     )
     parser.add_argument(
         "--sizes",
         default=",".join(str(s) for s in DEFAULT_DENSE_SIZES),
-        help="Comma-separated dense matrix sizes (default: 8,12,16,20).",
+        help="Comma-separated nonnegative dense matrix sizes (default: 8,12,16,20).",
     )
     parser.add_argument(
         "--probe-sizes",
         default=",".join(str(s) for s in DEFAULT_PROBE_SIZES),
-        help="Comma-separated bounded probe sizes for column_hnf (default: 25,30).",
+        help="Comma-separated nonnegative bounded probe sizes for column_hnf only (default: 25,30).",
     )
     parser.add_argument(
         "--probe-seed",
         type=int,
         default=20261219,
-        help="Seed for bounded 25x25 / 30x30 HNF probes (default: 20261219).",
+        help="Nonnegative RNG seed for bounded HNF probes (default: 20261219).",
     )
     parser.add_argument(
         "--probe-check-observer",
@@ -1922,7 +1962,15 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         help="Also run uninstrumented second call inside bounded probes to verify observer invariance.",
     )
     parser.add_argument("--max-bits", type=int, default=32768)
-    parser.add_argument("--timeout", type=float, default=30.0)
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=30.0,
+        help=(
+            "Wall-time timeout in seconds for bounded probes (default: 30.0). "
+            "Regular growth and timing workers use max(--timeout, 120.0) seconds."
+        ),
+    )
     parser.add_argument("--mem-mb", type=int, default=2048)
     parser.add_argument("--warmup", type=int, default=1)
     parser.add_argument("--repeats", type=int, default=3)
@@ -2164,6 +2212,10 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         "failed" if failed_count else ("completed_with_censoring" if censored_count else "passed")
     )
 
+    probes_enabled = args.suite == "probe" or (args.suite == "all" and bool(probe_sizes))
+    regular_routines = [] if args.suite == "probe" else list(routines)
+    probe_routine = "column_hnf" if probes_enabled else None
+
     report = {
         "overall_status": overall_status,
         "summary": {
@@ -2176,6 +2228,8 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         "parameters": {
             "suite": args.suite,
             "routines": list(routines),
+            "regular_routines": regular_routines,
+            "probe_routine": probe_routine,
             "seeds": list(seeds),
             "sizes": list(sizes),
             "probe_seed": args.probe_seed,
@@ -2183,6 +2237,8 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
             "probe_check_observer": bool(args.probe_check_observer),
             "max_bits": args.max_bits,
             "timeout_s": args.timeout,
+            "probe_timeout_s": args.timeout,
+            "worker_timeout_s": worker_timeout,
             "mem_mb": args.mem_mb,
             "warmup": args.warmup,
             "repeats": args.repeats,
