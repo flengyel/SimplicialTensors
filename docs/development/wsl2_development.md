@@ -55,9 +55,9 @@ Run the same test and quality checks configured in
 
 ```bash
 python -m pytest -q
-ruff check src tests --select E9,F821,F822,F823
+ruff check src tests --select F,E9
 mypy --ignore-missing-imports src/simplicial_tensors
-bandit -q -r src/simplicial_tensors -lll
+bandit -q -r src/simplicial_tensors -ll
 ```
 
 Use `python -m pytest -o addopts='' -q -ra` to inspect full pass/skip counts and

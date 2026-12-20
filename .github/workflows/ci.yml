@@ -23,11 +23,11 @@ jobs:
           python -m pip install -e '.[dev]'
           python -m pip check
       - name: Lint (ruff)
-        run: ruff check src tests --select E9,F821,F822,F823
+        run: ruff check src tests --select F,E9
       - name: Type check (mypy)
         run: mypy --ignore-missing-imports src/simplicial_tensors
       - name: Security (bandit)
-        run: bandit -q -r src/simplicial_tensors -lll
+        run: bandit -q -r src/simplicial_tensors -ll
 
   tests:
     needs: quality
