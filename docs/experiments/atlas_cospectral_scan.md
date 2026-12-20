@@ -1,20 +1,21 @@
 # Boundary-rank scan of the Graph Atlas
 
 [The script](../../experiments/atlas_cospectral_scan.py) groups NetworkX Graph
-Atlas graphs by adjacency eigenvalues rounded to six decimal places.
-It then compares pairs that NetworkX identifies as nonisomorphic.
-The spectral grouping produces candidates for cospectrality.
+Atlas graphs by adjacency eigenvalues rounded to six decimal places to select
+candidates, then confirms exact adjacency cospectrality via SymPy integer
+characteristic polynomials before comparing pairs that NetworkX identifies as
+nonisomorphic.
 
 For an ordered $N\times N$ adjacency matrix $A$, it forms
 
 $$
-B(A)=\sum_{i=0}^{N-1}d_i(A)\quad\text{over }\mathbb F_2,
+B(A)=\sum_{i=0}^{N-1}d_i(A)\quad\text{over }\mathbb F_2
 $$
 
-where $d_i$ deletes row and column $i$. Binary Gaussian elimination
-computes the matrix rank of $B(A)$, which is counted across vertex
-relabelings. This is a statistic of boundary matrices. Computing homology
-requires a specified chain complex and its differentials.
+and computes its $\mathbb F_2$ rank using `simplicial_tensors.graph_ops.boundary_rank_mod2`
+(backed by `simplicial_tensors.tensor_ops.bdry` and packed binary elimination),
+with vertex relabeling $A^p_{ij}=A_{p(i),p(j)}$. This is a statistic of
+individual boundary matrices, distinct from homology dimensions.
 
 ## Run
 
@@ -25,9 +26,9 @@ python -m pip install -e . networkx
 python experiments/atlas_cospectral_scan.py --n 6 --max_pairs 1
 ```
 
-The first pair in the six-vertex scan is G63 and G64. Exact enumeration
-gives counts `{0: 64, 2: 336, 4: 320}` and `{2: 432, 4: 288}`.
-Each total is $6!=720$.
+The first pair in the six-vertex scan is G63 and G64 (common exact
+characteristic polynomial $x^4(x - 2)(x + 2)$). Exact enumeration gives counts
+`{0: 64, 2: 336, 4: 320}` and `{2: 432, 4: 288}`. Each total is $6!=720$.
 
 | Option | Meaning | Default |
 |---|---|---:|
@@ -43,5 +44,6 @@ lowering `--exact_max_n`. Members of a sampled pair use seeds `seed`
 and `seed + 1`.
 
 Exact counts include all $N!$ permutations, including repeated
-adjacency matrices arising from automorphisms. Sampled counts estimate
-that distribution. Results are printed to standard output.
+adjacency matrices arising from automorphisms. Sampled runs are explicitly
+labeled with sample size, seeds, and ordering convention and estimate that
+distribution. Results are printed to standard output.

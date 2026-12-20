@@ -3,12 +3,13 @@
 [The experiment](../../experiments/g115_g117_full_enumeration.py) selects
 NetworkX Graph Atlas entries 115 and 117. Both have six vertices and
 seven edges. For every vertex permutation $p$, it forms $A^p_{ij}=A_{p(i),p(j)}$,
-takes the XOR sum of all six principal deletions, and computes the
-resulting $5\times5$ matrix's rank over $\mathbb F_2$.
+computes the mod-2 diagonal boundary via `simplicial_tensors.graph_ops.binary_boundary`
+(backed by `simplicial_tensors.tensor_ops.bdry`), and computes its $\mathbb F_2$
+rank using `graph_ops.pack_binary_rows` and `graph_ops.rank_binary_rows`.
 
 ## Run
 
-The program requires NumPy and NetworkX and has no command-line options.
+The program requires NumPy, SymPy, and NetworkX and has no command-line options.
 
 ```sh
 python -m pip install -e . networkx
@@ -27,9 +28,7 @@ matrix. Changing the starting vertex order permutes the full set of
 labelings, so the differing histograms distinguish these two graph
 isomorphism classes.
 
-The printed adjacency-spectrum comparison uses `numpy.linalg.eigvalsh`
-and `numpy.allclose`. It is a floating-point check. The boundary ranks
-and counts are exact, since the face entries and elimination are binary.
-
-The program implements principal deletion and binary rank locally.
-It does not call `tensor_ops`. The output counts ranks of individual boundary matrices.
+Adjacency cospectrality is verified via exact integer characteristic
+polynomials in SymPy, giving $(x - 1)(x + 1)^2(x^3 - x^2 - 5x + 1)$ for both
+G115 and G117. The boundary ranks and counts are exact over $\mathbb F_2$ and
+measure individual boundary-matrix ranks rather than homology dimensions.

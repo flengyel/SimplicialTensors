@@ -5,6 +5,8 @@ from collections.abc import Iterable
 from functools import reduce
 from itertools import combinations, permutations
 from math import gcd
+import operator
+from typing import SupportsIndex
 
 import numpy as np
 import sympy as sp
@@ -13,6 +15,18 @@ from .chain_complex import ExactField
 from .homology import GeneratedHomology
 from .rank_shifted import GraphEmbedding, SparseTensor
 from .tensor_ops import bdry
+
+__all__ = [
+    "graph_incidence_matrix",
+    "graph_chain_homology",
+    "adjacency_h1_relations",
+    "pack_binary_rows",
+    "rank_binary_rows",
+    "binary_boundary",
+    "boundary_rank_mod2",
+    "deletion_homology_mod2",
+    "boundary_rank_distribution",
+]
 
 
 def _graph_tensors(embedding: GraphEmbedding, field: ExactField):
@@ -166,12 +180,67 @@ def adjacency_h1_relations(matrix: np.ndarray) -> int:
     return reduce(gcd, coefficients, 0)
 
 
+def _exact_binary_mask(value: object) -> int:
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, SupportsIndex):
+        raise TypeError("Packed binary rows must be exact nonnegative integers.")
+    mask = operator.index(value)
+    if mask < 0:
+        raise ValueError("A packed binary row must be nonnegative.")
+    return mask
+
+
+def _as_binary_array(matrix: np.ndarray) -> np.ndarray:
+    """Reduce Boolean or exact-integer array entries modulo two before bool conversion."""
+    array = np.asarray(matrix)
+    if array.ndim == 0:
+        raise ValueError("Expected an array with at least one axis.")
+    if array.dtype == np.bool_:
+        return array.copy()
+    if array.dtype.kind in "iu":
+        return np.asarray((array & 1) != 0, dtype=bool)
+    if array.dtype == object:
+        flat_bits: list[bool] = []
+        for entry in array.flat:
+            if isinstance(entry, (bool, np.bool_)):
+                flat_bits.append(bool(entry))
+            elif isinstance(entry, SupportsIndex):
+                flat_bits.append(bool(operator.index(entry) & 1))
+            else:
+                raise TypeError("Binary reduction requires Boolean or exact integer entries.")
+        return np.array(flat_bits, dtype=bool).reshape(array.shape)
+    raise TypeError("Binary reduction requires Boolean or exact integer entries.")
+
+
+def pack_binary_rows(matrix: np.ndarray) -> tuple[int, ...]:
+    """Pack a two-dimensional binary or integer matrix mod 2 into row bit masks.
+
+    Column ``j`` is stored in bit ``j`` of each row's Python integer mask,
+    supporting arbitrary column counts beyond 64 bits.
+    """
+    bits = _as_binary_array(matrix)
+    if bits.ndim != 2:
+        raise ValueError("Expected a two-dimensional matrix for binary row packing.")
+    packed: list[int] = []
+    for row in bits:
+        mask = 0
+        for col in np.flatnonzero(row).tolist():
+            mask |= 1 << col
+        packed.append(mask)
+    return tuple(packed)
+
+
+def binary_boundary(matrix: np.ndarray) -> np.ndarray:
+    """Return the mod-2 diagonal boundary ``bdry`` after reducing entries mod 2."""
+    bits = _as_binary_array(matrix)
+    if any(dim == 0 for dim in bits.shape):
+        raise ValueError("Expected nonempty axes for the diagonal boundary.")
+    return bdry(bits)
+
+
 def _binary_basis(rows: Iterable[int]) -> tuple[int, ...]:
     pivots: dict[int, int] = {}
-    for row in rows:
-        row = int(row)
-        if row < 0:
-            raise ValueError("A packed binary row must be nonnegative.")
+    for raw_row in rows:
+        row = _exact_binary_mask(raw_row)
         while row:
             leading = row.bit_length() - 1
             if leading not in pivots:
@@ -184,6 +253,16 @@ def _binary_basis(rows: Iterable[int]) -> tuple[int, ...]:
 def rank_binary_rows(rows: Iterable[int]) -> int:
     """Rank over F_2 of row vectors encoded as nonnegative bit masks."""
     return len(_binary_basis(rows))
+
+
+def boundary_rank_mod2(matrix: np.ndarray) -> int:
+    """Return ``rank_{F_2}(bdry(matrix mod 2))`` for a 2-D integer or Boolean matrix."""
+    array = _as_binary_array(matrix)
+    if array.ndim != 2:
+        raise ValueError("Expected a two-dimensional matrix.")
+    if any(dim == 0 for dim in array.shape):
+        raise ValueError("Expected nonempty matrix dimensions.")
+    return rank_binary_rows(pack_binary_rows(bdry(array)))
 
 
 def deletion_homology_mod2(matrix: np.ndarray) -> GeneratedHomology:
@@ -215,8 +294,8 @@ def deletion_homology_mod2(matrix: np.ndarray) -> GeneratedHomology:
             images.append(sum(1 << j for j in np.flatnonzero(coordinates).tolist()))
         ranks.append(rank_binary_rows(images))
     homology = tuple(
-        dimension - incoming - outgoing
-        for dimension, incoming, outgoing in zip(dimensions, ranks, ranks[1:] + [0])
+        dimension - outgoing - incoming
+        for dimension, outgoing, incoming in zip(dimensions, ranks, ranks[1:] + [0])
     )
     return GeneratedHomology(tuple(dimensions), tuple(ranks), homology)
 
@@ -230,7 +309,5 @@ def boundary_rank_distribution(matrix: np.ndarray) -> dict[int, int]:
     adjacency = _adjacency(matrix).astype(bool)
     counts: Counter[int] = Counter()
     for order in permutations(range(len(adjacency))):
-        boundary = bdry(adjacency[np.ix_(order, order)])
-        rows = (sum(1 << j for j in np.flatnonzero(row).tolist()) for row in boundary)
-        counts[rank_binary_rows(rows)] += 1
+        counts[boundary_rank_mod2(adjacency[np.ix_(order, order)])] += 1
     return dict(sorted(counts.items()))
