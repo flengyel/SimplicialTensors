@@ -17,13 +17,15 @@ choosing the zero target, for example, projects the tensor onto ``ker(bdry)``.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, MappingView, Sequence, Set as AbstractSet
+import operator
 from typing import NamedTuple
 
 import numpy as np
 
 from .adjoint_ops import (
     _as_inexact_array,
+    _validate_original_shape,
     boundary_pseudoinverse,
     boundary_spectral_values,
     exact_cycle_projection,
@@ -79,7 +81,7 @@ def project_boundary_signal(
     projection makes it a valid target before synthesis.
     """
 
-    shape = tuple(original_shape)
+    shape = _validate_original_shape(original_shape)
     decoded = boundary_pseudoinverse(np.asarray(syndrome), shape)
     return bdry(decoded)
 
@@ -101,12 +103,14 @@ def boundary_synthesize(
     """
 
     cycle_array = _as_inexact_array(cycle)
-    shape: Shape = cycle_array.shape
-    if original_shape is not None and tuple(original_shape) != shape:
-        raise ValueError(
-            f"cycle has shape {shape}; received original_shape "
-            f"{tuple(original_shape)}"
-        )
+    shape: Shape = _validate_original_shape(cycle_array.shape)
+    if original_shape is not None:
+        validated_shape = _validate_original_shape(original_shape)
+        if validated_shape != shape:
+            raise ValueError(
+                f"cycle has shape {shape}; received original_shape "
+                f"{validated_shape}"
+            )
     signal_array = _as_inexact_array(syndrome)
     if not np.all(np.isfinite(cycle_array)) or not np.all(np.isfinite(signal_array)):
         raise ValueError("cycle and boundary signal must be finite")
@@ -167,15 +171,31 @@ def boundary_controller_feedback(
 
 
 def _validate_binary_gates(gates: Sequence[bool | int], count: int) -> tuple[bool, ...]:
+    if isinstance(gates, (str, bytes, bytearray, Mapping, AbstractSet, MappingView)):
+        raise ValueError("gates must be a one-dimensional binary sequence")
+    if isinstance(gates, np.ndarray) and gates.ndim != 1:
+        raise ValueError("gates must be a one-dimensional binary sequence")
     try:
-        values = tuple(float(gate) for gate in gates)
-    except (TypeError, ValueError) as exc:
+        items = list(gates)
+    except TypeError as exc:
         raise ValueError("gates must be a one-dimensional binary sequence") from exc
-    if len(values) != count:
-        raise ValueError(f"expected {count} spectral gates, received {len(values)}")
-    if any(value not in (0.0, 1.0) for value in values):
-        raise ValueError("every spectral gate must be 0 or 1")
-    return tuple(bool(value) for value in values)
+    if len(items) != count:
+        raise ValueError(f"expected {count} spectral gates, received {len(items)}")
+    result: list[bool] = []
+    for gate in items:
+        if isinstance(gate, (bool, np.bool_)):
+            result.append(bool(gate))
+            continue
+        if isinstance(gate, (str, bytes, bytearray, float, np.floating, complex, np.complexfloating)):
+            raise ValueError("every spectral gate must be 0 or 1")
+        try:
+            index_val = operator.index(gate)
+        except TypeError as exc:
+            raise ValueError("every spectral gate must be 0 or 1") from exc
+        if index_val not in (0, 1):
+            raise ValueError("every spectral gate must be 0 or 1")
+        result.append(bool(index_val))
+    return tuple(result)
 
 
 def _lower_hodge_spectral_component(

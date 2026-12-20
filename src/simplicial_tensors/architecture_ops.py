@@ -15,8 +15,49 @@ complex inputs retain their imaginary components.
 from __future__ import annotations
 
 from collections.abc import Sequence
+import math
+import operator
+from typing import SupportsFloat, SupportsIndex
 
 import numpy as np
+
+
+def _require_numeric_array(value: np.ndarray, label: str = "network array") -> np.ndarray:
+    array = np.asarray(value)
+    if array.dtype.kind not in "buifc":
+        raise TypeError(f"{label} must have a Boolean or numeric dtype")
+    return array
+
+
+def _validate_nonnegative_int(value: object, name: str) -> int:
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, SupportsIndex):
+        raise ValueError(f"{name} must be a non-negative integer")
+    integer = operator.index(value)
+    if integer < 0:
+        raise ValueError(f"{name} must be non-negative")
+    return integer
+
+
+def _validate_finite_real(
+    value: object,
+    name: str,
+    *,
+    min_value: float = 0.0,
+    strictly_greater: bool = False,
+) -> float:
+    if isinstance(value, (bool, np.bool_, str, bytes, bytearray, complex, np.complexfloating)):
+        raise ValueError(f"{name} must be a finite real number")
+    if not isinstance(value, (int, float, np.integer, np.floating, SupportsFloat)):
+        raise ValueError(f"{name} must be a finite real number")
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError(f"{name} must be finite")
+    if strictly_greater:
+        if number <= min_value:
+            raise ValueError(f"{name} must be greater than {min_value}")
+    elif number < min_value:
+        raise ValueError(f"{name} must be at least {min_value}")
+    return number
 
 
 def _promote_arrays(arrays: Sequence[np.ndarray]) -> list[np.ndarray]:
@@ -27,7 +68,7 @@ def _promote_arrays(arrays: Sequence[np.ndarray]) -> list[np.ndarray]:
 def _validate_network(
     weights: Sequence[np.ndarray], biases: Sequence[np.ndarray] | None = None
 ) -> tuple[list[np.ndarray], list[np.ndarray] | None]:
-    arrays = [np.asarray(weight) for weight in weights]
+    arrays = [_require_numeric_array(weight, "weight matrix") for weight in weights]
     if len(arrays) < 2:
         raise ValueError("at least two weight matrices are required")
     if any(weight.ndim != 2 for weight in arrays):
@@ -38,10 +79,12 @@ def _validate_network(
                 "adjacent weights have incompatible hidden widths: "
                 f"{left.shape} followed by {right.shape}"
             )
+        if left.shape[0] == 0:
+            raise ValueError("hidden layers must have positive width")
 
     if biases is None:
         return _promote_arrays(arrays), None
-    bias_arrays = [np.asarray(bias) for bias in biases]
+    bias_arrays = [_require_numeric_array(bias, "bias vector") for bias in biases]
     if len(bias_arrays) != len(arrays):
         raise ValueError("there must be one bias vector per weight matrix")
     for weight, bias in zip(arrays, bias_arrays):
@@ -128,22 +171,22 @@ def equinormalize_relu_network(
     architecture-balanced representative under ordinary nonzero conditions.
     """
 
-    if max_sweeps < 0:
-        raise ValueError("max_sweeps must be non-negative")
-    if tolerance < 0 or eps <= 0 or max_scale < 1:
-        raise ValueError("invalid tolerance, eps, or max_scale")
+    sweeps = _validate_nonnegative_int(max_sweeps, "max_sweeps")
+    tol = _validate_finite_real(tolerance, "tolerance", min_value=0.0)
+    eps_val = _validate_finite_real(eps, "eps", min_value=0.0, strictly_greater=True)
+    max_scale_val = _validate_finite_real(max_scale, "max_scale", min_value=1.0)
     matrices, vectors = _validate_network(weights, biases)
     balanced_weights = [matrix.copy() for matrix in matrices]
     balanced_biases = None if vectors is None else [vector.copy() for vector in vectors]
 
-    for _ in range(max_sweeps):
+    for _ in range(sweeps):
         for layer in range(len(balanced_weights) - 1):
             incoming = np.sum(np.abs(balanced_weights[layer]) ** 2, axis=1)
             if balanced_biases is not None:
                 incoming = incoming + np.abs(balanced_biases[layer]) ** 2
             outgoing = np.sum(np.abs(balanced_weights[layer + 1]) ** 2, axis=0)
-            scale = np.power((outgoing + eps) / (incoming + eps), 0.25)
-            scale = np.clip(scale, 1.0 / max_scale, max_scale)
+            scale = np.power((outgoing + eps_val) / (incoming + eps_val), 0.25)
+            scale = np.clip(scale, 1.0 / max_scale_val, max_scale_val)
             balanced_weights[layer] *= scale[:, None]
             if balanced_biases is not None:
                 balanced_biases[layer] *= scale
@@ -160,7 +203,7 @@ def equinormalize_relu_network(
         edge_energy = np.sqrt(
             sum(float(np.vdot(weight, weight).real) for weight in balanced_weights)
         )
-        if residual_norm <= tolerance * max(edge_energy**2, eps):
+        if residual_norm <= tol * max(edge_energy**2, eps_val):
             break
 
     return balanced_weights, balanced_biases
@@ -175,8 +218,8 @@ def path_product_tensor(incoming: np.ndarray, outgoing: np.ndarray) -> np.ndarra
     relabeled under hidden permutations.
     """
 
-    incoming = np.asarray(incoming)
-    outgoing = np.asarray(outgoing)
+    incoming = _require_numeric_array(incoming, "incoming weight matrix")
+    outgoing = _require_numeric_array(outgoing, "outgoing weight matrix")
     if incoming.ndim != 2 or outgoing.ndim != 2:
         raise ValueError("incoming and outgoing weights must be matrices")
     if incoming.shape[0] != outgoing.shape[1]:
@@ -194,5 +237,7 @@ def path_diamond_energy(incoming: np.ndarray, outgoing: np.ndarray) -> float:
     """
 
     products = path_product_tensor(incoming, outgoing)
+    if products.shape[1] == 0:
+        raise ValueError("hidden width must be positive to compute path diamond energy")
     centered = products - np.mean(products, axis=1, keepdims=True)
     return 0.5 * float(np.vdot(centered, centered).real)

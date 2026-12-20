@@ -282,3 +282,101 @@ def test_signed_integer_minimum_is_promoted_before_negation() -> None:
     y = np.array([-128], dtype=np.int8)
     np.testing.assert_array_equal(bdry_adjoint(y, (2,)), [128.0, -128.0])
     np.testing.assert_array_equal(boundary_pseudoinverse(y, (2,)), [64.0, -64.0])
+
+
+def _independent_boundary_matrix_direct(shape: tuple[int, ...]) -> np.ndarray:
+    target_shape = tuple(size - 1 for size in shape)
+    n_cols = math.prod(shape)
+    n_rows = math.prod(target_shape)
+    matrix = np.zeros((n_rows, n_cols), dtype=float)
+    if n_rows == 0:
+        return matrix
+    degree = min(shape) - 1
+    for row_idx, v in enumerate(np.ndindex(target_shape)):
+        for i in range(degree + 1):
+            u = tuple(c + 1 if c >= i else c for c in v)
+            col_idx = int(np.ravel_multi_index(u, shape))
+            matrix[row_idx, col_idx] += 1.0 if i % 2 == 0 else -1.0
+    return matrix
+
+
+@pytest.mark.parametrize("complex_input", (False, True))
+def test_homeostasis_gradient_feedback_and_descent_against_independent_matrix(
+    complex_input: bool,
+) -> None:
+    shape = (4, 5)
+    target_shape = (3, 4)
+    B = _independent_boundary_matrix_direct(shape)
+    op_norm_sq = float(np.linalg.norm(B, ord=2)) ** 2
+    rng = np.random.default_rng(20261219)
+
+    w = rng.normal(size=shape)
+    h_nonzero = rng.normal(size=target_shape)
+    if complex_input:
+        w = w + 1j * rng.normal(size=shape)
+        h_nonzero = h_nonzero + 1j * rng.normal(size=target_shape)
+
+    alpha = 0.05
+    eps = 1e-12
+    cases = [
+        ("zero_target", w, None),
+        ("nonzero_target", w, h_nonzero),
+        ("cycle_zero_target", exact_cycle_projection(w), None),
+        ("zero_source", np.zeros(shape, dtype=w.dtype), h_nonzero),
+        ("exact_match", w, (B @ w.reshape(-1)).reshape(target_shape)),
+    ]
+
+    for kind, src, target in cases:
+        h_vec = np.zeros(B.shape[0], dtype=src.dtype) if target is None else target.reshape(-1)
+        expected_grad = (B.T @ (B @ src.reshape(-1) - h_vec)).reshape(shape)
+        grad = boundary_homeostasis_gradient(src, target)
+        np.testing.assert_allclose(grad, expected_grad, atol=1e-11, rtol=1e-11)
+
+        fb = boundary_homeostasis_feedback(src, target, alpha=alpha, eps=eps)
+        g_norm = float(np.linalg.norm(expected_grad))
+        if g_norm <= eps:
+            np.testing.assert_array_equal(fb, np.zeros_like(expected_grad))
+        else:
+            expected_fb = -alpha * float(np.linalg.norm(src)) * expected_grad / g_norm
+            np.testing.assert_allclose(fb, expected_fb, atol=1e-11, rtol=1e-11)
+
+            # Strict descent when g != 0 and w != 0 using eta in (0, 2 / ||B||_2^2).
+            w_norm = float(np.linalg.norm(src))
+            if w_norm > 0.0:
+                eta = 1.0 / op_norm_sq
+                alpha_step = eta * g_norm / w_norm
+                step_fb = boundary_homeostasis_feedback(src, target, alpha=alpha_step, eps=eps)
+                before = 0.5 * float(np.linalg.norm(B @ src.reshape(-1) - h_vec)) ** 2
+                after = 0.5 * float(np.linalg.norm(B @ (src + step_fb).reshape(-1) - h_vec)) ** 2
+                assert after < before, f"Expected strict descent for {kind}"
+
+
+def test_adjoint_ops_strict_shape_and_nonfinite_parameter_validation() -> None:
+    w = np.array([[1.0, 2.0], [3.0, 4.0]])
+    w_cycle = exact_cycle_projection(w)
+    w_deg0 = np.array([[1.0, 2.0, 3.0]])
+    y = np.array([[1.0]])
+
+    for bad_shape in ((True, 2), (2.7, 2), (2.0, 2), ("2", 2), (0, 2), (-1, 2), (), {2, 2}):
+        with pytest.raises(ValueError):
+            bdry_adjoint(y, bad_shape)  # type: ignore[arg-type]
+        with pytest.raises(ValueError):
+            face_adjoint(y, bad_shape, 0)  # type: ignore[arg-type]
+        with pytest.raises(ValueError):
+            boundary_pseudoinverse(y, bad_shape)  # type: ignore[arg-type]
+
+    for bad_idx in (True, False, 0.0, "0"):
+        with pytest.raises(ValueError):
+            face_adjoint(y, (2, 2), bad_idx)  # type: ignore[arg-type]
+
+    # Nonfinite and invalid alpha, eps, mu rejected even on zero-gradient and degree-zero branches.
+    for sample in (w, w_cycle, w_deg0):
+        for bad_alpha in (-0.1, float("nan"), float("inf"), float("-inf"), True, "1"):
+            with pytest.raises(ValueError):
+                boundary_homeostasis_feedback(sample, alpha=bad_alpha)  # type: ignore[arg-type]
+        for bad_eps in (0.0, -1e-6, float("nan"), float("inf"), float("-inf"), False, "1e-6"):
+            with pytest.raises(ValueError):
+                boundary_homeostasis_feedback(sample, eps=bad_eps)  # type: ignore[arg-type]
+        for bad_mu in (-0.5, float("nan"), float("inf"), float("-inf"), True, "1"):
+            with pytest.raises(ValueError):
+                boundary_sobolev_filter(sample, mu=bad_mu)  # type: ignore[arg-type]

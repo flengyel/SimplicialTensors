@@ -15,7 +15,10 @@ decoder, and Sobolev resolvent.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, MappingView, Sequence, Set as AbstractSet
+import math
+import operator
+from typing import SupportsFloat, SupportsIndex
 
 import numpy as np
 
@@ -38,15 +41,47 @@ def _as_inexact_array(value: np.ndarray) -> np.ndarray:
     return array.astype(np.result_type(array.dtype, np.float64), copy=False)
 
 
-def _validate_original_shape(original_shape: Sequence[int]) -> Shape:
-    """Return a validated integer shape."""
+def _exact_int(value: object, name: str) -> int:
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, SupportsIndex):
+        raise ValueError(f"{name} must be an exact integer")
+    return operator.index(value)
 
+
+def _validate_finite_real(
+    value: object,
+    name: str,
+    *,
+    strictly_positive: bool = False,
+) -> float:
+    if isinstance(value, (bool, np.bool_, str, bytes, bytearray, complex, np.complexfloating)):
+        raise ValueError(f"{name} must be a finite real number")
+    if not isinstance(value, (int, float, np.integer, np.floating, SupportsFloat)):
+        raise ValueError(f"{name} must be a finite real number")
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError(f"{name} must be finite")
+    if strictly_positive:
+        if number <= 0.0:
+            raise ValueError(f"{name} must be positive")
+    elif number < 0.0:
+        raise ValueError(f"{name} must be non-negative")
+    return number
+
+
+def _validate_original_shape(original_shape: Sequence[int]) -> Shape:
+    """Return a validated tuple of exact positive integer dimensions."""
+
+    if isinstance(original_shape, (str, bytes, bytearray, Mapping, AbstractSet, MappingView)):
+        raise ValueError("original_shape must be a non-empty sequence of integers")
+    if isinstance(original_shape, np.ndarray) and original_shape.ndim != 1:
+        raise ValueError("original_shape must be a non-empty sequence of integers")
     try:
-        shape = tuple(int(size) for size in original_shape)
-    except (TypeError, ValueError) as exc:
+        items = list(original_shape)
+    except TypeError as exc:
         raise ValueError("original_shape must be a non-empty sequence of integers") from exc
-    if not shape:
+    if not items:
         raise ValueError("original_shape must not be empty")
+    shape = tuple(_exact_int(size, "original_shape entry") for size in items)
     if any(size < 1 for size in shape):
         raise ValueError("every dimension of original_shape must be at least 1")
     return shape
@@ -73,11 +108,12 @@ def face_adjoint(y: np.ndarray, original_shape: tuple[int, ...], i: int) -> np.n
 
     y = _as_inexact_array(y)
     shape = _validate_boundary_shape(y, original_shape)
-    if i < 0 or i >= min(shape):
-        raise IndexError(f"face index {i} out of bounds for tensor shape {shape}")
+    face_index = _exact_int(i, "face index")
+    if face_index < 0 or face_index >= min(shape):
+        raise IndexError(f"face index {face_index} out of bounds for tensor shape {shape}")
 
     result = np.zeros(shape, dtype=y.dtype)
-    keep = tuple(np.delete(np.arange(size), i) for size in shape)
+    keep = tuple(np.delete(np.arange(size), face_index) for size in shape)
     result[np.ix_(*keep)] = y
     return result
 
@@ -134,16 +170,14 @@ def boundary_homeostasis_feedback(
     norm ``alpha * ||w||_F``.  A numerically zero gradient returns zeros.
     """
 
-    if alpha < 0:
-        raise ValueError("alpha must be non-negative")
-    if eps <= 0:
-        raise ValueError("eps must be positive")
+    alpha_val = _validate_finite_real(alpha, "alpha", strictly_positive=False)
+    eps_val = _validate_finite_real(eps, "eps", strictly_positive=True)
     w = _as_inexact_array(w)
     gradient = boundary_homeostasis_gradient(w, target_boundary)
     gradient_norm = float(np.linalg.norm(gradient))
-    if gradient_norm <= eps:
+    if gradient_norm <= eps_val:
         return np.zeros_like(gradient)
-    scale = alpha * float(np.linalg.norm(w)) / max(gradient_norm, eps)
+    scale = alpha_val * float(np.linalg.norm(w)) / max(gradient_norm, eps_val)
     return -scale * gradient
 
 
@@ -274,12 +308,11 @@ def boundary_sobolev_filter(w: np.ndarray, mu: float = 1.0, normalized: bool = T
     linear solver.
     """
 
-    if mu < 0:
-        raise ValueError("mu must be non-negative")
+    mu_val = _validate_finite_real(mu, "mu", strictly_positive=False)
     w = _as_inexact_array(w)
     nodes = _spectral_nodes(w.shape)
-    if len(nodes) == 1 or mu == 0:
+    if len(nodes) == 1 or mu_val == 0.0:
         return np.result_type(w.dtype, np.float64).type(1) * w
     scale = float(nodes[-1]) if normalized else 1.0
-    values = [1.0 / (1.0 + mu * node / scale) for node in nodes]
+    values = [1.0 / (1.0 + mu_val * node / scale) for node in nodes]
     return _apply_spectral_function(w, values)

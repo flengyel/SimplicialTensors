@@ -6,8 +6,11 @@ The numerical `adjoint_ops` and `introspection_ops` APIs accept NumPy Boolean,
 integer, floating-point, and complex dtypes. Inputs are promoted before signed
 boundary arithmetic to `np.result_type(input.dtype, np.float64)`, preserving
 complex components and wider floating-point dtypes. Boolean values are treated
-as real zeroes and ones. Object and string arrays are rejected. Exact field
-calculations use the [homology APIs](homology.md).
+as real zeroes and ones. Object and string arrays are rejected, `original_shape`
+and binary spectral gates require exact integer/Boolean entries without
+truncation or string coercion, and scalar parameters (`alpha >= 0`, `mu >= 0`,
+`eps > 0`) must be finite real numbers. Exact field calculations use the
+[homology APIs](homology.md).
 
 ## Adjoint regularization
 
@@ -103,7 +106,10 @@ boundary-visible inputs.
 The diagonal tensor boundary identifies index $i$ on every axis. Dense-layer row and column indices usually label different neuron sets, and their independent relabeling changes this operation. A tied square map supplies the same source and target space, while the chosen ordering still affects its boundary.
 
 The architecture diagnostics promote weights and biases together before
-squared norms, products, and gradient accumulation. Numerical array dtypes use
-at least `float64` or `complex128`; complex biases retain their imaginary
-components. ReLU equi-normalization returns copies in the promoted dtype and
-preserves the real network's represented function up to roundoff.
+squared norms, products, and gradient accumulation, rejecting object/nonnumeric
+arrays, incompatible adjacent widths, empty hidden layers, and nonfinite
+rescaling parameters (`max_sweeps >= 0` exact integer, `tolerance >= 0`,
+`eps > 0`, `max_scale >= 1`). Numerical array dtypes use at least `float64` or
+`complex128`; complex biases retain their imaginary components. ReLU
+equi-normalization returns copies in the promoted dtype and preserves the real
+network's represented function up to roundoff.

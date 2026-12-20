@@ -221,3 +221,47 @@ def test_path_products_promote_before_multiplication(dtype) -> None:
     assert products.dtype == np.float64
     np.testing.assert_array_equal(products, [[[float(2**64)], [float(2**62)]]])
     assert path_diamond_energy(incoming, outgoing) == float(9 * 2**122)
+
+
+def test_architecture_ops_rejects_object_arrays_empty_hidden_and_bad_params() -> None:
+    obj_w = [np.array([[1]], dtype=object), np.array([[2]], dtype=object)]
+    str_w = [np.array([["1"]]), np.array([["2"]])]
+    for bad_w in (obj_w, str_w):
+        with pytest.raises(TypeError):
+            hidden_balance_residuals(bad_w)
+        with pytest.raises(TypeError):
+            equinormalize_relu_network(bad_w)
+        with pytest.raises(TypeError):
+            path_product_tensor(bad_w[0], bad_w[1])
+        with pytest.raises(TypeError):
+            path_diamond_energy(bad_w[0], bad_w[1])
+
+    # Object bias rejected before promotion.
+    with pytest.raises(TypeError):
+        hidden_balance_residuals(
+            [np.ones((2, 2)), np.ones((2, 2))],
+            biases=[np.array([1, 2], dtype=object), np.ones(2)],
+        )
+
+    # Incompatible adjacent widths and empty hidden layers rejected explicitly.
+    with pytest.raises(ValueError, match="incompatible hidden widths"):
+        hidden_balance_residuals([np.ones((3, 2)), np.ones((2, 4))])
+    with pytest.raises(ValueError, match="positive width"):
+        hidden_balance_residuals([np.zeros((0, 2)), np.zeros((3, 0))])
+    with pytest.raises(ValueError, match="positive"):
+        path_diamond_energy(np.zeros((0, 2)), np.zeros((3, 0)))
+
+    # Nonfinite and nonintegral rescaling parameters rejected.
+    valid_w = [np.ones((2, 2)), np.ones((2, 2))]
+    for bad_sweeps in (-1, True, 1.5, "2"):
+        with pytest.raises(ValueError):
+            equinormalize_relu_network(valid_w, max_sweeps=bad_sweeps)  # type: ignore[arg-type]
+    for bad_tol in (-1e-3, float("nan"), float("inf"), float("-inf"), True):
+        with pytest.raises(ValueError):
+            equinormalize_relu_network(valid_w, tolerance=bad_tol)  # type: ignore[arg-type]
+    for bad_eps in (0.0, -1.0, float("nan"), float("inf"), float("-inf"), False):
+        with pytest.raises(ValueError):
+            equinormalize_relu_network(valid_w, eps=bad_eps)  # type: ignore[arg-type]
+    for bad_scale in (0.5, float("nan"), float("inf"), float("-inf"), True):
+        with pytest.raises(ValueError):
+            equinormalize_relu_network(valid_w, max_scale=bad_scale)  # type: ignore[arg-type]
