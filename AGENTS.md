@@ -4,11 +4,11 @@
 
 This repository studies simplicial operations on matrices and hypermatrices.
 
-## GitHub coordination for Gemini 4 Nano assignments
+## GitHub coordination for Gemini 4 Neon assignments
 
 - The mathematical coordinator commits assignments and reviews under
   `docs/development/` on remote `main`.
-- Gemini 4 Nano pulls the current assignment in WSL2 with
+- Gemini 4 Neon pulls the current assignment in WSL2 with
   `git pull --ff-only origin main` on clean `main`. Preserve work in progress.
 - Gemini commits and pushes verified implementation changes, tests,
   documentation and the evidence report to `origin/main`. Fetch again and
