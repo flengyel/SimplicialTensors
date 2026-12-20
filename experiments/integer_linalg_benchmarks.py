@@ -494,49 +494,201 @@ def _verify_output(routine: str, matrix: sp.MatrixBase, result: Any) -> tuple[bo
         return False, input_rank
 
 
+EXPECTED_IMPL_RELPATH = "src/simplicial_tensors/integer_linalg.py"
+REQUIRED_OP_KEYS = (
+    "swap_row",
+    "swap_col",
+    "add_row",
+    "add_col",
+    "neg_row",
+    "neg_col",
+)
+REQUIRED_PEAK_KEYS = ("working", "left", "right", "left_inverse", "right_inverse")
+REQUIRED_FINAL_KEYS = (
+    "form",
+    "kernel",
+    "left_transform",
+    "right_transform",
+    "left_inverse",
+    "right_inverse",
+)
+
+
+class RevisionMismatchError(RuntimeError):
+    """Raised when the loaded implementation module fails --expected-impl-rev."""
+
+
+def _is_hex_sha_prefix(value: str) -> bool:
+    return 4 <= len(value) <= 40 and all(
+        ch in "0123456789abcdefABCDEF" for ch in value
+    )
+
+
+def _is_strict_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _is_finite_nonneg_num(value: Any) -> bool:
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+        and value >= 0.0
+    )
+
+
+def _is_sha256_hex(value: Any) -> bool:
+    return (
+        isinstance(value, str)
+        and len(value) == 64
+        and all(ch in "0123456789abcdefABCDEF" for ch in value)
+    )
+
+
 def _file_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _git_info_for_path(path: Path) -> tuple[str, bool | None]:
-    directory = path.parent if path.is_file() else path
+def _git_info_for_file(path: Path) -> dict[str, Any]:
+    """Inspect Git identity strictly bound to the resolved file itself.
+
+    Never ascribes an enclosing checkout's HEAD revision to an untracked or
+    ignored file (such as an installed wheel inside an ignored ``.venv/``).
+    """
+    resolved = path.resolve()
+    unverified_base: dict[str, Any] = {
+        "git_revision": "unknown",
+        "git_dirty": None,
+        "git_tracked": False,
+        "git_relpath": None,
+        "git_worktree_root": None,
+        "git_blob_matches_head": False,
+        "source_identity_status": "unverified_non_git_module",
+    }
+    if not resolved.is_file():
+        return unverified_base
     try:
+        top_proc = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"],
+            cwd=resolved.parent,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if top_proc.returncode != 0 or not top_proc.stdout.strip():
+            return unverified_base
+        toplevel = Path(top_proc.stdout.strip()).resolve()
+        try:
+            relpath = resolved.relative_to(toplevel).as_posix()
+        except ValueError:
+            return unverified_base
+
+        # Require the resolved file itself to be tracked in the Git index.
+        ls_proc = subprocess.run(
+            ["git", "ls-files", "--error-unmatch", "--", relpath],
+            cwd=toplevel,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if ls_proc.returncode != 0:
+            return {
+                **unverified_base,
+                "source_identity_status": "unverified_untracked_or_ignored_module",
+            }
+
         rev_proc = subprocess.run(
             ["git", "rev-parse", "HEAD"],
-            cwd=directory,
+            cwd=toplevel,
             capture_output=True,
             text=True,
             check=False,
         )
-        if rev_proc.returncode != 0:
-            return "unknown", None
+        if rev_proc.returncode != 0 or not rev_proc.stdout.strip():
+            return {
+                **unverified_base,
+                "git_tracked": True,
+                "git_relpath": relpath,
+                "git_worktree_root": str(toplevel),
+                "source_identity_status": "unverified_unborn_head",
+            }
+        head_rev = rev_proc.stdout.strip()
+
+        # Compare exact bytes on disk against the Git blob at HEAD:<relpath>.
+        blob_proc = subprocess.run(
+            ["git", "cat-file", "-p", f"HEAD:{relpath}"],
+            cwd=toplevel,
+            capture_output=True,
+            check=False,
+        )
+        disk_bytes = resolved.read_bytes()
+        blob_matches_head = (
+            blob_proc.returncode == 0 and blob_proc.stdout == disk_bytes
+        )
+
         status_proc = subprocess.run(
             ["git", "status", "--porcelain"],
-            cwd=directory,
+            cwd=toplevel,
             capture_output=True,
             text=True,
             check=False,
         )
-        dirty = bool(status_proc.stdout.strip()) if status_proc.returncode == 0 else None
-        return rev_proc.stdout.strip(), dirty
+        worktree_dirty = (
+            bool(status_proc.stdout.strip()) if status_proc.returncode == 0 else None
+        )
+        dirty = True if not blob_matches_head else worktree_dirty
+        identity_status = (
+            "verified_tracked_git_blob"
+            if blob_matches_head
+            else "modified_tracked_git_file"
+        )
+        return {
+            "git_revision": head_rev,
+            "git_dirty": dirty,
+            "git_tracked": True,
+            "git_relpath": relpath,
+            "git_worktree_root": str(toplevel),
+            "git_blob_matches_head": blob_matches_head,
+            "source_identity_status": identity_status,
+        }
     except OSError:
-        return "unknown", None
+        return unverified_base
 
 
-def _provenance_metadata() -> dict[str, Any]:
-    driver_path = Path(__file__).resolve()
-    impl_path = Path(impl_mod.__file__).resolve()
-    driver_rev, driver_dirty = _git_info_for_path(driver_path)
-    impl_rev, impl_dirty = _git_info_for_path(impl_path)
+def _git_info_for_path(path: Path) -> tuple[str, bool | None]:
+    """Compatibility helper returning ``(git_revision, git_dirty)`` for a resolved file."""
+    info = _git_info_for_file(path)
+    return str(info["git_revision"]), info["git_dirty"]
+
+
+def _provenance_metadata(
+    *,
+    driver_path: Path | None = None,
+    impl_path: Path | None = None,
+) -> dict[str, Any]:
+    resolved_driver = (driver_path or Path(__file__)).resolve()
+    resolved_impl = (impl_path or Path(impl_mod.__file__)).resolve()
+    driver_info = _git_info_for_file(resolved_driver)
+    impl_info = _git_info_for_file(resolved_impl)
     return {
-        "driver_path": str(driver_path),
-        "driver_source_sha256": _file_sha256(driver_path),
-        "driver_git_revision": driver_rev,
-        "driver_git_dirty": driver_dirty,
-        "impl_module_path": str(impl_path),
-        "impl_source_sha256": _file_sha256(impl_path),
-        "impl_git_revision": impl_rev,
-        "impl_git_dirty": impl_dirty,
+        "driver_path": str(resolved_driver),
+        "driver_source_sha256": _file_sha256(resolved_driver),
+        "driver_git_revision": driver_info["git_revision"],
+        "driver_git_dirty": driver_info["git_dirty"],
+        "driver_git_tracked": driver_info["git_tracked"],
+        "driver_git_relpath": driver_info["git_relpath"],
+        "driver_git_worktree_root": driver_info["git_worktree_root"],
+        "driver_blob_matches_head": driver_info["git_blob_matches_head"],
+        "driver_source_identity_status": driver_info["source_identity_status"],
+        "impl_module_path": str(resolved_impl),
+        "impl_source_sha256": _file_sha256(resolved_impl),
+        "impl_git_revision": impl_info["git_revision"],
+        "impl_git_dirty": impl_info["git_dirty"],
+        "impl_git_tracked": impl_info["git_tracked"],
+        "impl_git_relpath": impl_info["git_relpath"],
+        "impl_git_worktree_root": impl_info["git_worktree_root"],
+        "impl_blob_matches_head": impl_info["git_blob_matches_head"],
+        "impl_source_identity_status": impl_info["source_identity_status"],
         "python_executable": sys.executable,
         "python": sys.version.split()[0],
         "platform": platform.platform(),
@@ -546,14 +698,55 @@ def _provenance_metadata() -> dict[str, Any]:
     }
 
 
-def _check_expected_impl_rev(provenance: dict[str, Any], expected_impl_rev: str | None) -> None:
-    if not expected_impl_rev:
+def _check_expected_impl_rev(
+    provenance: dict[str, Any], expected_impl_rev: str | None
+) -> None:
+    if expected_impl_rev is None:
         return
-    actual = provenance["impl_git_revision"]
-    if not actual or actual == "unknown" or not actual.startswith(expected_impl_rev):
-        raise RuntimeError(
+    expected = expected_impl_rev.strip().lower()
+    if not _is_hex_sha_prefix(expected):
+        raise RevisionMismatchError(
+            f"Invalid expected implementation revision {expected_impl_rev!r}; "
+            "must be a 4-40 character hexadecimal Git commit SHA prefix."
+        )
+    if not provenance.get("impl_git_tracked"):
+        raise RevisionMismatchError(
+            f"Loaded module {provenance.get('impl_module_path')} is not a tracked Git file "
+            f"({provenance.get('impl_source_identity_status')}); cannot verify revision "
+            f"{expected_impl_rev!r}."
+        )
+    if provenance.get("impl_git_relpath") != EXPECTED_IMPL_RELPATH:
+        raise RevisionMismatchError(
+            f"Loaded tracked module path {provenance.get('impl_git_relpath')!r} "
+            f"does not match {EXPECTED_IMPL_RELPATH!r}."
+        )
+    actual = str(provenance.get("impl_git_revision", "unknown")).lower()
+    if not actual or actual == "unknown" or not actual.startswith(expected):
+        raise RevisionMismatchError(
             f"Worker loaded implementation revision {actual!r} from "
-            f"{provenance['impl_module_path']}, expected prefix {expected_impl_rev!r}."
+            f"{provenance.get('impl_module_path')}, expected prefix {expected_impl_rev!r}."
+        )
+    worktree_root = provenance.get("impl_git_worktree_root")
+    if not worktree_root:
+        raise RevisionMismatchError(
+            "Missing Git worktree root for tracked implementation module."
+        )
+    verify_proc = subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", f"{expected}^{{commit}}"],
+        cwd=worktree_root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if verify_proc.returncode != 0 or verify_proc.stdout.strip().lower() != actual:
+        raise RevisionMismatchError(
+            f"Requested revision {expected_impl_rev!r} did not resolve uniquely to HEAD "
+            f"{actual!r} in {worktree_root}."
+        )
+    if not provenance.get("impl_blob_matches_head"):
+        raise RevisionMismatchError(
+            f"Tracked module {provenance.get('impl_module_path')} bytes on disk differ "
+            f"from Git blob HEAD:{EXPECTED_IMPL_RELPATH} at commit {actual}."
         )
 
 
@@ -608,17 +801,27 @@ def measure_growth(
     try:
         result = _run_routine(routine, matrix, observer=observer)
     except BitLengthLimitExceeded as exc:
+        censored_at_init = exc.step == 0
         record.update(
             {
                 "status": "censored_bits",
+                "censoring_reason": (
+                    "max_bits_exceeded_at_init"
+                    if censored_at_init
+                    else "max_bits_exceeded_during_operation"
+                ),
                 "rank": "unknown",
+                "nullity": "unknown",
                 "verified": None,
                 "verification_status": "skipped",
                 "verification_note": "Skipped because execution stopped at configured max_bits limit.",
                 "observer_invariant": None,
                 "observer_comparison_status": "skipped",
                 "observer_comparison_note": "Skipped because instrumented run stopped at max_bits limit.",
+                "censored_at_init": censored_at_init,
+                "exceeded_phase": "initialization" if censored_at_init else "operation",
                 "last_completed_step": observer.steps,
+                "completed_operations": observer.steps,
                 "exceeded_at_step": exc.step,
                 "exceeded_matrix": exc.matrix_name,
                 "observed_lower_bound_bits": exc.observed_bits,
@@ -896,6 +1099,598 @@ def _worker_cmd(impl_python: str | None, worker_flag: str) -> list[str]:
     return [exe, str(Path(__file__).resolve()), worker_flag]
 
 
+def _make_worker_error_record(
+    case: BenchmarkCase,
+    routine: str,
+    *,
+    mode: str,
+    stage: str,
+    error: str,
+    verification_status: str = "skipped",
+    observer_comparison_status: str = "skipped",
+    returncode: int | None = None,
+    stderr: str | None = None,
+    provenance: dict[str, Any] | None = None,
+    limits: dict[str, Any] | None = None,
+    probe_elapsed_s: float | None = None,
+) -> dict[str, Any]:
+    rec: dict[str, Any] = {
+        "case": case.name,
+        "family": case.family,
+        "routine": routine,
+        "shape": list(case.shape),
+        "digest": case.digest,
+        "input_id": case.input_id,
+        "status": "worker_error",
+        "error_stage": stage,
+        "error": error,
+        "rank": "unknown",
+        "nullity": "unknown",
+        "verified": None,
+        "verification_status": verification_status,
+        "observer_invariant": None,
+        "observer_comparison_status": observer_comparison_status,
+    }
+    if mode in ("growth", "probe"):
+        rec["generator"] = case.generator
+    if returncode is not None:
+        rec["returncode"] = returncode
+    if stderr:
+        rec["stderr"] = stderr[-1000:]
+    if provenance is not None:
+        rec["provenance"] = provenance
+    if mode == "probe":
+        if limits is not None:
+            rec["limits"] = limits
+        if probe_elapsed_s is not None:
+            rec["probe_elapsed_s"] = probe_elapsed_s
+            rec["probe_elapsed_scope"] = "includes_process_startup_import_and_failure"
+    return rec
+
+
+def _validate_provenance_dict(
+    prov: Any, *, expected_impl_rev: str | None
+) -> str | None:
+    if not isinstance(prov, dict):
+        return "Missing or non-object provenance metadata."
+    required_strings = (
+        "driver_path",
+        "driver_git_revision",
+        "driver_source_identity_status",
+        "impl_module_path",
+        "impl_git_revision",
+        "impl_source_identity_status",
+        "python_executable",
+        "python",
+        "platform",
+        "numpy",
+        "sympy",
+        "timestamp_utc",
+    )
+    for key in required_strings:
+        val = prov.get(key)
+        if not isinstance(val, str) or not val.strip():
+            return f"Missing or empty provenance field {key!r}."
+    if not _is_sha256_hex(prov.get("driver_source_sha256")):
+        return "Invalid or missing provenance.driver_source_sha256."
+    if not _is_sha256_hex(prov.get("impl_source_sha256")):
+        return "Invalid or missing provenance.impl_source_sha256."
+    for key in ("driver_git_dirty", "impl_git_dirty"):
+        if prov.get(key) not in (True, False, None):
+            return f"Invalid provenance.{key!r} (expected bool or null)."
+    for key in (
+        "driver_git_tracked",
+        "impl_git_tracked",
+        "driver_blob_matches_head",
+        "impl_blob_matches_head",
+    ):
+        if not isinstance(prov.get(key), bool):
+            return f"Invalid provenance.{key!r} (expected bool)."
+    if expected_impl_rev is not None:
+        expected = expected_impl_rev.strip().lower()
+        if not _is_hex_sha_prefix(expected):
+            return f"Invalid requested expected_impl_rev {expected_impl_rev!r}."
+        if prov.get("impl_git_tracked") is not True:
+            return "Worker provenance reports untracked/ignored implementation module despite --expected-impl-rev."
+        if prov.get("impl_git_relpath") != EXPECTED_IMPL_RELPATH:
+            return (
+                f"Worker provenance impl_git_relpath {prov.get('impl_git_relpath')!r} "
+                f"does not equal {EXPECTED_IMPL_RELPATH!r}."
+            )
+        if prov.get("impl_blob_matches_head") is not True:
+            return "Worker provenance reports implementation bytes do not match HEAD blob."
+        if prov.get("impl_source_identity_status") != "verified_tracked_git_blob":
+            return "Worker provenance did not certify tracked Git blob identity."
+        actual_rev = str(prov.get("impl_git_revision", "")).lower()
+        if not actual_rev.startswith(expected):
+            return (
+                f"Worker provenance impl_git_revision {actual_rev!r} does not match "
+                f"expected prefix {expected_impl_rev!r}."
+            )
+    return None
+
+
+def _validate_op_counts(op_counts: Any) -> str | None:
+    if not isinstance(op_counts, dict):
+        return "Missing or non-object op_counts."
+    total = 0
+    for key in REQUIRED_OP_KEYS:
+        val = op_counts.get(key)
+        if not _is_strict_int(val) or val < 0:
+            return f"Invalid op_counts.{key!r}."
+        total += val
+    reported_total = op_counts.get("total_ops")
+    if not _is_strict_int(reported_total) or reported_total != total:
+        return "op_counts.total_ops is missing or inconsistent with op breakdown."
+    return None
+
+
+def _validate_worker_record(
+    record: dict[str, Any],
+    *,
+    mode: str,
+    case: BenchmarkCase,
+    routine: str,
+    expected_impl_rev: str | None,
+    check_observer_invariance: bool = False,
+    warmup: int | None = None,
+    repeats: int | None = None,
+    max_bits: int | None = None,
+) -> str | None:
+    """Validate structural, mathematical-verdict, and provenance consistency of a worker reply.
+
+    Returns ``None`` if consistent, or a concise error message describing the first defect.
+    """
+    if record.get("case") != case.name:
+        return f"Worker reply case {record.get('case')!r} does not match requested {case.name!r}."
+    if record.get("family") != case.family:
+        return f"Worker reply family {record.get('family')!r} does not match requested {case.family!r}."
+    if record.get("routine") != routine:
+        return f"Worker reply routine {record.get('routine')!r} does not match requested {routine!r}."
+    if record.get("shape") != list(case.shape):
+        return f"Worker reply shape {record.get('shape')!r} does not match requested {list(case.shape)!r}."
+    if record.get("digest") != case.digest:
+        return "Worker reply digest does not match requested input digest."
+    if record.get("input_id") != case.input_id:
+        return "Worker reply input_id does not match requested input_id."
+
+    prov_err = _validate_provenance_dict(
+        record.get("provenance"), expected_impl_rev=expected_impl_rev
+    )
+    if prov_err is not None:
+        return prov_err
+
+    status = record.get("status")
+    allowed_statuses = {
+        "growth": {"completed", "verification_failed", "observer_mismatch", "censored_bits"},
+        "timing": {"completed", "verification_failed"},
+        "probe": {
+            "completed",
+            "verification_failed",
+            "observer_mismatch",
+            "censored_bits",
+            "censored_memory",
+        },
+    }[mode]
+    if status not in allowed_statuses:
+        return f"Unexpected worker status {status!r} for mode {mode!r}."
+
+    if status in ("censored_bits", "censored_memory"):
+        if record.get("rank") != "unknown" or record.get("nullity") != "unknown":
+            return "Censored record must report rank='unknown' and nullity='unknown'."
+        if record.get("verified") is not None or record.get("verification_status") != "skipped":
+            return "Censored record must report verified=None and verification_status='skipped'."
+        if (
+            record.get("observer_invariant") is not None
+            or record.get("observer_comparison_status") != "skipped"
+        ):
+            return "Censored record must report observer_invariant=None and observer_comparison_status='skipped'."
+        if not isinstance(record.get("censoring_reason"), str) or not record["censoring_reason"]:
+            return "Censored record is missing censoring_reason."
+        if status == "censored_bits":
+            if max_bits is None:
+                return "Received censored_bits when no max_bits limit was requested."
+            last_step = record.get("last_completed_step")
+            completed_ops = record.get("completed_operations")
+            exc_step = record.get("exceeded_at_step")
+            at_init = record.get("censored_at_init")
+            phase = record.get("exceeded_phase")
+            obs_bits = record.get("observed_lower_bound_bits")
+            if not _is_strict_int(last_step) or last_step < 0:
+                return "censored_bits record has invalid last_completed_step."
+            if not _is_strict_int(completed_ops) or completed_ops != last_step:
+                return "censored_bits record has inconsistent completed_operations."
+            if not _is_strict_int(exc_step) or exc_step < 0:
+                return "censored_bits record has invalid exceeded_at_step."
+            if not isinstance(at_init, bool):
+                return "censored_bits record is missing boolean censored_at_init."
+            if at_init:
+                if exc_step != 0 or last_step != 0 or phase != "initialization":
+                    return "censored_bits init stop must have exceeded_at_step=0, last_completed_step=0, exceeded_phase='initialization'."
+            else:
+                if exc_step != last_step + 1 or exc_step < 1 or phase != "operation":
+                    return "censored_bits operation stop must have exceeded_at_step=last_completed_step+1 and exceeded_phase='operation'."
+            if not isinstance(record.get("exceeded_matrix"), str) or not record["exceeded_matrix"]:
+                return "censored_bits record is missing exceeded_matrix."
+            if not _is_strict_int(obs_bits) or obs_bits <= max_bits:
+                return "censored_bits record has observed_lower_bound_bits <= max_bits."
+            op_err = _validate_op_counts(record.get("op_counts"))
+            if op_err is not None:
+                return op_err
+            if record["op_counts"]["total_ops"] != completed_ops:
+                return "censored_bits op_counts.total_ops disagrees with completed_operations."
+            peaks = record.get("peaks")
+            if not isinstance(peaks, dict) or not all(k in peaks for k in REQUIRED_PEAK_KEYS):
+                return "censored_bits record has incomplete peaks."
+        if mode == "probe":
+            lim = record.get("limits_applied")
+            if (
+                not isinstance(lim, dict)
+                or not isinstance(lim.get("mem_limit_applied"), bool)
+                or not isinstance(lim.get("mem_limit_note"), str)
+                or lim.get("max_bits_applied") is not True
+            ):
+                return "Probe worker reply has missing or invalid limits_applied."
+        return None
+
+    # Non-censored statuses: completed, verification_failed, observer_mismatch.
+    m, n = case.shape
+    rank = record.get("rank")
+    nullity = record.get("nullity")
+    if not _is_strict_int(rank) or not (0 <= rank <= min(m, n)):
+        return f"Invalid rank {rank!r} for shape {list(case.shape)}."
+    if not _is_strict_int(nullity) or nullity != n - rank:
+        return f"Inconsistent nullity {nullity!r} for rank {rank} and cols {n}."
+
+    verified = record.get("verified")
+    ver_status = record.get("verification_status")
+    if not isinstance(verified, bool):
+        return "Missing or non-boolean verified flag."
+    expected_ver_status = "passed" if verified else "failed"
+    if ver_status != expected_ver_status:
+        return f"Contradictory verified={verified!r} and verification_status={ver_status!r}."
+
+    obs_status = record.get("observer_comparison_status")
+    obs_inv = record.get("observer_invariant")
+    if mode == "timing":
+        if obs_status != "skipped" or obs_inv is not None:
+            return "Timing record must have observer_comparison_status='skipped'."
+    else:
+        if check_observer_invariance:
+            if obs_status not in ("passed", "failed"):
+                return (
+                    f"Observer comparison was required, but reply reported "
+                    f"observer_comparison_status={obs_status!r}."
+                )
+            expected_inv = obs_status == "passed"
+            if obs_inv is not expected_inv:
+                return "Contradictory observer_invariant and observer_comparison_status."
+        else:
+            if obs_status != "skipped" or obs_inv is not None:
+                return "Unrequested observer comparison must be reported as skipped with observer_invariant=None."
+
+    if status == "completed":
+        if not verified or ver_status != "passed":
+            return "Status 'completed' contradicts failed verification."
+        if mode in ("growth", "probe") and check_observer_invariance and obs_status != "passed":
+            return "Status 'completed' requires passed observer comparison."
+        if obs_status == "failed":
+            return "Status 'completed' contradicts failed observer comparison."
+    elif status == "verification_failed":
+        if verified or ver_status != "failed":
+            return "Status 'verification_failed' contradicts verification flags."
+    elif status == "observer_mismatch":
+        if not verified or ver_status != "passed" or obs_status != "failed":
+            return "Status 'observer_mismatch' requires verified=True and observer_comparison_status='failed'."
+
+    if mode in ("growth", "probe"):
+        op_err = _validate_op_counts(record.get("op_counts"))
+        if op_err is not None:
+            return op_err
+        peaks = record.get("peaks")
+        if not isinstance(peaks, dict) or not all(k in peaks for k in REQUIRED_PEAK_KEYS):
+            return "Missing or incomplete peaks dictionary."
+        if not _is_strict_int(peaks.get("working")) or peaks["working"] < 0:
+            return "Invalid peaks.working value."
+        finals = record.get("finals")
+        if not isinstance(finals, dict) or not all(k in finals for k in REQUIRED_FINAL_KEYS):
+            return "Missing or incomplete finals dictionary."
+        if not _is_strict_int(finals.get("form")) or finals["form"] < 0:
+            return "Invalid finals.form value."
+        if mode == "probe":
+            lim = record.get("limits_applied")
+            if (
+                not isinstance(lim, dict)
+                or not isinstance(lim.get("mem_limit_applied"), bool)
+                or not isinstance(lim.get("mem_limit_note"), str)
+                or lim.get("max_bits_applied") is not True
+            ):
+                return "Probe worker reply has missing or invalid limits_applied."
+            if not _is_strict_int(record.get("peak_rss_kib")) or record["peak_rss_kib"] < 0:
+                return "Probe reply has invalid peak_rss_kib."
+            if not _is_finite_nonneg_num(record.get("peak_rss_mib")):
+                return "Probe reply has invalid peak_rss_mib."
+        return None
+
+    # mode == "timing"
+    assert warmup is not None and repeats is not None
+    if not _is_strict_int(record.get("warmup")) or record["warmup"] != warmup:
+        return f"Timing warmup {record.get('warmup')!r} does not match requested {warmup}."
+    if not _is_strict_int(record.get("repeats")) or record["repeats"] != repeats:
+        return f"Timing repeats {record.get('repeats')!r} does not match requested {repeats}."
+    if not _is_strict_int(record.get("measured_count")) or record["measured_count"] != repeats:
+        return "Timing measured_count does not match requested repeats."
+    wall_times = record.get("wall_times_s")
+    if (
+        not isinstance(wall_times, list)
+        or len(wall_times) != repeats
+        or not all(_is_finite_nonneg_num(t) for t in wall_times)
+    ):
+        return "Timing wall_times_s must contain exactly repeats finite nonnegative numbers."
+    rep_vers = record.get("repetition_verifications")
+    if not isinstance(rep_vers, list) or len(rep_vers) != repeats:
+        return "Timing repetition_verifications must have one entry per requested repeat."
+    expected_failed: list[int] = []
+    for idx, entry in enumerate(rep_vers, start=1):
+        if not isinstance(entry, dict):
+            return f"repetition_verifications[{idx}] is not an object."
+        if entry.get("repetition") != idx:
+            return f"repetition_verifications[{idx}] has non-sequential 1-based index."
+        rep_ok = entry.get("verified")
+        if not isinstance(rep_ok, bool):
+            return f"repetition_verifications[{idx}] has non-boolean verified flag."
+        if entry.get("verification_status") != ("passed" if rep_ok else "failed"):
+            return f"repetition_verifications[{idx}] has contradictory verification_status."
+        if not rep_ok:
+            expected_failed.append(idx)
+    if record.get("failed_repetitions") != expected_failed:
+        return "Timing failed_repetitions disagrees with repetition_verifications."
+    expected_verified_count = repeats - len(expected_failed)
+    if not _is_strict_int(record.get("verified_count")) or record["verified_count"] != expected_verified_count:
+        return "Timing verified_count disagrees with repetition_verifications."
+    if verified != (len(expected_failed) == 0):
+        return "Timing overall verified flag disagrees with per-repetition verdicts."
+    if status == "completed":
+        med = record.get("median_s")
+        if not _is_finite_nonneg_num(med):
+            return "Completed timing record is missing finite nonnegative median_s."
+        expected_med = float(statistics.median(wall_times))
+        if not math.isclose(float(med), expected_med, rel_tol=1e-12, abs_tol=1e-15):
+            return "Completed timing median_s disagrees with wall_times_s."
+    else:
+        if record.get("median_s") is not None:
+            return "Failed timing record must withhold median_s (expected None)."
+    if not _is_strict_int(record.get("peak_rss_kib")) or record["peak_rss_kib"] < 0:
+        return "Timing record has invalid peak_rss_kib."
+    if not _is_finite_nonneg_num(record.get("peak_rss_mib")):
+        return "Timing record has invalid peak_rss_mib."
+    if not isinstance(record.get("rss_scope"), str) or not record["rss_scope"]:
+        return "Timing record is missing rss_scope."
+    tscope = record.get("timing_scope")
+    if not isinstance(tscope, dict) or tscope.get("instrumented") is not False:
+        return "Timing record has missing or instrumented timing_scope."
+    return None
+
+
+def _invoke_worker_subprocess(
+    *,
+    mode: str,
+    worker_flag: str,
+    case: BenchmarkCase,
+    routine: str,
+    payload_dict: dict[str, Any],
+    timeout_s: float,
+    impl_python: str | None,
+    expected_impl_rev: str | None,
+    check_observer_invariance: bool = False,
+    warmup: int | None = None,
+    repeats: int | None = None,
+    max_bits: int | None = None,
+    mem_mb: int | None = None,
+) -> dict[str, Any]:
+    """Shared subprocess runner and reply validator for growth, timing, and probe workers."""
+    payload = json.dumps(payload_dict)
+    cmd = _worker_cmd(impl_python, worker_flag)
+    limits_dict = (
+        {"max_bits": max_bits, "timeout_s": timeout_s, "mem_mb": mem_mb}
+        if mode == "probe"
+        else None
+    )
+    t0 = time.perf_counter()
+    try:
+        proc = subprocess.run(
+            cmd,
+            input=payload,
+            capture_output=True,
+            text=True,
+            timeout=timeout_s,
+            check=False,
+        )
+    except OSError as exc:
+        elapsed = round(time.perf_counter() - t0, 4) if mode == "probe" else None
+        return _make_worker_error_record(
+            case,
+            routine,
+            mode=mode,
+            stage="worker_launch",
+            error=f"{type(exc).__name__}: {exc}",
+            verification_status="skipped",
+            observer_comparison_status="skipped",
+            limits=limits_dict,
+            probe_elapsed_s=elapsed,
+        )
+    except subprocess.TimeoutExpired:
+        elapsed = round(time.perf_counter() - t0, 4)
+        timeout_rec: dict[str, Any] = {
+            "case": case.name,
+            "family": case.family,
+            "routine": routine,
+            "shape": list(case.shape),
+            "digest": case.digest,
+            "input_id": case.input_id,
+            "status": "censored_timeout",
+            "censoring_reason": "timeout_exceeded",
+            "timeout_s": timeout_s,
+            "rank": "unknown",
+            "nullity": "unknown",
+            "verified": None,
+            "verification_status": "skipped",
+            "observer_invariant": None,
+            "observer_comparison_status": "skipped",
+        }
+        if mode == "probe":
+            timeout_rec["generator"] = case.generator
+            timeout_rec["limits"] = limits_dict
+            timeout_rec["limits_applied"] = {
+                "timeout_s_applied": True,
+                "max_bits_applied": "unknown",
+                "max_bits_note": "Subprocess timed out before confirming bit-length observer installation.",
+                "mem_limit_applied": "unknown",
+                "mem_limit_note": "Subprocess timed out before reporting resource limit status.",
+            }
+            timeout_rec["completed_operations"] = "unknown"
+            timeout_rec["last_completed_step"] = "unknown"
+            timeout_rec["probe_elapsed_s"] = elapsed
+            timeout_rec["probe_elapsed_scope"] = (
+                "includes_process_startup_import_until_parent_timeout"
+            )
+        else:
+            if mode == "growth":
+                timeout_rec["generator"] = case.generator
+                timeout_rec["completed_operations"] = "unknown"
+                timeout_rec["last_completed_step"] = "unknown"
+            timeout_rec["limits_applied"] = {
+                "timeout_s_applied": True,
+                "max_bits_applied": "unknown" if max_bits is not None else False,
+            }
+        return timeout_rec
+
+    elapsed = round(time.perf_counter() - t0, 4)
+    if proc.returncode != 0:
+        stage = "worker_execution"
+        stderr_clean = proc.stderr.strip()
+        err_msg = (
+            stderr_clean.splitlines()[-1]
+            if stderr_clean
+            else f"Worker exited with return code {proc.returncode}."
+        )
+        worker_prov: dict[str, Any] | None = None
+        if proc.stdout.strip():
+            try:
+                parsed_err = json.loads(proc.stdout)
+                if isinstance(parsed_err, dict) and parsed_err.get("_worker_error") is True:
+                    if isinstance(parsed_err.get("stage"), str) and parsed_err["stage"]:
+                        stage = parsed_err["stage"]
+                    if isinstance(parsed_err.get("error"), str) and parsed_err["error"]:
+                        err_msg = parsed_err["error"]
+                    if isinstance(parsed_err.get("provenance"), dict):
+                        worker_prov = parsed_err["provenance"]
+            except json.JSONDecodeError:
+                pass
+        return _make_worker_error_record(
+            case,
+            routine,
+            mode=mode,
+            stage=stage,
+            error=err_msg,
+            verification_status="skipped",
+            observer_comparison_status="skipped",
+            returncode=proc.returncode,
+            stderr=stderr_clean,
+            provenance=worker_prov,
+            limits=limits_dict,
+            probe_elapsed_s=elapsed if mode == "probe" else None,
+        )
+
+    raw_stdout = proc.stdout.strip()
+    if not raw_stdout:
+        return _make_worker_error_record(
+            case,
+            routine,
+            mode=mode,
+            stage="worker_reply_parse",
+            error="Worker exited 0 with empty stdout.",
+            verification_status="unknown",
+            observer_comparison_status="unknown",
+            returncode=proc.returncode,
+            stderr=proc.stderr.strip(),
+            limits=limits_dict,
+            probe_elapsed_s=elapsed if mode == "probe" else None,
+        )
+
+    try:
+        parsed = json.loads(raw_stdout)
+    except json.JSONDecodeError as exc:
+        return _make_worker_error_record(
+            case,
+            routine,
+            mode=mode,
+            stage="worker_reply_parse",
+            error=f"Worker emitted invalid JSON: {exc}",
+            verification_status="unknown",
+            observer_comparison_status="unknown",
+            returncode=proc.returncode,
+            stderr=proc.stderr.strip(),
+            limits=limits_dict,
+            probe_elapsed_s=elapsed if mode == "probe" else None,
+        )
+
+    if not isinstance(parsed, dict):
+        return _make_worker_error_record(
+            case,
+            routine,
+            mode=mode,
+            stage="worker_reply_parse",
+            error=f"Worker emitted non-object JSON of type {type(parsed).__name__}.",
+            verification_status="unknown",
+            observer_comparison_status="unknown",
+            returncode=proc.returncode,
+            stderr=proc.stderr.strip(),
+            limits=limits_dict,
+            probe_elapsed_s=elapsed if mode == "probe" else None,
+        )
+
+    validation_err = _validate_worker_record(
+        parsed,
+        mode=mode,
+        case=case,
+        routine=routine,
+        expected_impl_rev=expected_impl_rev,
+        check_observer_invariance=check_observer_invariance,
+        warmup=warmup,
+        repeats=repeats,
+        max_bits=max_bits,
+    )
+    if validation_err is not None:
+        return _make_worker_error_record(
+            case,
+            routine,
+            mode=mode,
+            stage="worker_reply_validation",
+            error=validation_err,
+            verification_status="unknown",
+            observer_comparison_status="unknown",
+            returncode=proc.returncode,
+            stderr=proc.stderr.strip(),
+            provenance=(
+                parsed.get("provenance")
+                if isinstance(parsed.get("provenance"), dict)
+                else None
+            ),
+            limits=limits_dict,
+            probe_elapsed_s=elapsed if mode == "probe" else None,
+        )
+
+    if mode == "probe":
+        parsed["limits"] = limits_dict
+        parsed["limits_applied"]["timeout_s_applied"] = True
+        parsed["probe_elapsed_s"] = elapsed
+        parsed["probe_elapsed_scope"] = (
+            "includes_process_startup_import_observation_and_verification"
+        )
+    return parsed
+
+
 def measure_growth_subprocess(
     case: BenchmarkCase,
     routine: str,
@@ -907,8 +1702,12 @@ def measure_growth_subprocess(
     expected_impl_rev: str | None = None,
 ) -> dict[str, Any]:
     """Run an instrumented growth measurement inside a fresh worker process."""
-    payload = json.dumps(
-        {
+    return _invoke_worker_subprocess(
+        mode="growth",
+        worker_flag="--_worker-growth",
+        case=case,
+        routine=routine,
+        payload_dict={
             "name": case.name,
             "family": case.family,
             "shape": list(case.shape),
@@ -918,50 +1717,13 @@ def measure_growth_subprocess(
             "max_bits": max_bits,
             "check_observer_invariance": check_observer_invariance,
             "expected_impl_rev": expected_impl_rev,
-        }
+        },
+        timeout_s=timeout_s,
+        impl_python=impl_python,
+        expected_impl_rev=expected_impl_rev,
+        check_observer_invariance=check_observer_invariance,
+        max_bits=max_bits,
     )
-    cmd = _worker_cmd(impl_python, "--_worker-growth")
-    try:
-        proc = subprocess.run(
-            cmd,
-            input=payload,
-            capture_output=True,
-            text=True,
-            timeout=timeout_s,
-            check=False,
-        )
-    except subprocess.TimeoutExpired:
-        return {
-            "case": case.name,
-            "family": case.family,
-            "routine": routine,
-            "shape": list(case.shape),
-            "digest": case.digest,
-            "input_id": case.input_id,
-            "status": "censored_timeout",
-            "timeout_s": timeout_s,
-            "rank": "unknown",
-            "verified": None,
-            "verification_status": "skipped",
-            "observer_comparison_status": "skipped",
-        }
-    if proc.returncode != 0:
-        return {
-            "case": case.name,
-            "family": case.family,
-            "routine": routine,
-            "shape": list(case.shape),
-            "digest": case.digest,
-            "input_id": case.input_id,
-            "status": "worker_error",
-            "returncode": proc.returncode,
-            "stderr": proc.stderr.strip()[-1000:],
-            "rank": "unknown",
-            "verified": False,
-            "verification_status": "failed",
-            "observer_comparison_status": "skipped",
-        }
-    return json.loads(proc.stdout)
 
 
 def measure_timing_subprocess(
@@ -975,8 +1737,12 @@ def measure_timing_subprocess(
     expected_impl_rev: str | None = None,
 ) -> dict[str, Any]:
     """Measure uninstrumented wall time and peak RSS in a fresh Python subprocess."""
-    payload = json.dumps(
-        {
+    return _invoke_worker_subprocess(
+        mode="timing",
+        worker_flag="--_worker-time",
+        case=case,
+        routine=routine,
+        payload_dict={
             "name": case.name,
             "family": case.family,
             "shape": list(case.shape),
@@ -986,50 +1752,13 @@ def measure_timing_subprocess(
             "warmup": warmup,
             "repeats": repeats,
             "expected_impl_rev": expected_impl_rev,
-        }
+        },
+        timeout_s=timeout_s,
+        impl_python=impl_python,
+        expected_impl_rev=expected_impl_rev,
+        warmup=warmup,
+        repeats=repeats,
     )
-    cmd = _worker_cmd(impl_python, "--_worker-time")
-    try:
-        proc = subprocess.run(
-            cmd,
-            input=payload,
-            capture_output=True,
-            text=True,
-            timeout=timeout_s,
-            check=False,
-        )
-    except subprocess.TimeoutExpired:
-        return {
-            "case": case.name,
-            "family": case.family,
-            "routine": routine,
-            "shape": list(case.shape),
-            "digest": case.digest,
-            "input_id": case.input_id,
-            "status": "censored_timeout",
-            "timeout_s": timeout_s,
-            "rank": "unknown",
-            "verified": None,
-            "verification_status": "skipped",
-            "observer_comparison_status": "skipped",
-        }
-    if proc.returncode != 0:
-        return {
-            "case": case.name,
-            "family": case.family,
-            "routine": routine,
-            "shape": list(case.shape),
-            "digest": case.digest,
-            "input_id": case.input_id,
-            "status": "worker_error",
-            "returncode": proc.returncode,
-            "stderr": proc.stderr.strip()[-1000:],
-            "rank": "unknown",
-            "verified": False,
-            "verification_status": "failed",
-            "observer_comparison_status": "skipped",
-        }
-    return json.loads(proc.stdout)
 
 
 def run_bounded_probe_subprocess(
@@ -1060,8 +1789,12 @@ def run_bounded_probe_subprocess(
             "dtype": "int64",
         },
     )
-    payload = json.dumps(
-        {
+    return _invoke_worker_subprocess(
+        mode="probe",
+        worker_flag="--_worker-probe",
+        case=case,
+        routine=routine,
+        payload_dict={
             "name": case.name,
             "family": case.family,
             "shape": list(case.shape),
@@ -1072,73 +1805,14 @@ def run_bounded_probe_subprocess(
             "mem_mb": mem_mb,
             "check_observer_invariance": check_observer_invariance,
             "expected_impl_rev": expected_impl_rev,
-        }
+        },
+        timeout_s=timeout_s,
+        impl_python=impl_python,
+        expected_impl_rev=expected_impl_rev,
+        check_observer_invariance=check_observer_invariance,
+        max_bits=max_bits,
+        mem_mb=mem_mb,
     )
-    cmd = _worker_cmd(impl_python, "--_worker-probe")
-    t0 = time.perf_counter()
-    try:
-        proc = subprocess.run(
-            cmd,
-            input=payload,
-            capture_output=True,
-            text=True,
-            timeout=timeout_s,
-            check=False,
-        )
-    except subprocess.TimeoutExpired:
-        return {
-            "case": case.name,
-            "family": "probe",
-            "routine": routine,
-            "shape": [size, size],
-            "digest": case.digest,
-            "input_id": case.input_id,
-            "generator": case.generator,
-            "status": "censored_timeout",
-            "limits": {"max_bits": max_bits, "timeout_s": timeout_s, "mem_mb": mem_mb},
-            "limits_applied": {
-                "max_bits_applied": True,
-                "timeout_s_applied": True,
-                "mem_limit_applied": "unknown",
-                "mem_limit_note": "Subprocess timed out before reporting resource limit status.",
-            },
-            "probe_elapsed_s": round(time.perf_counter() - t0, 4),
-            "probe_elapsed_scope": "includes_process_startup_import_observation_and_verification",
-            "rank": "unknown",
-            "verified": None,
-            "verification_status": "skipped",
-            "observer_comparison_status": "skipped",
-        }
-    elapsed = round(time.perf_counter() - t0, 4)
-    if proc.returncode != 0:
-        return {
-            "case": case.name,
-            "family": "probe",
-            "routine": routine,
-            "shape": [size, size],
-            "digest": case.digest,
-            "input_id": case.input_id,
-            "generator": case.generator,
-            "status": "worker_error",
-            "limits": {"max_bits": max_bits, "timeout_s": timeout_s, "mem_mb": mem_mb},
-            "probe_elapsed_s": elapsed,
-            "probe_elapsed_scope": "includes_process_startup_import_and_failure",
-            "returncode": proc.returncode,
-            "stderr": proc.stderr.strip()[-1000:],
-            "rank": "unknown",
-            "verified": False,
-            "verification_status": "failed",
-            "observer_comparison_status": "skipped",
-        }
-    result = json.loads(proc.stdout)
-    result["limits"] = {"max_bits": max_bits, "timeout_s": timeout_s, "mem_mb": mem_mb}
-    result["limits_applied"]["timeout_s_applied"] = True
-    result["limits_applied"]["max_bits_applied"] = True
-    result["probe_elapsed_s"] = elapsed
-    result["probe_elapsed_scope"] = (
-        "includes_process_startup_import_observation_and_verification"
-    )
-    return result
 
 
 def _parse_int_list(raw: str) -> tuple[int, ...]:
@@ -1153,7 +1827,9 @@ def _record_failed(record: dict[str, Any]) -> bool:
         return False
     if status != "completed":
         return True
-    if record.get("verification_status") == "failed":
+    if record.get("verified") is not True:
+        return True
+    if record.get("verification_status") != "passed":
         return True
     if record.get("observer_comparison_status") == "failed":
         return True
@@ -1287,7 +1963,20 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     if args._worker_growth:
         data = json.loads(sys.stdin.read())
         provenance = _provenance_metadata()
-        _check_expected_impl_rev(provenance, data.get("expected_impl_rev"))
+        try:
+            _check_expected_impl_rev(provenance, data.get("expected_impl_rev"))
+        except RevisionMismatchError as exc:
+            print(
+                json.dumps(
+                    {
+                        "_worker_error": True,
+                        "stage": "worker_revision_check",
+                        "error": str(exc),
+                        "provenance": provenance,
+                    }
+                )
+            )
+            raise SystemExit(1) from exc
         case = BenchmarkCase(
             name=data["name"],
             family=data["family"],
@@ -1306,6 +1995,21 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
 
     if args._worker_time:
         data = json.loads(sys.stdin.read())
+        provenance = _provenance_metadata()
+        try:
+            _check_expected_impl_rev(provenance, data.get("expected_impl_rev"))
+        except RevisionMismatchError as exc:
+            print(
+                json.dumps(
+                    {
+                        "_worker_error": True,
+                        "stage": "worker_revision_check",
+                        "error": str(exc),
+                        "provenance": provenance,
+                    }
+                )
+            )
+            raise SystemExit(1) from exc
         case = BenchmarkCase(
             name=data["name"],
             family=data["family"],
@@ -1326,7 +2030,20 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     if args._worker_probe:
         data = json.loads(sys.stdin.read())
         provenance = _provenance_metadata()
-        _check_expected_impl_rev(provenance, data.get("expected_impl_rev"))
+        try:
+            _check_expected_impl_rev(provenance, data.get("expected_impl_rev"))
+        except RevisionMismatchError as exc:
+            print(
+                json.dumps(
+                    {
+                        "_worker_error": True,
+                        "stage": "worker_revision_check",
+                        "error": str(exc),
+                        "provenance": provenance,
+                    }
+                )
+            )
+            raise SystemExit(1) from exc
         mem_applied, mem_note = _apply_mem_limit(data.get("mem_mb"))
         case = BenchmarkCase(
             name=data["name"],
@@ -1345,6 +2062,11 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
             out["peak_rss_kib"] = _peak_rss_kib()
             out["peak_rss_mib"] = round(out["peak_rss_kib"] / 1024.0, 3)
             out["rss_scope"] = "sampled_after_probe_and_verification"
+            out["rss_note"] = (
+                "Linux ru_maxrss process high-water mark for the probe subprocess, "
+                "including interpreter startup, imports, observation, optional observer "
+                "comparison, and verification; separate from probe_elapsed_s."
+            )
         except MemoryError:
             out = {
                 "case": case.name,
@@ -1355,13 +2077,17 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
                 "input_id": case.input_id,
                 "generator": case.generator,
                 "status": "censored_memory",
+                "censoring_reason": "memory_limit_exceeded",
                 "rank": "unknown",
+                "nullity": "unknown",
                 "verified": None,
                 "verification_status": "skipped",
+                "observer_invariant": None,
                 "observer_comparison_status": "skipped",
                 "provenance": provenance,
             }
         out["limits_applied"] = {
+            "max_bits_applied": True,
             "mem_limit_applied": mem_applied,
             "mem_limit_note": mem_note,
         }

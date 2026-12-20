@@ -242,18 +242,25 @@ def test_cli_exits_nonzero_on_worker_failure_retaining_diagnostics(tmp_path: Pat
     report = json.loads(files[0].read_text(encoding="utf-8"))
     assert report["overall_status"] == "failed"
     assert report["summary"]["failed"] == 1
-    assert report["timings"][0]["status"] == "worker_error"
+    timing = report["timings"][0]
+    assert timing["status"] == "worker_error"
+    assert timing["error_stage"] == "worker_revision_check"
+    assert timing["verified"] is None
+    assert timing["verification_status"] == "skipped"
+    assert timing["observer_comparison_status"] == "skipped"
 
 
 def test_record_failed_distinguishes_completed_censored_and_failures() -> None:
-    assert bench._record_failed({"status": "completed", "verification_status": "passed", "observer_comparison_status": "passed"}) is False
-    assert bench._record_failed({"status": "completed", "verification_status": "passed", "observer_comparison_status": "skipped"}) is False
+    assert bench._record_failed({"status": "completed", "verified": True, "verification_status": "passed", "observer_comparison_status": "passed"}) is False
+    assert bench._record_failed({"status": "completed", "verified": True, "verification_status": "passed", "observer_comparison_status": "skipped"}) is False
+    assert bench._record_failed({"status": "completed"}) is True
     assert bench._record_failed({"status": "censored_bits", "verification_status": "skipped", "observer_comparison_status": "skipped"}) is False
     assert bench._record_failed({"status": "censored_timeout", "verification_status": "skipped", "observer_comparison_status": "skipped"}) is False
     assert bench._record_failed({"status": "censored_memory", "verification_status": "skipped", "observer_comparison_status": "skipped"}) is False
-    assert bench._record_failed({"status": "worker_error", "verification_status": "failed", "observer_comparison_status": "skipped"}) is True
-    assert bench._record_failed({"status": "verification_failed", "verification_status": "failed", "observer_comparison_status": "passed"}) is True
-    assert bench._record_failed({"status": "observer_mismatch", "verification_status": "passed", "observer_comparison_status": "failed"}) is True
+    assert bench._record_failed({"status": "worker_error", "verified": None, "verification_status": "skipped", "observer_comparison_status": "skipped"}) is True
+    assert bench._record_failed({"status": "worker_error", "verified": None, "verification_status": "unknown", "observer_comparison_status": "unknown"}) is True
+    assert bench._record_failed({"status": "verification_failed", "verified": False, "verification_status": "failed", "observer_comparison_status": "passed"}) is True
+    assert bench._record_failed({"status": "observer_mismatch", "verified": True, "verification_status": "passed", "observer_comparison_status": "failed"}) is True
 
 
 def test_uninstrumented_timing_subprocess_and_output_dir(tmp_path: Path) -> None:
@@ -575,3 +582,389 @@ def test_parent_cli_fails_when_first_timed_repetition_is_bad(tmp_path: Path) -> 
             assert rec["verified_count"] == 1
             assert len(rec["wall_times_s"]) == 2
             assert rec["median_s"] is None
+
+
+def test_minimal_completed_worker_rejected_for_growth_timing_and_probe(
+    tmp_path: Path,
+) -> None:
+    fake = tmp_path / "minimal_completed.sh"
+    fake.write_text('#!/bin/sh\ncat >/dev/null\necho \'{"status":"completed"}\'\n', encoding="utf-8")
+    fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
+
+    # Dense growth + timing must both fail with worker_reply_validation.
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "experiments.integer_linalg_benchmarks",
+            "--suite",
+            "dense",
+            "--sizes",
+            "1",
+            "--seeds",
+            "3",
+            "--routines",
+            "integral_kernel",
+            "--warmup",
+            "0",
+            "--repeats",
+            "1",
+            "--impl-python",
+            str(fake),
+            "--no-write",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert proc.returncode == 1
+    rep = json.loads(proc.stdout)
+    assert rep["overall_status"] == "failed"
+    assert rep["summary"] == {"total_records": 2, "completed": 0, "censored": 0, "failed": 2}
+    for rec in rep["growth"] + rep["timings"]:
+        assert rec["status"] == "worker_error"
+        assert rec["error_stage"] == "worker_reply_validation"
+        assert rec["case"] == "dense_s3_n1"
+        assert rec["family"] == "dense"
+        assert rec["routine"] == "integral_kernel"
+        assert rec["shape"] == [1, 1]
+        assert rec["verified"] is None
+        assert rec["verification_status"] == "unknown"
+        assert rec["observer_comparison_status"] == "unknown"
+
+    # Probe mode must also reject the minimal completed reply.
+    probe_rec = bench.run_bounded_probe_subprocess(
+        3, 1, impl_python=str(fake), timeout_s=10.0
+    )
+    assert probe_rec["status"] == "worker_error"
+    assert probe_rec["error_stage"] == "worker_reply_validation"
+    assert probe_rec["verified"] is None
+    assert probe_rec["verification_status"] == "unknown"
+
+
+def test_validate_worker_record_rejects_swapped_contradictory_missing_and_spurious_skip() -> None:
+    case = bench.BenchmarkCase(
+        name="dense_s3_n2",
+        family="dense",
+        shape=(2, 2),
+        rows=bench.dense_matrix(3, 2),
+        generator={"kind": "numpy_default_rng", "seed": 3, "size": [2, 2]},
+    )
+    valid_growth = bench.measure_growth(case, "integral_kernel", check_observer_invariance=True)
+    assert (
+        bench._validate_worker_record(
+            valid_growth,
+            mode="growth",
+            case=case,
+            routine="integral_kernel",
+            expected_impl_rev=None,
+            check_observer_invariance=True,
+        )
+        is None
+    )
+
+    # Swapped digest, rank/nullity inconsistency, contradictory flags, spurious observer skip.
+    bad_digest = {**valid_growth, "digest": "0" * 64}
+    assert bench._validate_worker_record(
+        bad_digest, mode="growth", case=case, routine="integral_kernel",
+        expected_impl_rev=None, check_observer_invariance=True
+    ) is not None
+
+    bad_nullity = {**valid_growth, "nullity": 99}
+    assert bench._validate_worker_record(
+        bad_nullity, mode="growth", case=case, routine="integral_kernel",
+        expected_impl_rev=None, check_observer_invariance=True
+    ) is not None
+
+    contradictory = {**valid_growth, "verified": False, "verification_status": "passed"}
+    assert bench._validate_worker_record(
+        contradictory, mode="growth", case=case, routine="integral_kernel",
+        expected_impl_rev=None, check_observer_invariance=True
+    ) is not None
+
+    spurious_skip = {
+        **valid_growth,
+        "observer_invariant": None,
+        "observer_comparison_status": "skipped",
+    }
+    assert bench._validate_worker_record(
+        spurious_skip, mode="growth", case=case, routine="integral_kernel",
+        expected_impl_rev=None, check_observer_invariance=True
+    ) is not None
+
+    # Documented skip on probe without --probe-check-observer is allowed; with it is rejected.
+    probe_rec = bench.measure_growth(case, "column_hnf", max_bits=32768, check_observer_invariance=False)
+    probe_rec["peak_rss_kib"] = 1024
+    probe_rec["peak_rss_mib"] = 1.0
+    probe_rec["limits_applied"] = {
+        "max_bits_applied": True,
+        "mem_limit_applied": True,
+        "mem_limit_note": "ok",
+    }
+    assert bench._validate_worker_record(
+        probe_rec, mode="probe", case=case, routine="column_hnf",
+        expected_impl_rev=None, check_observer_invariance=False, max_bits=32768
+    ) is None
+    assert bench._validate_worker_record(
+        probe_rec, mode="probe", case=case, routine="column_hnf",
+        expected_impl_rev=None, check_observer_invariance=True, max_bits=32768
+    ) is not None
+
+    # Timing: missing repetition, negative/NaN sample, bad median, non-None median on failure.
+    valid_timing = bench._run_timing_in_process(case, "integral_kernel", warmup=0, repeats=2)
+    assert bench._validate_worker_record(
+        valid_timing, mode="timing", case=case, routine="integral_kernel",
+        expected_impl_rev=None, warmup=0, repeats=2
+    ) is None
+    missing_rep = {**valid_timing, "wall_times_s": valid_timing["wall_times_s"][:1]}
+    assert bench._validate_worker_record(
+        missing_rep, mode="timing", case=case, routine="integral_kernel",
+        expected_impl_rev=None, warmup=0, repeats=2
+    ) is not None
+    neg_time = {**valid_timing, "wall_times_s": [-0.01, 0.02]}
+    assert bench._validate_worker_record(
+        neg_time, mode="timing", case=case, routine="integral_kernel",
+        expected_impl_rev=None, warmup=0, repeats=2
+    ) is not None
+    bad_med = {**valid_timing, "median_s": 999.0}
+    assert bench._validate_worker_record(
+        bad_med, mode="timing", case=case, routine="integral_kernel",
+        expected_impl_rev=None, warmup=0, repeats=2
+    ) is not None
+    failed_with_med = {
+        **valid_timing,
+        "status": "verification_failed",
+        "verified": False,
+        "verification_status": "failed",
+        "repetition_verifications": [
+            {"repetition": 1, "verified": False, "verification_status": "failed"},
+            {"repetition": 2, "verified": True, "verification_status": "passed"},
+        ],
+        "failed_repetitions": [1],
+        "verified_count": 1,
+        "median_s": 0.01,
+    }
+    assert bench._validate_worker_record(
+        failed_with_med, mode="timing", case=case, routine="integral_kernel",
+        expected_impl_rev=None, warmup=0, repeats=2
+    ) is not None
+
+
+def test_worker_error_diagnostics_and_sibling_preservation(tmp_path: Path) -> None:
+    scripts: dict[str, tuple[str, str, str]] = {}
+
+    def make_script(name: str, body: str) -> str:
+        path = tmp_path / name
+        path.write_text("#!/bin/sh\ncat >/dev/null\n" + body + "\n", encoding="utf-8")
+        path.chmod(path.stat().st_mode | stat.S_IXUSR)
+        return str(path)
+
+    scripts["nonexistent"] = (str(tmp_path / "no_such_python"), "worker_launch", "skipped")
+    scripts["nonzero"] = (make_script("exit7.sh", "echo 'boom' >&2\nexit 7"), "worker_execution", "skipped")
+    scripts["empty"] = (make_script("empty.sh", "exit 0"), "worker_reply_parse", "unknown")
+    scripts["invalid_json"] = (make_script("badjson.sh", "echo '{not json'"), "worker_reply_parse", "unknown")
+    scripts["non_object"] = (make_script("array.sh", "echo '[1, 2, 3]'"), "worker_reply_parse", "unknown")
+
+    out_dir = tmp_path / "diag_runs"
+    for label, (exe, expected_stage, expected_ver_status) in scripts.items():
+        for use_file in (False, True):
+            extra = (
+                ["--output-dir", str(out_dir), "--tag", label]
+                if use_file
+                else ["--no-write"]
+            )
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "experiments.integer_linalg_benchmarks",
+                    "--suite",
+                    "dense",
+                    "--seeds",
+                    "3",
+                    "--sizes",
+                    "1",
+                    "--routines",
+                    "integral_kernel",
+                    "--skip-growth",
+                    "--warmup",
+                    "0",
+                    "--repeats",
+                    "1",
+                    "--impl-python",
+                    exe,
+                    *extra,
+                ],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+            assert proc.returncode == 1, (label, proc.stderr)
+            if use_file:
+                files = list(out_dir.glob(f"run_*_dense_{label}.json"))
+                assert len(files) == 1
+                report = json.loads(files[0].read_text(encoding="utf-8"))
+            else:
+                report = json.loads(proc.stdout)
+            assert report["overall_status"] == "failed"
+            assert report["summary"]["failed"] == 1
+            rec = report["timings"][0]
+            assert rec["status"] == "worker_error"
+            assert rec["error_stage"] == expected_stage
+            assert rec["error"]
+            assert rec["case"] == "dense_s3_n1"
+            assert rec["family"] == "dense"
+            assert rec["routine"] == "integral_kernel"
+            assert rec["shape"] == [1, 1]
+            assert rec["verified"] is None
+            assert rec["verification_status"] == expected_ver_status
+            assert rec["verification_status"] != "failed"
+
+    # Keep valid sibling records when one routine fails inside a multi-routine run.
+    repo_root = Path(__file__).resolve().parent.parent
+    partial_worker = tmp_path / "partial_worker.py"
+    partial_worker.write_text(
+        f"#!{sys.executable}\n"
+        "import io, json, sys\n"
+        f"sys.path.insert(0, {str(repo_root)!r})\n"
+        "raw = sys.stdin.read()\n"
+        "payload = json.loads(raw)\n"
+        "if payload['routine'] == 'column_hnf':\n"
+        "    sys.stderr.write('simulated worker crash on column_hnf\\n')\n"
+        "    raise SystemExit(3)\n"
+        "sys.stdin = io.StringIO(raw)\n"
+        "from experiments import integer_linalg_benchmarks as bench\n"
+        "bench.main(sys.argv[2:])\n",
+        encoding="utf-8",
+    )
+    partial_worker.chmod(partial_worker.stat().st_mode | stat.S_IXUSR)
+    proc_sib = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "experiments.integer_linalg_benchmarks",
+            "--suite",
+            "dense",
+            "--seeds",
+            "3",
+            "--sizes",
+            "1",
+            "--routines",
+            "column_hnf,integral_kernel",
+            "--skip-growth",
+            "--warmup",
+            "0",
+            "--repeats",
+            "1",
+            "--impl-python",
+            str(partial_worker),
+            "--no-write",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert proc_sib.returncode == 1
+    sib_rep = json.loads(proc_sib.stdout)
+    assert sib_rep["overall_status"] == "failed"
+    assert sib_rep["summary"] == {"total_records": 2, "completed": 1, "censored": 0, "failed": 1}
+    by_routine = {r["routine"]: r for r in sib_rep["timings"]}
+    assert by_routine["column_hnf"]["status"] == "worker_error"
+    assert by_routine["column_hnf"]["verification_status"] == "skipped"
+    assert by_routine["integral_kernel"]["status"] == "completed"
+    assert by_routine["integral_kernel"]["verified"] is True
+
+
+def test_enclosing_checkout_ignored_module_and_source_identity_binding(
+    tmp_path: Path,
+) -> None:
+    repo = tmp_path / "enclosing_repo"
+    repo.mkdir()
+    (repo / ".gitignore").write_text(".venv/\n", encoding="utf-8")
+    tracked = repo / "src" / "simplicial_tensors" / "integer_linalg.py"
+    tracked.parent.mkdir(parents=True)
+    tracked.write_text("# tracked control implementation\n", encoding="utf-8")
+
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=repo, check=True)
+    subprocess.run(["git", "config", "user.name", "Test"], cwd=repo, check=True)
+    subprocess.run(["git", "add", ".gitignore", "src/simplicial_tensors/integer_linalg.py"], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "initial tracked module"], cwd=repo, check=True)
+    sha = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True, check=True
+    ).stdout.strip()
+
+    # Place a DIFFERENT module under ignored .venv/ while git status stays completely clean.
+    ignored_mod = (
+        repo
+        / ".venv"
+        / "lib"
+        / "python3.13"
+        / "site-packages"
+        / "simplicial_tensors"
+        / "integer_linalg.py"
+    )
+    ignored_mod.parent.mkdir(parents=True)
+    ignored_mod.write_text("# different wheel implementation\n", encoding="utf-8")
+    clean_status = subprocess.run(
+        ["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True, check=True
+    ).stdout.strip()
+    assert clean_status == ""
+
+    # 1. Ignored module must NEVER inherit the enclosing checkout's SHA and must fail --expected-impl-rev.
+    ignored_info = bench._git_info_for_file(ignored_mod)
+    assert ignored_info["git_revision"] == "unknown"
+    assert ignored_info["git_dirty"] is None
+    assert ignored_info["git_tracked"] is False
+    assert ignored_info["git_blob_matches_head"] is False
+    assert ignored_info["source_identity_status"] == "unverified_untracked_or_ignored_module"
+
+    prov_ignored = bench._provenance_metadata(impl_path=ignored_mod)
+    assert prov_ignored["impl_git_revision"] == "unknown"
+    assert prov_ignored["driver_git_revision"] != "unknown"
+    # Allowed when no expected revision is requested (wheel / unverified mode).
+    bench._check_expected_impl_rev(prov_ignored, None)
+    with pytest.raises(bench.RevisionMismatchError):
+        bench._check_expected_impl_rev(prov_ignored, sha)
+
+    # 2. Standalone non-Git wheel module reports honest unverified source identity.
+    standalone_mod = tmp_path / "standalone_site" / "simplicial_tensors" / "integer_linalg.py"
+    standalone_mod.parent.mkdir(parents=True)
+    standalone_mod.write_text("# standalone wheel\n", encoding="utf-8")
+    standalone_info = bench._git_info_for_file(standalone_mod)
+    assert standalone_info["git_revision"] == "unknown"
+    assert standalone_info["git_tracked"] is False
+    assert standalone_info["source_identity_status"] == "unverified_non_git_module"
+    prov_standalone = bench._provenance_metadata(impl_path=standalone_mod)
+    bench._check_expected_impl_rev(prov_standalone, None)
+    with pytest.raises(bench.RevisionMismatchError):
+        bench._check_expected_impl_rev(prov_standalone, sha)
+
+    # 3. Clean tracked positive control passes (even with a different driver commit!).
+    prov_tracked = bench._provenance_metadata(impl_path=tracked)
+    assert prov_tracked["impl_git_revision"] == sha
+    assert prov_tracked["impl_git_dirty"] is False
+    assert prov_tracked["impl_git_tracked"] is True
+    assert prov_tracked["impl_git_relpath"] == bench.EXPECTED_IMPL_RELPATH
+    assert prov_tracked["impl_blob_matches_head"] is True
+    assert prov_tracked["impl_source_identity_status"] == "verified_tracked_git_blob"
+    assert prov_tracked["driver_git_revision"] != sha
+    bench._check_expected_impl_rev(prov_tracked, sha)
+    bench._check_expected_impl_rev(prov_tracked, sha[:12])
+
+    # 4. Missing revision fails against clean tracked module.
+    with pytest.raises(bench.RevisionMismatchError):
+        bench._check_expected_impl_rev(prov_tracked, "0000000000000000000000000000000000000000")
+
+    # 5. Changed tracked module fails even when HEAD equals the requested SHA.
+    tracked.write_text("# modified on disk\n", encoding="utf-8")
+    prov_modified = bench._provenance_metadata(impl_path=tracked)
+    assert prov_modified["impl_git_revision"] == sha
+    assert prov_modified["impl_git_dirty"] is True
+    assert prov_modified["impl_blob_matches_head"] is False
+    assert prov_modified["impl_source_identity_status"] == "modified_tracked_git_file"
+    with pytest.raises(bench.RevisionMismatchError):
+        bench._check_expected_impl_rev(prov_modified, sha)
