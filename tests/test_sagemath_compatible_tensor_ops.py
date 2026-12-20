@@ -35,7 +35,7 @@ Expression = sage_symbolic.Expression
 # Import the class and helpers from the Sage-compatible file
 # Ensure sagemath_compatible_tensor_ops.py is in the same directory or Python path.
 from simplicial_tensors.sagemath_compatible_tensor_ops import (
-    HAVE_SAGE, SymbolicTensor, SimplicialException, correction_rank,
+    HAVE_SAGE, SymbolicTensor, correction_rank,
     n_hypergroupoid_conjecture,
 )
 

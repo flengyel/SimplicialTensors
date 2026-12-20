@@ -25,14 +25,11 @@ import random
 
 np = pytest.importorskip("numpy")
 from numpy import ndarray
-from numpy.testing import assert_array_equal
 
 from simplicial_tensors.tensor_ops import (
     SimplicialException,
     face,
     hface,
-    permute_tensor,
-    random_axis_permutation,
     vface,
     bdry,
     hbdry,
