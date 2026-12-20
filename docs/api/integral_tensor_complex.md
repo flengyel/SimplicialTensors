@@ -51,7 +51,11 @@ even when its rank is zero. The following attributes belong to the complex.
 
 For a sparse tensor, `normalized_faces(tensor, degree)` lists each retained
 vertex tuple and its normalized image. `verify()` checks the generated
-lattices against these faces, the relation lattices, and the lifted differentials.
+lattices against these faces, the relation lattices, and the lifted
+differentials, returning `False` on malformed witnesses or inconsistent
+partial provenance (such as `input_tensor=None` with generation metadata still
+attached) while accepting genuinely custom presentations without generation
+metadata.
 
 ## Relative cycles and coefficients
 
@@ -105,10 +109,14 @@ $t_j z_j=R u_j+D_{q+1} b_j$. The Smith basis change certifies the order.
 `base_change(p)` requires a prime. Its `abstract_complex`, `fresh_complex`
 and `kernel_complex` are ordinary [ChainComplex](chain_complex.md) instances.
 The comparison matrices act from abstract to fresh coordinates. The kernel
-lifts give its inclusion into the abstract complex. The verifier checks both
-chain maps and exactness in each degree. The fresh result for a generated
-tensor agrees up to choice of bases with `generated_chain_complex` at that
-modulus and with the same omitted face.
+lifts give its inclusion into the abstract complex. `verify()` checks both
+chain maps ($b_q f_q = f_{q-1} a_q$ and kernel inclusion) and degreewise
+exactness, returning `False` on malformed data; identifying the particular
+ambient-induced map additionally requires checking compatibility against the
+original complex's lifts and relations (for instance, negating $f_q$ over
+$\mathbb F_3$ still yields an exact sequence). The fresh result for a
+generated tensor agrees up to choice of bases with `generated_chain_complex`
+at that modulus and with the same omitted face.
 
 ## Integer linear algebra
 

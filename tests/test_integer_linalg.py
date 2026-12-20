@@ -232,6 +232,101 @@ class LatticeAndHomologyTests(unittest.TestCase):
         self.assertFalse(replace(h, torsion_bounding_chains=sp.Matrix([[1]])).verify())
         self.assertTrue(h.verify())
 
+    def test_integer_matrix_rejects_nested_arrays_strings_floats_bools_and_masked(self):
+        import numpy as np
+
+        bad_inputs = (
+            [np.array(["2"])],
+            np.array([["2"]], dtype=object),
+            [[b"2"]],
+            [[True]],
+            [[np.bool_(False)]],
+            [[1.0]],
+            np.array([[1.0]]),
+            [[Fraction(1, 2)]],
+            [[sp.Rational(3, 2)]],
+            [[sp.Float(2)]],
+            np.ma.array([[1, 2]], mask=[[True, False]]),
+            [np.ma.array([1], mask=[True])],
+        )
+        for bad in bad_inputs:
+            with self.subTest(bad=repr(bad)), self.assertRaises((TypeError, ValueError)):
+                integer_matrix(bad)
+
+        # Valid controls: exact integer-valued rationals, large ints, empty rectangles.
+        self.assertEqual(
+            integer_matrix([[Fraction(4, 2), sp.Rational(6, 3), 10**40]]),
+            sp.ImmutableMatrix([[2, 2, 10**40]]),
+        )
+        self.assertEqual(integer_matrix(sp.zeros(0, 3)).shape, (0, 3))
+        self.assertEqual(integer_matrix(np.zeros((2, 0), dtype=int)).shape, (2, 0))
+
+    def test_all_integer_linalg_verifiers_reject_malformed_evidence_as_false(self):
+        # 1. HermiteResult
+        hnf = column_hnf([[2, 4], [0, 6]])
+        self.assertTrue(hnf.verify())
+        for tampered in (
+            replace(hnf, basis=[[2, 0], [0, 6]]),
+            replace(hnf, transform=None),
+            replace(hnf, inverse_transform=sp.eye(2)),
+            replace(hnf, rank=True),
+            replace(hnf, basis_to_generator=sp.zeros(1, 1)),
+            replace(hnf, generator_to_basis=sp.ImmutableMatrix([[sp.Float(1), 0], [0, 1]])),
+        ):
+            self.assertFalse(tampered.verify())
+
+        # 2. SmithResult
+        smith = smith_normal_form([[2, 0], [0, 6]])
+        self.assertTrue(smith.verify())
+        for tampered in (
+            replace(smith, diagonal=[[2, 0], [0, 6]]),
+            replace(smith, left_inverse=None),
+            replace(smith, right_inverse=sp.zeros(2, 2)),
+            replace(smith, invariants=(2, 3)),
+            replace(smith, invariants=[2, 6]),
+            replace(smith, rank=False),
+        ):
+            self.assertFalse(tampered.verify())
+
+        # 3. QuotientResult
+        q = lattice_quotient([[2]])
+        self.assertTrue(q.verify())
+        for tampered in (
+            replace(q, relations=[[2]]),
+            replace(q, smith=None),
+            replace(q, smith=replace(q.smith, left_inverse=sp.zeros(1, 1))),
+            replace(q, free_rank=True),
+            replace(q, torsion=[2]),
+        ):
+            self.assertFalse(tampered.verify())
+
+        # 4. FreeHomologyResult
+        fh = free_homology(sp.zeros(0, 1), sp.Matrix([[2]]))
+        self.assertTrue(fh.verify())
+        for tampered in (
+            replace(fh, outgoing=None),
+            replace(fh, cycle_smith=None),
+            replace(fh, quotient=None),
+            replace(fh, cycle_smith=replace(fh.cycle_smith, right_inverse=sp.zeros(1, 1))),
+            replace(fh, quotient=replace(fh.quotient, free_rank=5)),
+        ):
+            self.assertFalse(tampered.verify())
+
+        # 5. SaturationResult (Batch 3 §4 item 2)
+        sat = saturation([[2]])
+        self.assertTrue(sat.verify())
+        self.assertEqual(sat.defect.torsion, (2,))
+        for tampered in (
+            replace(sat, coordinates=[[2]]),
+            replace(sat, coordinates=None),
+            replace(sat, coordinates=sp.zeros(2, 1)),
+            replace(sat, coordinates=sp.ImmutableMatrix([[sp.Float(2)]])),
+            replace(sat, smith=replace(sat.smith, right_inverse=sp.zeros(1, 1))),
+            replace(sat, defect=replace(sat.defect, torsion=(3,))),
+            replace(sat, basis=[[1]]),
+        ):
+            self.assertFalse(tampered.verify())
+
 
 if __name__ == "__main__":
     unittest.main()

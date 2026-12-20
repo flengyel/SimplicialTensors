@@ -7,6 +7,8 @@ No rational column-space basis is substituted for an integer lattice basis.
 """
 
 from dataclasses import dataclass
+from fractions import Fraction
+import operator
 
 import numpy as np
 import sympy as sp
@@ -29,24 +31,82 @@ __all__ = [
 ]
 
 
+def _exact_int_scalar(value):
+    if (
+        isinstance(value, (bool, np.bool_, str, bytes, bytearray, float, np.floating, complex, np.complexfloating, sp.Float))
+        or value is None
+        or value is sp.true
+        or value is sp.false
+        or value is np.ma.masked
+    ):
+        raise TypeError("Every coefficient must be an exact integer.")
+    if isinstance(value, sp.Integer):
+        return int(value)
+    if isinstance(value, (Fraction, sp.Rational)):
+        if value.denominator != 1:
+            raise TypeError("Every coefficient must be an exact integer.")
+        return int(value)
+    try:
+        return operator.index(value)
+    except TypeError as exc:
+        raise TypeError("Every coefficient must be an exact integer.") from exc
+
+
+def _is_exact_int_matrix(value) -> bool:
+    return isinstance(value, sp.MatrixBase) and all(
+        isinstance(entry, sp.Integer) for entry in value
+    )
+
+
+def _is_exact_int(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _is_exact_int_tuple(value) -> bool:
+    return isinstance(value, tuple) and all(_is_exact_int(item) for item in value)
+
+
 def integer_matrix(value):
     """Return an immutable matrix, rejecting nonintegral and inexact entries.
 
     An integral ``Rational`` or ``Fraction`` is accepted.  Floating-point
-    values, including ``1.0``, and Boolean values are rejected.  To retain an
-    empty rectangle's shape, pass ``sp.zeros(rows, columns)``.
+    values, including ``1.0``, Boolean values, strings, bytes, and masked
+    entries are rejected.  To retain an empty rectangle's shape, pass
+    ``sp.zeros(rows, columns)`` or an empty 2-D integer NumPy array.
     """
 
-    def reject_implicit_coefficients(item):
-        if isinstance(item, (list, tuple)):
-            for entry in item:
-                reject_implicit_coefficients(entry)
-        elif isinstance(item, (bool, np.bool_, str, bytes)) or item is sp.true or item is sp.false:
-            raise TypeError("Boolean and string entries are not integer coefficients.")
+    if isinstance(value, sp.MatrixBase):
+        return sp.ImmutableMatrix(value.rows, value.cols, [_exact_int_scalar(entry) for entry in value])
 
-    raw = value.tolist() if hasattr(value, "tolist") else value
-    reject_implicit_coefficients(raw)
-    matrix = sp.ImmutableMatrix(value)
+    def _validate_nested(item):
+        if isinstance(item, np.ma.MaskedArray):
+            if np.ma.is_masked(item):
+                raise TypeError("Masked values are not integer coefficients.")
+            item = np.asarray(item.data)
+        if isinstance(item, np.ndarray):
+            if item.dtype.kind not in "iuO":
+                raise TypeError("Floating-point, Boolean, string, and nonintegral arrays are rejected.")
+            if item.ndim == 0:
+                return _exact_int_scalar(item.item())
+            return [_validate_nested(sub) for sub in item]
+        if isinstance(item, (list, tuple)):
+            return [_validate_nested(entry) for entry in item]
+        return _exact_int_scalar(item)
+
+    if isinstance(value, np.ma.MaskedArray):
+        if np.ma.is_masked(value):
+            raise TypeError("Masked values are not integer coefficients.")
+        value = np.asarray(value.data)
+    if isinstance(value, np.ndarray):
+        if value.dtype.kind not in "iuO":
+            raise TypeError("Floating-point, Boolean, string, and nonintegral arrays are rejected.")
+        if value.ndim == 2 and value.size == 0:
+            return sp.ImmutableMatrix(value.shape[0], value.shape[1], [])
+
+    validated = _validate_nested(value)
+    if not isinstance(validated, list):
+        raise TypeError("Supply a two-dimensional matrix of exact integers.")
+    matrix = sp.ImmutableMatrix(validated)
     for entry in matrix:
         if entry is sp.true or entry is sp.false or isinstance(entry, bool):
             raise TypeError("Boolean entries are not integer coefficients.")
@@ -122,10 +182,9 @@ class HermiteResult:
     def verify(self):
         """Check the witness identities, inverses and canonical HNF conditions."""
         A, H, V, W = (self.original, self.basis, self.transform, self.inverse_transform)
-        try:
-            for matrix in (A, H, V, W, self.X, self.Y):
-                integer_matrix(matrix)
-        except (TypeError, ValueError):
+        if not all(_is_exact_int_matrix(matrix) for matrix in (A, H, V, W, self.X, self.Y)):
+            return False
+        if not _is_exact_int(self.rank):
             return False
         m, n = A.shape
         r = self.rank
@@ -237,14 +296,17 @@ class SmithResult:
 
     def verify(self):
         A, D, U, V = self.original, self.D, self.U, self.V
-        try:
-            for matrix in (A, D, U, V, self.left_inverse, self.right_inverse):
-                integer_matrix(matrix)
-        except (TypeError, ValueError):
+        if not all(
+            _is_exact_int_matrix(matrix)
+            for matrix in (A, D, U, V, self.left_inverse, self.right_inverse)
+        ):
+            return False
+        if not _is_exact_int(self.rank) or not _is_exact_int_tuple(self.invariants):
             return False
         m, n = A.shape
         if (
-            D.shape != (m, n)
+            not 0 <= self.rank <= min(m, n)
+            or D.shape != (m, n)
             or U.shape != (m, m)
             or V.shape != (n, n)
             or self.left_inverse.shape != (m, m)
@@ -451,15 +513,20 @@ class QuotientResult:
             self.free_representatives,
             self.bounding_coefficients,
         )
-        try:
-            for matrix in matrices:
-                integer_matrix(matrix)
-        except (TypeError, ValueError):
+        if not all(_is_exact_int_matrix(matrix) for matrix in matrices):
+            return False
+        if (
+            not isinstance(self.smith, SmithResult)
+            or not _is_exact_int(self.free_rank)
+            or not _is_exact_int_tuple(self.torsion)
+            or not _is_exact_int_tuple(self.torsion_indices)
+        ):
             return False
         n, s = self.relations.shape
         t = len(self.torsion)
         if (
-            self.representatives.shape != (n, t + self.free_rank)
+            self.free_rank < 0
+            or self.representatives.shape != (n, t + self.free_rank)
             or self.torsion_representatives.shape != (n, t)
             or self.free_representatives.shape != (n, self.free_rank)
             or self.bounding_coefficients.shape != (s, t)
@@ -552,10 +619,15 @@ class FreeHomologyResult:
             self.free_cycles,
             self.torsion_bounding_chains,
         )
-        try:
-            for matrix in matrices:
-                integer_matrix(matrix)
-        except (TypeError, ValueError):
+        if not all(_is_exact_int_matrix(matrix) for matrix in matrices):
+            return False
+        if not isinstance(self.cycle_smith, SmithResult) or not isinstance(
+            self.quotient, QuotientResult
+        ):
+            return False
+        if not self.cycle_smith.verify() or self.cycle_smith.original != self.outgoing:
+            return False
+        if not self.quotient.verify() or self.quotient.relations != self.boundary_coordinates:
             return False
         n, z, t = self.outgoing.cols, self.cycles.cols, len(self.torsion)
         if (
@@ -570,15 +642,11 @@ class FreeHomologyResult:
             return False
         if self.outgoing * self.incoming != sp.zeros(self.outgoing.rows, self.incoming.cols):
             return False
-        if not self.cycle_smith.verify() or self.cycle_smith.original != self.outgoing:
-            return False
         if self.cycles != self.cycle_smith.right[:, self.cycle_smith.rank :]:
             return False
         if self.outgoing * self.cycles != sp.zeros(self.outgoing.rows, self.cycles.cols):
             return False
         if self.cycles * self.boundary_coordinates != self.incoming:
-            return False
-        if not self.quotient.verify() or self.quotient.relations != self.boundary_coordinates:
             return False
         if self.representatives != self.cycles * self.quotient.representatives:
             return False
@@ -627,6 +695,13 @@ class SaturationResult:
     defect: QuotientResult
 
     def verify(self):
+        if not all(
+            _is_exact_int_matrix(matrix)
+            for matrix in (self.original, self.basis, self.coordinates)
+        ):
+            return False
+        if not isinstance(self.smith, SmithResult) or not isinstance(self.defect, QuotientResult):
+            return False
         if not self.smith.verify() or self.smith.original != self.original:
             return False
         if self.basis != self.smith.left_inverse[:, : self.smith.rank]:

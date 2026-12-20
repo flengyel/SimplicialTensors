@@ -464,6 +464,90 @@ class IntegralTensorRegression(unittest.TestCase):
         self.assertEqual(bc5.fresh_homology, (1, 0))
         self.assertEqual(bc5.degree_defects, (0, 1))
 
+    def test_verifiers_reject_malformed_evidence_and_partial_provenance(self):
+        from simplicial_tensors.integer_linalg import column_hnf
+
+        # IntegralComplex tampering (Batch 3 §4 item 3).
+        c = integral_generated_complex([1, 3], missing_face=1)
+        self.assertTrue(c.verify())
+
+        # generation_witnesses=1 -> returns False instead of raising TypeError.
+        self.assertFalse(replace(c, generation_witnesses=1).verify())
+
+        # Unhashable row label -> returns False instead of raising TypeError.
+        bad_labels = (([0],), c.ambient_labels[1])
+        self.assertFalse(replace(c, ambient_labels=bad_labels).verify())
+
+        # Wrong generator shape -> returns False.
+        bad_gens = (sp.zeros(2, 2), c.generator_matrices[1])
+        self.assertFalse(replace(c, generator_matrices=bad_gens).verify())
+
+        # Deeper failure: valid matching HNF witness for ill-shaped relation generator matrix.
+        bad_rel_gen = sp.Matrix([[1], [0]])
+        bad_rel_hnf = column_hnf(bad_rel_gen)
+        self.assertTrue(bad_rel_hnf.verify())
+        self.assertFalse(
+            replace(
+                c,
+                relation_generators=(bad_rel_gen, c.relation_generators[1]),
+                relation_witnesses=(bad_rel_hnf, c.relation_witnesses[1]),
+            ).verify()
+        )
+
+        # Inconsistent partial provenance: input_tensor=None with generation data still attached.
+        self.assertFalse(replace(c, input_tensor=None).verify())
+
+        # Genuinely custom complex without generation data remains valid.
+        custom = IntegralComplex((1, 1), (sp.zeros(0, 1), sp.Matrix([[2]])))
+        self.assertTrue(custom.verify())
+
+        # RelativeHomology tampering -> returns False instead of raising.
+        h0 = c.homology()[0]
+        self.assertTrue(h0.verify())
+        for tampered in (
+            replace(h0, representatives=[[1]]),
+            replace(h0, precycle_smith=None),
+            replace(h0, precycle_hermite=None),
+            replace(h0, homology_smith=None),
+            replace(h0, free_rank=True),
+            replace(h0, torsion=[2]),
+            replace(h0, ambient_lift=[[1]]),
+        ):
+            self.assertFalse(tampered.verify())
+
+        # BaseChangeComparison tampering & F_3 negative-map authentication distinction (§4 item 5).
+        c_abs = integral_generated_complex([1, 3])
+        self.assertEqual(c_abs.differentials[1], sp.ImmutableMatrix([[2]]))
+        self.assertEqual(c_abs.homology()[0].torsion, (2,))
+        bc3 = c_abs.base_change(3)
+        self.assertBaseChangeExact(c_abs, bc3)
+
+        # Replacing comparison by its negative over F_3 still satisfies exactness (verify() is True),
+        # while origin check against original lifts & relations distinguishes the ambient map.
+        neg_comp = tuple(
+            bc3.abstract_complex.field.matrix(-m) for m in bc3.comparison
+        )
+        neg_bc3 = replace(bc3, comparison=neg_comp)
+        self.assertTrue(neg_bc3.verify())
+        field3 = bc3.abstract_complex.field
+        # Ambient compatibility h_0 u_0 - v_0 f_0 in im(h_0 r_0) fails for -f_0 over F_3!
+        h0_lift = c_abs.lifts[0]
+        u0 = bc3.abstract_complex.lifts[0]
+        v0 = bc3.fresh_complex.lifts[0]
+        diff_neg = field3.matrix(
+            field3.matmul(h0_lift, u0) - field3.matmul(v0, neg_bc3.comparison[0])
+        )
+        self.assertTrue(any(diff_neg))
+
+        # Malformed BaseChangeComparison fields return False instead of raising.
+        for tampered in (
+            replace(bc3, comparison=1),
+            replace(bc3, comparison=([[1]], [[1]])),
+            replace(bc3, abstract_complex=None),
+            replace(bc3, modulus=4),
+        ):
+            self.assertFalse(tampered.verify())
+
 
 if __name__ == "__main__":
     unittest.main()

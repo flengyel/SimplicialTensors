@@ -97,12 +97,30 @@ def _tensor_from_column(degree, shifts, labels, column):
     )
 
 
+def _is_exact_int_matrix(value) -> bool:
+    return isinstance(value, sp.MatrixBase) and all(
+        isinstance(entry, sp.Integer) for entry in value
+    )
+
+
+def _is_exact_int(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _is_exact_int_tuple(value) -> bool:
+    return isinstance(value, tuple) and all(_is_exact_int(item) for item in value)
+
+
+def _is_sequence_like(value) -> bool:
+    return isinstance(value, (tuple, list))
+
+
 def _verify_smith(a, result):
-    return isinstance(result, SmithResult) and result.original == a and result.verify()
+    return isinstance(result, SmithResult) and _is_exact_int_matrix(a) and result.original == a and result.verify()
 
 
 def _verify_hermite(a, result):
-    return isinstance(result, HermiteResult) and result.original == a and result.verify()
+    return isinstance(result, HermiteResult) and _is_exact_int_matrix(a) and result.original == a and result.verify()
 
 
 @dataclass(frozen=True)
@@ -200,7 +218,17 @@ class RelativeHomology:
             self.torsion_bounding_chains,
             self.torsion_relation_coefficients,
         )
-        if not all(isinstance(x, sp.Integer) for m in matrices for x in m):
+        if not all(_is_exact_int_matrix(m) for m in matrices):
+            return False
+        if (
+            not _is_exact_int(self.free_rank)
+            or self.free_rank < 0
+            or not _is_exact_int_tuple(self.torsion)
+            or not _is_exact_int_tuple(self.orders)
+            or not isinstance(self.precycle_smith, SmithResult)
+            or not isinstance(self.precycle_hermite, HermiteResult)
+            or not isinstance(self.homology_smith, SmithResult)
+        ):
             return False
         if (
             dn.rows != d.cols
@@ -213,8 +241,8 @@ class RelativeHomology:
         ):
             return False
         if self.ambient_lift is not None and (
-            self.ambient_lift.cols != d.cols
-            or any(not isinstance(x, sp.Integer) for x in self.ambient_lift)
+            not _is_exact_int_matrix(self.ambient_lift)
+            or self.ambient_lift.cols != d.cols
             or self.ambient_lift.rank() != d.cols
         ):
             return False
@@ -347,6 +375,12 @@ class BaseChangeComparison:
         except (TypeError, ValueError):
             return False
         complexes = (self.abstract_complex, self.fresh_complex, self.kernel_complex)
+        if any(not isinstance(c, ChainComplex) for c in complexes):
+            return False
+        if not _is_sequence_like(self.comparison):
+            return False
+        if any(not _is_exact_int_matrix(m) for m in self.comparison):
+            return False
         count = len(self.abstract_complex.dimensions)
         if (
             field.modulus is None
@@ -563,56 +597,120 @@ class IntegralComplex:
 
     def verify(self):
         """Recheck chain, generation, and relation witnesses in ambient coordinates."""
+        if (
+            not _is_exact_int_tuple(self.dimensions)
+            or not self.dimensions
+            or any(rank < 0 for rank in self.dimensions)
+        ):
+            return False
         count = len(self.dimensions)
         if (
-            not count
+            not _is_sequence_like(self.differentials)
             or len(self.differentials) != count
-            or self.relations is None
+            or not _is_sequence_like(self.relations)
             or len(self.relations) != count
-            or self.lifts is None
+            or not _is_sequence_like(self.lifts)
             or len(self.lifts) != count
-            or self.ambient_labels is None
+            or not _is_sequence_like(self.ambient_labels)
             or len(self.ambient_labels) != count
         ):
             return False
-        if self.input_tensor is not None:
+        for q, (rank, d, r, h, labels) in enumerate(
+            zip(
+                self.dimensions,
+                self.differentials,
+                self.relations,
+                self.lifts,
+                self.ambient_labels,
+            )
+        ):
+            if not (
+                _is_exact_int_matrix(d)
+                and _is_exact_int_matrix(r)
+                and _is_exact_int_matrix(h)
+                and _is_sequence_like(labels)
+            ):
+                return False
+            expected_d_shape = (self.dimensions[q - 1] if q else 0, rank)
+            if (
+                d.shape != expected_d_shape
+                or r.rows != rank
+                or h.cols != rank
+                or h.rank() != rank
+                or len(labels) != h.rows
+            ):
+                return False
+
+        provenance = (
+            self.generator_matrices,
+            self.generator_vertices,
+            self.generation_witnesses,
+            self.relation_generators,
+            self.relation_witnesses,
+            self.missing_face,
+        )
+        if self.input_tensor is None:
+            if any(field is not None for field in provenance):
+                return False
+        else:
             if not isinstance(self.input_tensor, SparseTensor):
                 return False
             if self.missing_face is not None and (
-                isinstance(self.missing_face, bool)
-                or not isinstance(self.missing_face, int)
+                not _is_exact_int(self.missing_face)
                 or self.input_tensor.degree == 0
                 or not 0 <= self.missing_face <= self.input_tensor.degree
             ):
                 return False
             expected = min(self.input_tensor.degree, len(self.input_tensor.shifts)) + 1
-            metadata = (
-                self.generator_matrices,
-                self.generator_vertices,
-                self.generation_witnesses,
-                self.relation_generators,
-                self.relation_witnesses,
-            )
-            if count != expected or any(x is None or len(x) != expected for x in metadata):
+            metadata = provenance[:5]
+            if count != expected or any(
+                not _is_sequence_like(x) or len(x) != expected for x in metadata
+            ):
                 return False
+
         for q, d in enumerate(self.differentials):
-            if q and any(self.differentials[q - 1] * d):
-                return False
             if q:
-                coordinates(column_hnf(self.relations[q - 1]).basis, d * self.relations[q])
+                if any(self.differentials[q - 1] * d):
+                    return False
+                try:
+                    coordinates(column_hnf(self.relations[q - 1]).basis, d * self.relations[q])
+                except (TypeError, ValueError, ArithmeticError):
+                    return False
+
         if self.input_tensor is None:
             return True
+
         t = self.input_tensor
+        order = len(t.shifts)
         for q, h in enumerate(self.lifts):
-            records = normalized_faces(t, q)
+            try:
+                records = normalized_faces(t, q)
+            except (TypeError, ValueError):
+                return False
             if tuple(v for v, _ in records) != self.generator_vertices[q]:
                 return False
-            known = set(self.ambient_labels[q])
-            if len(known) != len(self.ambient_labels[q]):
+            labels_q = self.ambient_labels[q]
+            if any(
+                not isinstance(label, tuple)
+                or len(label) != order
+                or any(not _is_exact_int(coord) or coord < 0 for coord in label)
+                for label in labels_q
+            ):
+                return False
+            try:
+                known = set(labels_q)
+            except TypeError:
+                return False
+            if len(known) != len(labels_q):
                 return False
             if any(i not in known for _, image in records for i in image.entries):
                 return False
-            generated = _columns([x for _, x in records], self.ambient_labels[q])
+            if not _is_exact_int_matrix(self.generator_matrices[q]):
+                return False
+            try:
+                generated = _columns([x for _, x in records], labels_q)
+            except (TypeError, ValueError):
+                return False
             if generated != self.generator_matrices[q] or not _verify_hermite(
                 generated, self.generation_witnesses[q]
             ):
@@ -621,11 +719,14 @@ class IntegralComplex:
                 return False
             if any(
                 not set(range(1, q + 1)).issubset(label)
-                for i, label in enumerate(self.ambient_labels[q])
+                for i, label in enumerate(labels_q)
                 if any(h[i, j] for j in range(h.cols))
             ):
                 return False
-            if not _verify_hermite(self.relation_generators[q], self.relation_witnesses[q]):
+            rel_gen = self.relation_generators[q]
+            if not _is_exact_int_matrix(rel_gen):
+                return False
+            if not _verify_hermite(rel_gen, self.relation_witnesses[q]):
                 return False
             included = (
                 []
@@ -636,20 +737,25 @@ class IntegralComplex:
                     if any(i != self.missing_face and i not in v for i in range(t.degree + 1))
                 ]
             )
+            if rel_gen.shape != (h.cols, len(included)):
+                return False
             expected_relations = generated.extract(range(generated.rows), included)
-            if h * self.relation_generators[q] != expected_relations:
+            if h * rel_gen != expected_relations:
                 return False
             if self.relations[q] != self.relation_witnesses[q].basis:
                 return False
             if q:
-                faces = [
-                    _tensor_from_column(q, t.shifts, self.ambient_labels[q], h[:, j]).face(0)
-                    for j in range(h.cols)
-                ]
-                previous_support = set(self.ambient_labels[q - 1])
-                if any(i not in previous_support for face in faces for i in face.entries):
+                try:
+                    faces = [
+                        _tensor_from_column(q, t.shifts, labels_q, h[:, j]).face(0)
+                        for j in range(h.cols)
+                    ]
+                    previous_support = set(self.ambient_labels[q - 1])
+                    if any(i not in previous_support for face in faces for i in face.entries):
+                        return False
+                    image = _columns(faces, self.ambient_labels[q - 1])
+                except (TypeError, ValueError):
                     return False
-                image = _columns(faces, self.ambient_labels[q - 1])
                 if image != self.lifts[q - 1] * self.differentials[q]:
                     return False
         return True
