@@ -210,7 +210,7 @@ def _get_degeneracy_system_matrix(a: np.ndarray) -> np.ndarray:
 
     for i in range(num_degen_ops):
         for j in range(size_n_minus_1):
-            b = np.zeros(size_n_minus_1, dtype=np.int64)
+            b: np.ndarray = np.zeros(size_n_minus_1, dtype=np.int64)
             b[j] = 1
             b = b.reshape(shape_n_minus_1)
             
