@@ -1,5 +1,6 @@
 """Check an ordinary wheel installation from an isolated Python interpreter."""
 
+import argparse
 from dataclasses import replace
 from fractions import Fraction
 from importlib import import_module, metadata, util
@@ -101,11 +102,111 @@ def verify_distribution_metadata(distribution: metadata.Distribution) -> None:
         raise RuntimeError(f"Unexpected Requires-Python: {meta['Requires-Python']!r}")
     requires = distribution.requires or []
     core_reqs = {_req_name(req) for req in requires if "extra ==" not in req}
-    dev_reqs = {_req_name(req) for req in requires if 'extra == "dev"' in req or "extra == 'dev'" in req}
+    dev_reqs = {
+        _req_name(req)
+        for req in requires
+        if 'extra == "dev"' in req or "extra == 'dev'" in req
+    }
     if core_reqs != EXPECTED_CORE_DEPS:
         raise RuntimeError(f"Unexpected core dependencies: {sorted(core_reqs)}")
     if dev_reqs != EXPECTED_DEV_DEPS:
         raise RuntimeError(f"Unexpected dev extra dependencies: {sorted(dev_reqs)}")
+
+
+def direct_missing_index_count(shape: tuple[int, ...], horn_j: int = 0) -> int:
+    """Directly count coordinate tuples containing every retained horn label."""
+    retained = set(range(min(shape))) - {horn_j}
+    return sum(
+        1
+        for coord in itertools.product(*(range(axis) for axis in shape))
+        if retained.issubset(coord)
+    )
+
+
+def verify_greedy_path(
+    path: list[tuple[int, ...]],
+    target: tuple[int, ...],
+    *,
+    horn_j: int = 0,
+    require_lex_tie: bool = False,
+) -> list[int]:
+    """Certify that every step of ``path`` minimizes direct missing-index count."""
+    sorted_target = tuple(sorted(target))
+    start = (sorted_target[0],) * len(sorted_target)
+    if not path or path[0] != start or path[-1] != sorted_target:
+        raise RuntimeError(f"Path endpoints mismatch: expected {start}..{sorted_target}, got {path}")
+
+    counts = [direct_missing_index_count(start, horn_j)]
+    for current, nxt in zip(path, path[1:]):
+        feasible = [
+            current[:idx] + (current[idx] + 1,) + current[idx + 1 :]
+            for idx in range(len(sorted_target))
+            if current[idx] < sorted_target[idx]
+        ]
+        if nxt not in feasible:
+            raise RuntimeError(
+                f"Step {current} -> {nxt} is not a feasible single-coordinate increment toward {sorted_target}."
+            )
+        candidate_counts = {
+            cand: direct_missing_index_count(cand, horn_j) for cand in feasible
+        }
+        min_count = min(candidate_counts.values())
+        if candidate_counts[nxt] != min_count:
+            best = [cand for cand, val in candidate_counts.items() if val == min_count]
+            raise RuntimeError(
+                f"Step {current} -> {nxt} is not greedy: count {candidate_counts[nxt]} "
+                f"exceeds minimum {min_count} attainable at {best}."
+            )
+        if require_lex_tie:
+            lex_best = min(feasible, key=lambda cand: (candidate_counts[cand], cand))
+            if nxt != lex_best:
+                raise RuntimeError(
+                    f"Step {current} -> {nxt} violates lexicographic tie rule; expected {lex_best}."
+                )
+        counts.append(candidate_counts[nxt])
+    return counts
+
+
+def _check_lazy_exports_in_fresh_interpreter(
+    prefix: Path, checkout: Path, directory: str, env: dict[str, str]
+) -> None:
+    """Verify the 19 lazy exports do not preload before attribute access."""
+    probe = r"""
+from pathlib import Path
+import sys
+import simplicial_tensors as pkg
+
+prefix = Path(sys.argv[1]).resolve()
+checkout = Path(sys.argv[2]).resolve()
+pkg_file = Path(pkg.__file__).resolve()
+assert pkg_file.is_relative_to(prefix) and not pkg_file.is_relative_to(checkout), pkg_file
+assert len(pkg.__all__) == 19, len(pkg.__all__)
+preloaded = [name for name in pkg.__all__ if f"simplicial_tensors.{name}" in sys.modules]
+assert not preloaded, f"Lazy exports were preloaded on package import: {preloaded}"
+
+for name in pkg.__all__:
+    resolved = getattr(pkg, name)
+    assert resolved.__name__ == f"simplicial_tensors.{name}"
+    assert f"simplicial_tensors.{name}" in sys.modules
+    resolved_path = Path(resolved.__file__).resolve()
+    assert resolved_path.is_relative_to(prefix) and not resolved_path.is_relative_to(checkout), resolved_path
+
+try:
+    getattr(pkg, "nonexistent_simplicial_export")
+except AttributeError:
+    pass
+else:
+    raise RuntimeError("Unknown attribute on simplicial_tensors did not raise AttributeError.")
+"""
+    subprocess.run(
+        [sys.executable, "-I", "-c", probe, str(prefix), str(checkout)],
+        check=True,
+        cwd=directory,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
 
 
 def _expected_manifest_from_checkout(checkout: Path) -> set[str]:
@@ -132,11 +233,37 @@ def _module_name_from_relpath(relpath: str) -> str:
     return qualified
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--mode",
+        choices=("core", "optional"),
+        default="core",
+        help="Requested environment mode: 'core' lacks dask & networkx; 'optional' requires both.",
+    )
+    args = parser.parse_args(argv)
+
     if not sys.flags.isolated:
         raise RuntimeError("Run this check with a fresh virtual environment's python -I.")
     checkout = Path(__file__).resolve().parents[1]
     prefix = Path(sys.prefix).resolve()
+
+    # Check requested optional-dependency presence explicitly before importing package code.
+    has_dask = util.find_spec("dask") is not None
+    has_networkx = util.find_spec("networkx") is not None
+    if args.mode == "core":
+        if has_dask or has_networkx:
+            raise RuntimeError(
+                f"Core wheel environment must lack dask and networkx "
+                f"(found dask={has_dask}, networkx={has_networkx})."
+            )
+    else:
+        if not (has_dask and has_networkx):
+            raise RuntimeError(
+                f"Optional wheel environment must include both dask and networkx "
+                f"(found dask={has_dask}, networkx={has_networkx})."
+            )
+
     distribution = metadata.distribution("SimplicialTensors")
     verify_distribution_metadata(distribution)
 
@@ -150,9 +277,18 @@ def main() -> None:
         verify_distribution_manifest(files - {sample_removed}, expected_manifest)
     except RuntimeError as exc:
         if sample_removed not in str(exc):
-            raise RuntimeError(f"Negative control missed omitted path {sample_removed}: {exc}") from exc
+            raise RuntimeError(
+                f"Negative control missed omitted path {sample_removed}: {exc}"
+            ) from exc
     else:
         raise RuntimeError("Negative control failed to detect missing expected file.")
+
+    environment = dict(os.environ)
+    environment.pop("PYTHONPATH", None)
+
+    # Check laziness of the 19 exports in a fresh isolated interpreter BEFORE importing all 30 modules.
+    with tempfile.TemporaryDirectory(prefix="simplicial-wheel-lazy-") as lazy_dir:
+        _check_lazy_exports_in_fresh_interpreter(prefix, checkout, lazy_dir, environment)
 
     # Import EVERY installed module and verify both spec origin and loaded __file__.
     for relpath in package_sources:
@@ -172,21 +308,6 @@ def main() -> None:
             raise RuntimeError(
                 f"Imported module resolved outside the wheel environment: {loaded_path}"
             )
-
-    # Exercise all 19 lazy exports and unknown-attribute error.
-    pkg = import_module("simplicial_tensors")
-    assert len(pkg.__all__) == 19
-    for export in pkg.__all__:
-        resolved = getattr(pkg, export)
-        assert resolved.__name__ == f"simplicial_tensors.{export}"
-        resolved_path = Path(resolved.__file__).resolve()
-        assert resolved_path.is_relative_to(prefix) and not resolved_path.is_relative_to(checkout)
-    try:
-        getattr(pkg, "nonexistent_simplicial_export")
-    except AttributeError:
-        pass
-    else:
-        raise RuntimeError("Unknown attribute on simplicial_tensors did not raise AttributeError.")
 
     # Exercise core algebraic and numerical APIs.
     import numpy as np
@@ -232,30 +353,49 @@ def main() -> None:
     graph = replace(graph, edge_tensors=(Fraction(1, 2) * graph.edge_tensors[0],))
     assert graph_chain_homology(graph, modulus=3).homology_dimensions == (1, 0)
 
-    # Exercise both finite-difference greedy paths (third differences 4 and -2).
+    # Exercise both genuine greedy paths from (3,3,3,3) to (3,3,4,5) with step-minimality checks.
     from simplicial_tensors.notebooks import (
         finite_difference_analysis as fda,
         finite_difference_analysis_horn_invariance as fda_hi,
         horn_map_reduce,
     )
 
-    canon_path = fda.generate_greedy_path((5, 4, 3, 3))
+    target = (5, 4, 3, 3)
+    canon_path = fda.generate_greedy_path(target)
+    expected_canon = [(3, 3, 3, 3), (3, 3, 3, 4), (3, 3, 3, 5), (3, 3, 4, 5)]
+    assert canon_path == expected_canon
+    assert fda_hi.generate_greedy_path(target, horn_j=1) == expected_canon
+    canon_direct = verify_greedy_path(canon_path, target, horn_j=0, require_lex_tie=True)
     canon_vals = [fda.calculate_missing_indices_wrapper(shape) for shape in canon_path]
-    assert canon_vals == [50, 62, 74, 90]
+    assert canon_direct == canon_vals == [50, 62, 74, 90]
     assert fda.compute_finite_differences(canon_vals)[2] == [4]
-    alt_path = [(3, 3, 3, 3), (3, 3, 3, 4), (3, 3, 4, 4), (3, 3, 4, 5)]
-    alt_vals = [fda.calculate_missing_indices_wrapper(shape) for shape in alt_path]
-    assert alt_vals == [50, 62, 76, 90]
-    assert fda.compute_finite_differences(alt_vals)[2] == [-2]
-    assert fda_hi.generate_greedy_path((5, 4, 3, 3), horn_j=1) == canon_path
 
-    # Exercise optional Dask path vs core missing-Dask diagnostic.
-    has_dask = util.find_spec("dask") is not None
-    if not has_dask:
+    alt_path = [(3, 3, 3, 3), (3, 3, 4, 3), (3, 3, 4, 4), (3, 3, 4, 5)]
+    alt_direct = verify_greedy_path(alt_path, target, horn_j=0, require_lex_tie=False)
+    alt_vals = [fda.calculate_missing_indices_wrapper(shape) for shape in alt_path]
+    assert alt_direct == alt_vals == [50, 62, 76, 90]
+    assert fda.compute_finite_differences(alt_vals)[2] == [-2]
+
+    # Negative control: reject the non-greedy step (3,3,3,4) -> (3,3,4,4) (cost 76 vs attainable 74).
+    non_greedy_path = [(3, 3, 3, 3), (3, 3, 3, 4), (3, 3, 4, 4), (3, 3, 4, 5)]
+    try:
+        verify_greedy_path(non_greedy_path, target, horn_j=0, require_lex_tie=False)
+    except RuntimeError as exc:
+        if "76" not in str(exc) or "74" not in str(exc):
+            raise RuntimeError(f"Non-greedy negative control had unexpected message: {exc}") from exc
+    else:
+        raise RuntimeError("Negative control failed to reject non-greedy step (3,3,3,4) -> (3,3,4,4).")
+
+    # Exercise requested optional Dask path vs core missing-Dask diagnostic.
+    if args.mode == "core":
         try:
             horn_map_reduce.compute_missing_indices_dask((2, 2), 1)
-        except ModuleNotFoundError:
-            pass
+        except ModuleNotFoundError as exc:
+            msg = str(exc)
+            if "dask" not in msg or "count_missing_indices" not in msg:
+                raise RuntimeError(
+                    f"Missing-Dask error must name 'dask' and 'count_missing_indices'; got: {msg}"
+                ) from exc
         else:
             raise RuntimeError("Expected ModuleNotFoundError without optional dask.")
     else:
@@ -269,8 +409,6 @@ def main() -> None:
             }
             assert got == direct and len(got) == expected_len
 
-    environment = dict(os.environ)
-    environment.pop("PYTHONPATH", None)
     with tempfile.TemporaryDirectory(prefix="simplicial-wheel-run-") as directory:
         for name in RUNNABLE_MODULES:
             qualified = f"simplicial_tensors.notebooks.{name}"
@@ -285,7 +423,10 @@ def main() -> None:
             )
             print(f"{qualified}: completed")
             print(result.stdout, end="")
-    print(f"SimplicialTensors {distribution.version}: {len(package_sources)} Python source files")
+    print(
+        f"SimplicialTensors {distribution.version} ({args.mode}): "
+        f"{len(package_sources)} Python source files"
+    )
     for name in package_sources:
         print(name)
     print("Wheel smoke check passed.")

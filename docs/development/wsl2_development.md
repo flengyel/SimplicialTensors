@@ -94,22 +94,23 @@ P="$W/env/bin/python"
 "$P" -m pip check
 (
   cd "$W"
-  "$P" -I "$ROOT/tests/wheel_smoke.py"
+  "$P" -I "$ROOT/tests/wheel_smoke.py" --mode core
 )
 ```
 
 To also exercise explicit nontrivial horn coordinate-set enumeration in
-`simplicial_tensors.notebooks.horn_map_reduce`, install the same wheel with
-optional `dask[bag]` in a separate virtual environment:
+`simplicial_tensors.notebooks.horn_map_reduce` and verify optional dependencies,
+install the same wheel with optional `'dask[bag]' networkx` in a separate
+virtual environment:
 
 ```bash
 python3 -m venv "$W/optional"
 D="$W/optional/bin/python"
-"$D" -m pip install "$W"/dist/*.whl 'dask[bag]'
+"$D" -m pip install "$W"/dist/*.whl 'dask[bag]' networkx
 "$D" -m pip check
 (
   cd "$W"
-  "$D" -I "$ROOT/tests/wheel_smoke.py"
+  "$D" -I "$ROOT/tests/wheel_smoke.py" --mode optional
   "$D" -I -m simplicial_tensors.notebooks.horn_map_reduce
 )
 ```

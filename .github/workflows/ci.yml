@@ -91,7 +91,7 @@ jobs:
           /tmp/simplicial-wheel-core/bin/python -m pip check
           (
             cd /tmp/simplicial-wheel
-            /tmp/simplicial-wheel-core/bin/python -I "$GITHUB_WORKSPACE/tests/wheel_smoke.py"
+            /tmp/simplicial-wheel-core/bin/python -I "$GITHUB_WORKSPACE/tests/wheel_smoke.py" --mode core
           )
       - name: Test isolated optional wheel installation outside checkout
         run: |
@@ -100,6 +100,6 @@ jobs:
           /tmp/simplicial-wheel-opt/bin/python -m pip check
           (
             cd /tmp/simplicial-wheel
-            /tmp/simplicial-wheel-opt/bin/python -I "$GITHUB_WORKSPACE/tests/wheel_smoke.py"
+            /tmp/simplicial-wheel-opt/bin/python -I "$GITHUB_WORKSPACE/tests/wheel_smoke.py" --mode optional
             /tmp/simplicial-wheel-opt/bin/python -I -m simplicial_tensors.notebooks.horn_map_reduce
           )

@@ -185,3 +185,29 @@ def test_wheel_smoke_manifest_and_metadata_match_tracked_sources() -> None:
         wheel_smoke.verify_distribution_manifest(
             tracked_src | {"simplicial_tensors/notebooks/bad.ipynb"}, tracked_src
         )
+
+
+def test_wheel_smoke_greedy_path_verifier_and_negative_control() -> None:
+    from tests import wheel_smoke
+
+    target = (5, 4, 3, 3)
+    canon = [(3, 3, 3, 3), (3, 3, 3, 4), (3, 3, 3, 5), (3, 3, 4, 5)]
+    alt = [(3, 3, 3, 3), (3, 3, 4, 3), (3, 3, 4, 4), (3, 3, 4, 5)]
+    bad = [(3, 3, 3, 3), (3, 3, 3, 4), (3, 3, 4, 4), (3, 3, 4, 5)]
+
+    assert wheel_smoke.verify_greedy_path(canon, target, horn_j=0, require_lex_tie=True) == [
+        50,
+        62,
+        74,
+        90,
+    ]
+    assert wheel_smoke.verify_greedy_path(alt, target, horn_j=0, require_lex_tie=False) == [
+        50,
+        62,
+        76,
+        90,
+    ]
+    with pytest.raises(RuntimeError, match="lexicographic"):
+        wheel_smoke.verify_greedy_path(alt, target, horn_j=0, require_lex_tie=True)
+    with pytest.raises(RuntimeError, match="not greedy"):
+        wheel_smoke.verify_greedy_path(bad, target, horn_j=0, require_lex_tie=False)
