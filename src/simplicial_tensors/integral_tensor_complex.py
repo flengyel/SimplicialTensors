@@ -38,6 +38,8 @@ __all__ = [
 
 
 def _integer(value):
+    if value is np.ma.masked:
+        raise TypeError("Masked values are not integral coefficients.")
     if isinstance(value, (bool, np.bool_)):
         raise TypeError("Boolean values are not integral coefficients.")
     if isinstance(value, (Fraction, sp.Rational)):
@@ -50,10 +52,31 @@ def _integer(value):
         raise TypeError("Integral coefficients must be exact integers.") from exc
 
 
+def _unwrap_unmasked(value):
+    if value is np.ma.masked:
+        raise TypeError("Masked values are not integral coefficients.")
+    if isinstance(value, np.ma.MaskedArray):
+        if np.ma.is_masked(value):
+            raise TypeError("Masked values are not integral coefficients.")
+        return _unwrap_unmasked(np.asarray(value.data))
+    if isinstance(value, np.ndarray):
+        if type(value) is not np.ndarray:
+            value = np.asarray(value)
+        if value.dtype == object:
+            unwrapped = [_unwrap_unmasked(item) for item in value.flat]
+            result = np.empty(value.size, dtype=object)
+            result[:] = unwrapped
+            return result.reshape(value.shape)
+        return value
+    if isinstance(value, (list, tuple)):
+        return [_unwrap_unmasked(item) for item in value]
+    return value
+
+
 def _matrix(value):
     if isinstance(value, sp.MatrixBase):
         return sp.ImmutableMatrix(value.rows, value.cols, [_integer(x) for x in value])
-    a = np.asarray(value, dtype=object)
+    a = np.asarray(_unwrap_unmasked(value), dtype=object)
     if a.ndim != 2:
         raise ValueError("Supply an explicitly two-dimensional matrix.")
     return sp.ImmutableMatrix(*a.shape, [_integer(x) for x in a.flat])
@@ -64,7 +87,7 @@ def _input_tensor(tensor):
         return SparseTensor(
             tensor.degree, tensor.shifts, {i: _integer(v) for i, v in tensor.entries.items()}
         )
-    a = np.asarray(tensor, dtype=object)
+    a = np.asarray(_unwrap_unmasked(tensor), dtype=object)
     if a.ndim == 0 or min(a.shape) == 0:
         raise ValueError("Homology needs nonempty tensor axes.")
     degree = min(a.shape) - 1
@@ -681,19 +704,35 @@ class IntegralComplex:
             return True
 
         t = self.input_tensor
+        if (
+            not _is_exact_int(t.degree)
+            or t.degree < 0
+            or not _is_exact_int_tuple(t.shifts)
+            or any(shift < 0 for shift in t.shifts)
+        ):
+            return False
         order = len(t.shifts)
         for q, h in enumerate(self.lifts):
             try:
                 records = normalized_faces(t, q)
             except (TypeError, ValueError):
                 return False
-            if tuple(v for v, _ in records) != self.generator_vertices[q]:
+            verts_q = self.generator_vertices[q]
+            if not isinstance(verts_q, tuple) or not all(
+                _is_exact_int_tuple(v) for v in verts_q
+            ):
                 return False
+            if tuple(v for v, _ in records) != verts_q:
+                return False
+            bounds = tuple(q + 1 + shift for shift in t.shifts)
             labels_q = self.ambient_labels[q]
             if any(
                 not isinstance(label, tuple)
                 or len(label) != order
-                or any(not _is_exact_int(coord) or coord < 0 for coord in label)
+                or any(
+                    not _is_exact_int(coord) or not (0 <= coord < limit)
+                    for coord, limit in zip(label, bounds)
+                )
                 for label in labels_q
             ):
                 return False

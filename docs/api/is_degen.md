@@ -29,7 +29,7 @@ The matrix `b` is a sum of two degeneracies and belongs to neither individual de
 
 ## Coefficients and degree zero
 
-`decompose_degen` converts integer and rational entries to exact SymPy rationals. Finite floating-point entries are interpreted as their exact binary rational values. Boolean arrays use the field with two elements. Unsupported entries return `None`. The symbolic tensor classes use the same Moore projection, with symbolic simplification for the zero test.
+`decompose_degen` converts integer and rational entries to exact SymPy rationals. Finite floating-point entries (including extended-precision `numpy.longdouble`) are interpreted at their native precision using each scalar's own `as_integer_ratio()`, without downcasting to binary64. Finite complex entries (including `numpy.clongdouble` and object arrays containing them) are decomposed separately on their real and imaginary parts at native precision and recombined exactly. Boolean arrays use the field with two elements. Actual masked entries (`numpy.ma.MaskedArray` with masked positions, nested masked rows, or `numpy.ma.masked` scalars) raise `TypeError` before array coercion, while all-false masks are accepted. Nonfinite floating-point or complex entries raise `ValueError`, and unsupported coefficient types raise `TypeError`, rather than returning `None`. The symbolic tensor classes use the same Moore projection, with symbolic simplification for the zero test.
 
 In degree zero the degenerate submodule is zero. The zero tensor has the empty decomposition `[]`, and a nonzero tensor has no decomposition. Empty arrays and scalars are outside the domain. `is_generator_numeric` excludes zero in every degree.
 

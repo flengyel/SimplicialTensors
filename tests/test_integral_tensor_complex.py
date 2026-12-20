@@ -548,6 +548,111 @@ class IntegralTensorRegression(unittest.TestCase):
         ):
             self.assertFalse(tampered.verify())
 
+    def test_verify_rejects_malformed_generator_vertices_and_out_of_range_zero_rows(self):
+        # 1. Structure & scalar type checks on generator_vertices before equality.
+        c = integral_generated_complex([1, 3], missing_face=1)
+        self.assertTrue(c.verify())
+        for bad_verts in (
+            ((False,), (True,)),
+            ((0.0,), (1.0,)),
+            np.array([[0], [1]]),
+            ((np.array([0, 1]),), (1,)),
+        ):
+            with self.subTest(bad_verts=repr(bad_verts)):
+                tampered = replace(c, generator_vertices=(bad_verts, c.generator_vertices[1]))
+                self.assertIs(tampered.verify(), False)
+
+        # 2. Out-of-range ambient label on a zero lift row must be rejected even though
+        #    its standalone Hermite witness verifies.
+        zero_complex = integral_generated_complex([0, 0])
+        self.assertTrue(zero_complex.verify())
+        zero_gen = sp.ImmutableDenseMatrix(1, 2, [0, 0])
+        zero_hnf = column_hnf(zero_gen)
+        self.assertTrue(zero_hnf.verify())
+        bad_zero_row = replace(
+            zero_complex,
+            ambient_labels=(((99,),), zero_complex.ambient_labels[1]),
+            lifts=(sp.ImmutableDenseMatrix(1, 0, []), zero_complex.lifts[1]),
+            generator_matrices=(zero_gen, zero_complex.generator_matrices[1]),
+            generation_witnesses=(zero_hnf, zero_complex.generation_witnesses[1]),
+        )
+        self.assertIs(bad_zero_row.verify(), False)
+
+        # Genuine zero row with valid degree-0 label (0,) still verifies.
+        valid_zero_row = replace(
+            bad_zero_row,
+            ambient_labels=(((0,),), zero_complex.ambient_labels[1]),
+        )
+        self.assertIs(valid_zero_row.verify(), True)
+
+        # Explicit shifts extend the valid degree-q ambient range to 0 <= i_j < q + 1 + s_j.
+        shifted_zero = integral_generated_complex(SparseTensor(1, (2,), {}))
+        valid_shifted_zero = replace(
+            shifted_zero,
+            ambient_labels=(((0,), (2,)), shifted_zero.ambient_labels[1]),
+            lifts=(sp.ImmutableDenseMatrix(2, 0, []), shifted_zero.lifts[1]),
+            generator_matrices=(sp.ImmutableDenseMatrix(2, 2, [0, 0, 0, 0]), shifted_zero.generator_matrices[1]),
+            generation_witnesses=(column_hnf(sp.ImmutableDenseMatrix(2, 2, [0, 0, 0, 0])), shifted_zero.generation_witnesses[1]),
+        )
+        self.assertIs(valid_shifted_zero.verify(), True)
+        oob_shifted_zero = replace(
+            valid_shifted_zero,
+            ambient_labels=(((0,), (3,)), shifted_zero.ambient_labels[1]),
+        )
+        self.assertIs(oob_shifted_zero.verify(), False)
+
+        # Custom complexes retain arbitrary ambient names without generated-tensor bounds.
+        custom_named = IntegralComplex(
+            (1, 1),
+            (sp.zeros(0, 1), sp.Matrix([[2]])),
+            ambient_labels=(("vertex_a",), ("edge_ab",)),
+        )
+        self.assertIs(custom_named.verify(), True)
+
+    def test_masked_inputs_rejected_for_integral_tensors_and_relations(self):
+        for hidden in (3, 999):
+            with self.subTest(hidden=hidden):
+                with self.assertRaises(TypeError):
+                    integral_generated_complex(np.ma.array([1, hidden], mask=[0, 1]))
+                with self.assertRaises(TypeError):
+                    integral_generated_complex([np.ma.array([1, hidden], mask=[0, 1])])
+                with self.assertRaises(TypeError):
+                    relative_homology(sp.zeros(0, 1), np.ma.array([[hidden]], mask=True))
+                with self.assertRaises(TypeError):
+                    relative_homology(
+                        sp.zeros(0, 1),
+                        sp.zeros(1, 0),
+                        relations=np.ma.array([[hidden]], mask=True),
+                    )
+                with self.assertRaises(TypeError):
+                    relative_homology(sp.zeros(0, 2), [np.ma.array([1, hidden], mask=[0, 1])])
+                with self.assertRaises(TypeError):
+                    IntegralComplex(
+                        (1,),
+                        (sp.zeros(0, 1),),
+                        relations=(np.ma.array([[hidden]], mask=True),),
+                    )
+        for obj_bad in (
+            np.array([1, np.ma.masked], dtype=object),
+            [1, np.ma.masked],
+        ):
+            with self.assertRaises(TypeError):
+                integral_generated_complex(obj_bad)
+        with self.assertRaises(TypeError):
+            SparseTensor(1, (0,), {(0,): 1, (1,): np.ma.masked})
+        with self.assertRaises(TypeError):
+            relative_homology(sp.zeros(0, 1), [[np.ma.masked]])
+        with self.assertRaises(TypeError):
+            relative_homology(sp.zeros(0, 1), np.array([[np.ma.masked]], dtype=object))
+
+        # Positive controls: fully specified arrays including all-false masks.
+        c_ok = integral_generated_complex(np.ma.array([1, 3], mask=[0, 0]))
+        self.assertEqual(c_ok.differentials[1], sp.ImmutableMatrix([[2]]))
+        self.assertTrue(c_ok.verify())
+        h_ok = relative_homology(sp.zeros(0, 1), np.ma.array([[2]], mask=False))
+        self.assertEqual(h_ok.torsion, (2,))
+        self.assertTrue(h_ok.verify())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -233,6 +233,7 @@ class LatticeAndHomologyTests(unittest.TestCase):
         self.assertTrue(h.verify())
 
     def test_integer_matrix_rejects_nested_arrays_strings_floats_bools_and_masked(self):
+        import warnings
         import numpy as np
 
         bad_inputs = (
@@ -248,16 +249,53 @@ class LatticeAndHomologyTests(unittest.TestCase):
             [[sp.Float(2)]],
             np.ma.array([[1, 2]], mask=[[True, False]]),
             [np.ma.array([1], mask=[True])],
+            [[np.ma.masked]],
+            np.array([[np.ma.masked]], dtype=object),
         )
         for bad in bad_inputs:
             with self.subTest(bad=repr(bad)), self.assertRaises((TypeError, ValueError)):
                 integer_matrix(bad)
 
-        # Valid controls: exact integer-valued rationals, large ints, empty rectangles.
+        # Varying hidden masked value must raise TypeError identically.
+        for hidden in (2, 777):
+            for masked in (
+                np.ma.array([[hidden]], mask=True),
+                [np.ma.array([1, hidden], mask=[0, 1])],
+            ):
+                with self.subTest(hidden=hidden), self.assertRaises(TypeError):
+                    integer_matrix(masked)
+
+        # All-false mask controls are accepted.
+        self.assertEqual(
+            integer_matrix(np.ma.array([[2]], mask=False)), sp.ImmutableMatrix([[2]])
+        )
+        self.assertEqual(
+            integer_matrix([np.ma.array([1, 2], mask=[0, 0])]),
+            sp.ImmutableMatrix([[1, 2]]),
+        )
+
+        # np.matrix subclass normalization without infinite recursion (limit warning to fixture).
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", PendingDeprecationWarning)
+            mat_one = np.matrix([[2]])
+            mat_rect = np.matrix([[1, 2], [3, 4]])
+            mat_empty = np.matrix(np.zeros((2, 0), dtype=int))
+            mat_float = np.matrix([[1.0]])
+            mat_bool = np.matrix([[True]])
+            mat_str = np.matrix([["2"]])
+        self.assertEqual(integer_matrix(mat_one), sp.ImmutableMatrix([[2]]))
+        self.assertEqual(integer_matrix(mat_rect), sp.ImmutableMatrix([[1, 2], [3, 4]]))
+        self.assertEqual(integer_matrix(mat_empty).shape, (2, 0))
+        for bad_mat in (mat_float, mat_bool, mat_str):
+            with self.assertRaises(TypeError):
+                integer_matrix(bad_mat)
+
+        # Valid controls: exact integer-valued rationals, large ints, empty rectangles, vector convention.
         self.assertEqual(
             integer_matrix([[Fraction(4, 2), sp.Rational(6, 3), 10**40]]),
             sp.ImmutableMatrix([[2, 2, 10**40]]),
         )
+        self.assertEqual(integer_matrix([1, 2]), sp.ImmutableMatrix([[1], [2]]))
         self.assertEqual(integer_matrix(sp.zeros(0, 3)).shape, (0, 3))
         self.assertEqual(integer_matrix(np.zeros((2, 0), dtype=int)).shape, (2, 0))
 

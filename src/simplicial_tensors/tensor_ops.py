@@ -291,8 +291,64 @@ def split_normalized(a: np.ndarray) -> tuple[np.ndarray, list[np.ndarray]]:
 
 
 
+def _reject_masked_and_unwrap(value: object) -> object:
+    """Reject actual masked entries before array coercion can expose backing data."""
+    if value is np.ma.masked:
+        raise TypeError("Masked values are not supported in decompose_degen.")
+    if isinstance(value, np.ma.MaskedArray):
+        if np.ma.is_masked(value):
+            raise TypeError("Masked values are not supported in decompose_degen.")
+        return _reject_masked_and_unwrap(np.asarray(value.data))
+    if isinstance(value, np.ndarray):
+        if type(value) is not np.ndarray:
+            value = np.asarray(value)
+        if value.dtype == object:
+            unwrapped = [_reject_masked_and_unwrap(item) for item in value.flat]
+            result: np.ndarray = np.empty(value.size, dtype=object)
+            result[:] = unwrapped
+            return result.reshape(value.shape)
+        return value
+    if isinstance(value, (list, tuple)):
+        return [_reject_masked_and_unwrap(item) for item in value]
+    return value
+
+
+def _float_to_exact_rational(value: Union[float, np.floating]) -> sp.Rational:
+    """Convert a finite real floating scalar to its exact rational without downcasting."""
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError("Nonfinite floating-point entries are not supported in decompose_degen.")
+        return sp.Rational(*value.as_integer_ratio())
+    if not bool(np.isfinite(value)):
+        raise ValueError("Nonfinite floating-point entries are not supported in decompose_degen.")
+    return sp.Rational(*value.as_integer_ratio())
+
+
+def _complex_to_exact_rationals(
+    value: Union[complex, np.complexfloating],
+) -> tuple[sp.Rational, sp.Rational]:
+    """Convert a finite complex scalar's real and imaginary parts at native precision."""
+    re_part = value.real
+    im_part = value.imag
+    if isinstance(value, complex):
+        if not (math.isfinite(re_part) and math.isfinite(im_part)):
+            raise ValueError("Nonfinite complex entries are not supported in decompose_degen.")
+        return (
+            sp.Rational(*re_part.as_integer_ratio()),
+            sp.Rational(*im_part.as_integer_ratio()),
+        )
+    if not (bool(np.isfinite(re_part)) and bool(np.isfinite(im_part))):
+        raise ValueError("Nonfinite complex entries are not supported in decompose_degen.")
+    return (
+        sp.Rational(*re_part.as_integer_ratio()),
+        sp.Rational(*im_part.as_integer_ratio()),
+    )
+
+
 def _exact_real_scalar(value: object) -> sp.Rational:
     """Convert one supported real coefficient to an exact SymPy Rational."""
+    if value is np.ma.masked:
+        raise TypeError("Masked values are not supported in decompose_degen.")
     if isinstance(value, (bool, np.bool_)):
         raise TypeError("Boolean entries require a Boolean array (dtype=bool), not mixed object data.")
     if isinstance(value, (int, np.integer)):
@@ -302,10 +358,7 @@ def _exact_real_scalar(value: object) -> sp.Rational:
     if isinstance(value, sp.Rational):
         return value
     if isinstance(value, (float, np.floating)):
-        as_float = float(value)
-        if not math.isfinite(as_float):
-            raise ValueError("Nonfinite floating-point entries are not supported in decompose_degen.")
-        return sp.Rational(*as_float.as_integer_ratio())
+        return _float_to_exact_rational(value)
     raise TypeError(f"Unsupported coefficient type for decompose_degen: {type(value).__name__}")
 
 
@@ -315,18 +368,18 @@ def _to_exact_real_and_imag(
     """Convert numeric entries to exact SymPy Rationals, splitting complex inputs."""
     kind = a.dtype.kind
     if kind in "iu":
-        entries = [sp.Integer(int(v)) for v in a.ravel().tolist()]
+        entries = [sp.Integer(int(v)) for v in a.flat]
         return np.array(entries, dtype=object).reshape(a.shape), None
     if kind == "f":
         if not np.all(np.isfinite(a)):
             raise ValueError("Nonfinite floating-point entries are not supported in decompose_degen.")
-        entries = [sp.Rational(*float(v).as_integer_ratio()) for v in a.ravel().tolist()]
+        entries = [_float_to_exact_rational(v) for v in a.flat]
         return np.array(entries, dtype=object).reshape(a.shape), None
     if kind == "c":
         if not np.all(np.isfinite(a)):
             raise ValueError("Nonfinite complex entries are not supported in decompose_degen.")
-        real_entries = [sp.Rational(*float(v).as_integer_ratio()) for v in a.real.ravel().tolist()]
-        imag_entries = [sp.Rational(*float(v).as_integer_ratio()) for v in a.imag.ravel().tolist()]
+        real_entries = [_float_to_exact_rational(v) for v in a.real.flat]
+        imag_entries = [_float_to_exact_rational(v) for v in a.imag.flat]
         return (
             np.array(real_entries, dtype=object).reshape(a.shape),
             np.array(imag_entries, dtype=object).reshape(a.shape),
@@ -341,11 +394,9 @@ def _to_exact_real_and_imag(
         imag_entries = []
         for v in flat:
             if isinstance(v, (complex, np.complexfloating)):
-                re_val, im_val = float(v.real), float(v.imag)
-                if not (math.isfinite(re_val) and math.isfinite(im_val)):
-                    raise ValueError("Nonfinite complex entries are not supported in decompose_degen.")
-                real_entries.append(sp.Rational(*re_val.as_integer_ratio()))
-                imag_entries.append(sp.Rational(*im_val.as_integer_ratio()))
+                re_exact, im_exact = _complex_to_exact_rationals(v)
+                real_entries.append(re_exact)
+                imag_entries.append(im_exact)
             else:
                 real_entries.append(_exact_real_scalar(v))
                 imag_entries.append(sp.Integer(0))
@@ -360,13 +411,16 @@ def decompose_degen(a: np.ndarray) -> Optional[List[np.ndarray]]:
     """Decompose a tensor in the additive span of the degeneracy images.
 
     Integer and rational entries use exact arithmetic. Finite floating-point
-    entries are interpreted as their exact binary rational values. Finite
-    complex entries are decomposed separately into real and imaginary parts
-    and recombined exactly. Boolean arrays use F_2. In degree zero only zero
-    is an empty sum of degeneracies. Nonfinite or unsupported coefficient
-    types raise ``ValueError`` or ``TypeError`` rather than returning ``None``.
+    entries (including extended-precision ``numpy.longdouble``) are interpreted
+    at their native precision via each scalar's exact ``as_integer_ratio()``.
+    Finite complex entries (including ``numpy.clongdouble``) are decomposed
+    separately into real and imaginary parts at native precision and recombined
+    exactly. Boolean arrays use F_2. In degree zero only zero is an empty sum
+    of degeneracies. Masked entries, nonfinite entries, or unsupported
+    coefficient types raise ``TypeError`` or ``ValueError`` rather than
+    returning ``None``.
     """
-    arr = np.asarray(a)
+    arr = np.asarray(_reject_masked_and_unwrap(a))
     if arr.ndim == 0 or min(arr.shape) == 0:
         return None
     if arr.dtype.kind == "b":

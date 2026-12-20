@@ -228,6 +228,94 @@ def test_decompose_degen_exact_real_complex_bool_and_errors():
             tensor_ops.decompose_degen(bad)
 
 
+def test_decompose_degen_longdouble_clongdouble_and_beyond_binary64():
+    x = np.longdouble(1)
+    y = np.nextafter(x, np.longdouble(2))
+    assert x != y
+    ld_info = np.finfo(np.longdouble)
+    f64_info = np.finfo(np.float64)
+    if ld_info.nmant > f64_info.nmant:
+        assert float(x) == float(y)
+
+    # Unequal pair (x, y) and (i*x, i*y) in native and object arrays must not collapse.
+    a = np.array([x, y])
+    b = np.zeros(2, dtype=np.clongdouble)
+    b.imag[:] = a
+    for v in (a, b, a.astype(object), b.astype(object)):
+        assert tensor_ops.decompose_degen(v) is None
+        assert tensor_ops.is_degen(v) is False
+
+    # Constant pairs (y, y) and (i*y, i*y) reconstruct exactly against scalar as_integer_ratio().
+    y_exact = sp.Rational(*y.as_integer_ratio())
+    yy = np.array([y, y])
+    iyy = np.zeros(2, dtype=np.clongdouble)
+    iyy.imag[:] = yy
+    for v in (yy, yy.astype(object)):
+        terms = tensor_ops.decompose_degen(v)
+        assert terms is not None and len(terms) == 1
+        assert terms[0][0] == y_exact
+        rebuilt = tensor_ops.degen(terms[0], 0)
+        assert list(rebuilt) == [y_exact, y_exact]
+    for v in (iyy, iyy.astype(object)):
+        terms = tensor_ops.decompose_degen(v)
+        assert terms is not None and len(terms) == 1
+        assert terms[0][0] == sp.I * y_exact
+        rebuilt = tensor_ops.degen(terms[0], 0)
+        assert list(rebuilt) == [sp.I * y_exact, sp.I * y_exact]
+
+    # Mixed real+imag clongdouble pair (x + i*y, x + i*y) preserves both parts' precision.
+    z = np.zeros(2, dtype=np.clongdouble)
+    z.real[:] = x
+    z.imag[:] = y
+    x_exact = sp.Rational(*x.as_integer_ratio())
+    for v in (z, z.astype(object)):
+        terms = tensor_ops.decompose_degen(v)
+        assert terms is not None and len(terms) == 1
+        assert sp.simplify(terms[0][0] - (x_exact + sp.I * y_exact)) == 0
+
+    # Finite value beyond binary64 range where longdouble supports wider exponent.
+    if ld_info.maxexp > f64_info.maxexp:
+        big = np.ldexp(np.longdouble(1), f64_info.maxexp + 500)
+        assert bool(np.isfinite(big))
+        assert not np.isfinite(float(big))
+        big_exact = sp.Rational(*big.as_integer_ratio())
+        big_pair = np.array([big, big])
+        for v in (big_pair, big_pair.astype(object)):
+            terms = tensor_ops.decompose_degen(v)
+            assert terms is not None and len(terms) == 1
+            assert terms[0][0] == big_exact
+        big_unequal = np.array([big, np.nextafter(big, np.longdouble(0))])
+        assert tensor_ops.decompose_degen(big_unequal) is None
+        assert tensor_ops.is_degen(big_unequal) is False
+
+
+def test_decompose_degen_rejects_masked_entries_and_accepts_unmasked_controls():
+    for hidden in (1, 999):
+        for bad in (
+            np.ma.array([1, hidden], mask=[0, 1]),
+            np.ma.array([True, bool(hidden % 2)], mask=[0, 1]),
+            [np.ma.array([1, hidden], mask=[0, 1])],
+            np.array([1, np.ma.masked], dtype=object),
+            [1, np.ma.masked],
+        ):
+            with pytest.raises(TypeError, match="Masked"):
+                tensor_ops.decompose_degen(bad)
+
+    # All-false mask controls remain accepted and match unmasked arrays.
+    for control in (
+        np.ma.array([1, 1], mask=[0, 0]),
+        np.ma.array([1, 1], mask=False),
+        [np.ma.array([1, 1], mask=[0, 0]), np.ma.array([1, 1], mask=[0, 0])],
+    ):
+        terms = tensor_ops.decompose_degen(control)
+        assert terms is not None and len(terms) == 1
+        assert terms[0].flat[0] == sp.Integer(1)
+    assert tensor_ops.decompose_degen([np.ma.array([0, 0], mask=[0, 0])]) == []
+    assert tensor_ops.decompose_degen(np.ma.array([1, 2], mask=[0, 0])) is None
+    bool_ctrl = np.ma.array([True, True], mask=[0, 0])
+    assert tensor_ops.is_degen(bool_ctrl) is True
+
+
 def test_random_axis_permutation_uses_module_rng_not_global_random():
     state_before = random.getstate()
     p1 = tensor_ops.random_axis_permutation(5, seed=20261219)

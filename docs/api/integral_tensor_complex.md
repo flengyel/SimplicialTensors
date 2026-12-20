@@ -30,7 +30,11 @@ assert mod2.fresh_homology == (1, 0)
 
 A dense tensor has degree `min(shape) - 1`. A [SparseTensor](rank_shifted.md)
 retains its explicit degree and shifts. Use exact integer entries. Dense
-Boolean and floating-point coefficients and nonintegral rationals are rejected.
+Boolean, floating-point, string, nonintegral rational, and actual masked
+entries (`numpy.ma.MaskedArray` with masked positions, nested masked rows, or
+`numpy.ma.masked` scalars) are rejected with `TypeError` before coercion; fully
+specified inputs including all-false masks and `numpy.ndarray` subclasses such
+as `numpy.matrix` are normalized and accepted.
 The convenience function `integral_generated_homology(tensor, missing_face=None)`
 returns the homology tuple directly. The optional face argument is keyword-only.
 
@@ -51,11 +55,14 @@ even when its rank is zero. The following attributes belong to the complex.
 
 For a sparse tensor, `normalized_faces(tensor, degree)` lists each retained
 vertex tuple and its normalized image. `verify()` checks the generated
-lattices against these faces, the relation lattices, and the lifted
-differentials, returning `False` on malformed witnesses or inconsistent
-partial provenance (such as `input_tensor=None` with generation metadata still
-attached) while accepting genuinely custom presentations without generation
-metadata.
+lattices against these faces, the exact vertex-tuple structure and integer
+types of `generator_vertices` (rejecting Boolean, floating-point, and array
+aliases), the ambient coordinate bounds $0\le i_j < q + 1 + s_j$ on every
+degree-$q$ ambient row label (including zero lift rows), the relation lattices,
+and the lifted differentials, returning `False` on malformed witnesses or
+inconsistent partial provenance (such as `input_tensor=None` with generation
+metadata still attached) while accepting genuinely custom presentations without
+generation metadata (including arbitrary ambient names).
 
 ## Relative cycles and coefficients
 

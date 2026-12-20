@@ -71,18 +71,24 @@ def integer_matrix(value):
 
     An integral ``Rational`` or ``Fraction`` is accepted.  Floating-point
     values, including ``1.0``, Boolean values, strings, bytes, and masked
-    entries are rejected.  To retain an empty rectangle's shape, pass
-    ``sp.zeros(rows, columns)`` or an empty 2-D integer NumPy array.
+    entries are rejected.  NumPy ``ndarray`` subclasses (such as ``np.matrix``)
+    are normalized to base arrays before validation.  To retain an empty
+    rectangle's shape, pass ``sp.zeros(rows, columns)`` or an empty 2-D
+    integer NumPy array.
     """
 
     if isinstance(value, sp.MatrixBase):
         return sp.ImmutableMatrix(value.rows, value.cols, [_exact_int_scalar(entry) for entry in value])
 
     def _validate_nested(item):
+        if item is np.ma.masked:
+            raise TypeError("Masked values are not integer coefficients.")
         if isinstance(item, np.ma.MaskedArray):
             if np.ma.is_masked(item):
                 raise TypeError("Masked values are not integer coefficients.")
             item = np.asarray(item.data)
+        elif isinstance(item, np.ndarray) and type(item) is not np.ndarray:
+            item = np.asarray(item)
         if isinstance(item, np.ndarray):
             if item.dtype.kind not in "iuO":
                 raise TypeError("Floating-point, Boolean, string, and nonintegral arrays are rejected.")
@@ -93,10 +99,14 @@ def integer_matrix(value):
             return [_validate_nested(entry) for entry in item]
         return _exact_int_scalar(item)
 
+    if value is np.ma.masked:
+        raise TypeError("Masked values are not integer coefficients.")
     if isinstance(value, np.ma.MaskedArray):
         if np.ma.is_masked(value):
             raise TypeError("Masked values are not integer coefficients.")
         value = np.asarray(value.data)
+    elif isinstance(value, np.ndarray) and type(value) is not np.ndarray:
+        value = np.asarray(value)
     if isinstance(value, np.ndarray):
         if value.dtype.kind not in "iuO":
             raise TypeError("Floating-point, Boolean, string, and nonintegral arrays are rejected.")
