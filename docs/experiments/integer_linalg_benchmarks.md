@@ -73,36 +73,96 @@ zero-dimensional shapes such as `0x0`, `0x3`, and `3x0`.
   default `32768`), wall-time (`--timeout`, default `30` s), and address-space
   memory (`--mem-mb`, default `2048` MiB) limits.
 
-## Auditability, timing scope, and exit policy
+## Auditability, timing scope, source identity, and exit policy
 
+- **Per-repetition timing verification:** Uninstrumented timing workers assemble
+  the input matrix before warm-up (`--warmup`, default `1`, recorded separately
+  from `--repeats`) and timed repetitions (`--repeats`, default `3`). Each
+  uninstrumented call is timed individually; all `repeats` measured results are
+  retained (with mutable matrices snapshotted without coercion so later calls
+  cannot overwrite earlier evidence) and verified in order outside the timed
+  intervals. Every timing record reports ordered `repetition_verifications`
+  (one per elapsed time), one-based `failed_repetitions`, `verified_count`, and
+  `measured_count`. A completed timing requires exactly `repeats` valid
+  measured results; any failure at any position retains individual diagnostic
+  `wall_times_s`, withholds `median_s` (`null`), marks the record
+  `verification_failed`, and fails the aggregate and CLI.
+- **RSS and probe timing scope:** Linux `ru_maxrss` (`peak_rss_kib` /
+  `peak_rss_mib`) is a process high-water mark including interpreter startup,
+  imports, warm-up, timed calls, and retained outputs for all measured
+  repetitions; timing workers sample it immediately after the timed loop and
+  **before** post-run verification (`rss_scope:
+  "sampled_after_timed_loop_before_verification"`,
+  `retained_results_during_rss_sample: true`). Bounded probes report
+  `probe_elapsed_s` (parent wall time including process startup, import,
+  observation, optional observer comparison, and verification) separately from
+  probe `peak_rss_kib` / `peak_rss_mib` and never conflate either with
+  uninstrumented timing medians.
 - **Separate labels for kernels and transforms:** `finals.kernel` records the
   final bit length of the returned kernel basis $K$, while `finals.right_transform`
   and `finals.left_transform` record actual returned transforms and are marked
   `"unknown"` when a routine (such as `integral_kernel`) does not return them.
-- **Explicit check statuses:** Every record reports `verification_status`
-  (`"passed"`, `"failed"`, or `"skipped"`) and `observer_comparison_status`
-  (`"passed"`, `"failed"`, or `"skipped"`). Bounded probes skip the second
-  uninstrumented comparison by default (`observer_comparison_status: "skipped"`)
-  unless `--probe-check-observer` is passed.
-- **Resource limits and worker errors:** `limits_applied` reports whether
-  `RLIMIT_AS` was actually installed in the worker. Intentional censoring uses
-  `status` in `{"censored_bits", "censored_timeout", "censored_memory"}`;
-  unexpected worker failures use `status: "worker_error"` and are never
-  relabeled as memory limits.
-- **Timer and RSS scope:** Uninstrumented timing workers assemble the input
-  matrix before warm-up (`--warmup`, default `1`) and timed repetitions
-  (`--repeats`, default `3`), sample process peak RSS (`ru_maxrss`, KiB/MiB)
-  immediately after the timed loop and **before** post-run verification, and
-  record worker provenance (driver/implementation paths, Git revisions, source
-  SHA-256 digests, and dirty status). Pass `--impl-python` and
-  `--expected-impl-rev` to replay against another editable worktree environment.
-- **CLI validation and exit status:** Invalid controls (negative `--warmup`,
-  `--repeats < 1`, nonpositive/nonfinite limits, unknown/empty `--routines`, or
-  flags that perform no work) fail before execution with exit status `2`.
-  Completed runs and intentionally censored probes exit `0` (`overall_status`
-  is `"passed"` or `"completed_with_censoring"`). Any worker error,
-  verification failure, or observer mismatch writes diagnostic JSON and exits
-  with status `1` (`overall_status: "failed"`).
+- **Worker reply validation and error diagnostics:** Growth, timing, and probe
+  subprocesses share one worker execution and validation path. A reply counts
+  as completed only when it supplies consistent identity (`case`, `family`,
+  `routine`, `shape`, `digest`, `input_id`), rank/nullity consistency,
+  verification flags, expected observer comparison status, provenance, and
+  mode-specific fields (including exact timing sample counts, finite
+  nonnegative times, matching median, and per-repetition verdicts). Incomplete,
+  contradictory, unparseable, non-object, nonzero, or unlaunchable workers
+  become `status: "worker_error"` records preserving requested identity,
+  `error_stage` (`worker_launch`, `worker_execution`, `worker_revision_check`,
+  `worker_reply_parse`, `worker_reply_validation`), and concise error details.
+  Checks that never ran report `verified: null` and `verification_status` of
+  `"skipped"` or `"unknown"`, reserving `"failed"` for rejected mathematical
+  outputs. Valid sibling records are preserved in the same report.
+- **Source identity and `--expected-impl-rev`:** Driver and implementation
+  provenance are recorded separately (paths, SHA-256 digests, Git revisions,
+  dirty flags, tracked status, blob match, and `*_source_identity_status`),
+  allowing different driver and implementation commits. Git identity is bound
+  strictly to the resolved file itself: an ignored or untracked module (such as
+  a wheel installed under `.venv/` inside a checkout) never inherits the
+  enclosing checkout's SHA and reports `impl_git_revision: "unknown"` with an
+  unverified status. Without `--expected-impl-rev`, installed wheels run with
+  honest unverified source identity. When `--expected-impl-rev` is passed, the
+  loaded module must resolve to the tracked
+  `src/simplicial_tensors/integer_linalg.py` of a Git worktree whose `HEAD`
+  uniquely matches the requested commit and whose on-disk bytes equal the Git
+  blob `HEAD:src/simplicial_tensors/integer_linalg.py`.
+- **Controls, probe limits, and bit-stop phases:** Bounded probes are
+  Hermite-only (`column_hnf`). `--suite probe` defaults to `column_hnf` and
+  rejects explicit alternatives; `--suite all` distinguishes
+  `regular_routines` from `probe_routine` in `parameters` and rejects explicit
+  routine sets excluding `column_hnf` when probes are enabled. Nonnegative RNG
+  seeds (`--seeds`, `--probe-seed`) and nonnegative matrix sizes are enforced
+  before generation; seed `0` and size `0` are valid and remain distinct from
+  `"unknown"`. `parameters` records `probe_timeout_s` (`--timeout`, default
+  `30.0` s) separately from `worker_timeout_s` (`max(--timeout, 120.0)` s for
+  regular growth and timing workers). Normal probes report actual `RLIMIT_AS`
+  installation (`mem_limit_applied: true` or `false` with note) and
+  `max_bits_applied: true`; a timeout before any worker reply establishes
+  `timeout_s_applied: true` only and marks worker-side `max_bits_applied`,
+  `mem_limit_applied`, `completed_operations`, and `last_completed_step` as
+  `"unknown"`. Bit-limit stops distinguish initialization (`exceeded_at_step: 0`,
+  `censored_at_init: true`, `exceeded_phase: "initialization"`,
+  `completed_operations: 0`) from later elementary operations
+  (`exceeded_at_step == last_completed_step + 1 >= 1`,
+  `exceeded_phase: "operation"`), recording the first observed excess
+  (`observed_lower_bound_bits`, `exceeded_matrix`) and completed op counts.
+- **Explicit check statuses and exit policy:** Every record reports
+  `verification_status` (`"passed"`, `"failed"`, `"skipped"`, or `"unknown"`)
+  and `observer_comparison_status` (`"passed"`, `"failed"`, `"skipped"`, or
+  `"unknown"`). Bounded probes skip the second uninstrumented comparison by
+  default unless `--probe-check-observer` is passed. Invalid CLI controls fail
+  before any work with exit status `2`. Verified runs exit `0`
+  (`overall_status: "passed"`). Intentional censoring (`censored_bits`,
+  `censored_timeout`, `censored_memory`) with zero failures exits `0` with
+  `overall_status: "completed_with_censoring"`, an explicit `censoring_reason`,
+  and censored records counted in `summary.censored` (never
+  `summary.completed`). Any worker error, verification failure, or observer
+  mismatch writes diagnostic JSON (to stdout with `--no-write` or to the run
+  file) and exits `1` (`overall_status: "failed"`); failure dominates censoring
+  in a mixed report.
 
 ## Runnable commands
 
@@ -124,7 +184,7 @@ python -m experiments.integer_linalg_benchmarks \
 # Bounded 25x25 and 30x30 HNF probes (seed 20261219, 32768-bit / 30s / 2048 MiB limits)
 python -m experiments.integer_linalg_benchmarks \
   --suite probe --probe-seed 20261219 --probe-sizes 25,30 \
-  --max-bits 32768 --timeout 30 --mem-mb 2048 --tag probe
+  --max-bits 32768 --timeout 30 --mem-mb 2048 --probe-check-observer --tag probe
 
 # Matched replay against a separate detached worktree environment
 python -m experiments.integer_linalg_benchmarks \
@@ -139,5 +199,6 @@ Pass `--no-write` to print JSON to stdout without writing a run file.
 
 Measurements hold only for the recorded inputs, seeds, sizes, Python/NumPy/SymPy
 versions, loaded implementation revision, and hardware; no universal runtime or
-coefficient-growth bound follows from these finite runs. Keep timing thresholds
-out of CI.
+coefficient-growth bound follows from these finite runs. Local worker reply
+validation is a reproducibility check with no claim of cryptographic
+authentication. Keep timing thresholds out of CI.
