@@ -4,7 +4,11 @@
 
 ## Interface
 
-`SymbolicTensor(shape, tensor=None, init_type="range")` stores a NumPy object array. Initialization modes are `"range"`, `"zeros"`, and `"ones"`. Range entries have names such as `x_0_1`. Methods include addition, subtraction, `face`, `degen`, `bdry`, `horn`, `filler`, `is_degen`, `simplify`, and `subs`.
+`SymbolicTensor(shape, tensor=None, init_type="range")` stores a copied NumPy object array (so caller storage is isolated from later mutations). Initialization modes are `"range"`, `"zeros"`, and `"ones"`; unknown `init_type` values raise `ValueError` even on empty shapes such as `(0, 2)`. Methods include addition, subtraction, `face`, `degen`, `bdry`, `horn`, `filler`, `is_degen`, `simplify`, and `subs`. Both `simplify()` and `subs(substitutions)` mutate `self.tensor` in place and return `self`.
+
+In `symbolic_tensor_ops.SymbolicTensor`, `to_latex()` renders 1D vectors as a single-row matrix, 2D matrices as a `\begin{bmatrix}`, and 3D tensors as labeled 2D slices, raising `ValueError` for order $\ge 4$.
+
+For omitted face $k$, let $M_k$ be the coordinates containing every included label $\{0,\ldots,n\}\setminus\{k\}$. `check_horn_filler(t, t_prime, horn_faces, k)` verifies general filler validity ($\operatorname{supp}(t'-t)\subseteq M_k$ together with retained-face agreement) by multi-index and simplified difference. `check_symbolic_corrections` (and `symbolic_tensor_ops.check_missing_symbols`) defaults to the stronger exact-change diagnostic ($\operatorname{supp}(t'-t)=M_k$, justified for the Moore filler of generic independent indeterminates) while accepting `exact_support=False`, `verbose=False` (quiet by default), and `return_diagnostics=True`, on both `SymbolicTensor` wrappers and raw NumPy arrays.
 
 Faces, degeneracies, boundaries, horns, and fillers call the core tensor implementation. A face deletes the same active index on every axis. A degeneracy duplicates that index on every axis, preserving native Sage rational coefficients exactly, including in vectors. The boundary is the alternating sum of faces. A horn is a list of faces with a zero tensor in the omitted position.
 
@@ -40,7 +44,7 @@ These tests require `HAVE_SAGE=True` and native Sage symbolic entries. They chec
 
 ## CoCalc notebook adapter
 
-The [CoCalc adapter](../../src/simplicial_tensors/notebooks/cocalc_compatible_tensor_ops.py) imports the shared implementation. Its `SymbolicTensor` adapter accepts the `tensor_data` keyword, retains `order()` and two-dimensional `to_latex()`, and preserves the adapter type under simplicial operations. `decompose_degen()` returns a normalized tensor $u$ and pairs $(a_i,i)$ satisfying $T=u+\sum_i s_i a_i$. This is an additive decomposition in the degeneracy span.
+The [CoCalc adapter](../../src/simplicial_tensors/notebooks/cocalc_compatible_tensor_ops.py) imports the shared implementation. Its `SymbolicTensor` subclass accepts the `tensor_data` keyword, retains `order()` and two-dimensional `to_latex()` (returning an explanatory string for non-2D tensors), and preserves the CoCalc subclass under simplicial operations (`face`, `degen`, `bdry`, `horn`, `filler`, `+`, `-`, and `decompose_degen`). Re-exported module-level helpers such as `test_symbolic_n_hypergroupoid` belong to the base `sagemath_compatible_tensor_ops` interface and return the base `SymbolicTensor`. `decompose_degen()` returns a normalized tensor $u$ and pairs $(a_i,i)$ satisfying $T=u+\sum_i s_i a_i$. This is an additive decomposition in the degeneracy span.
 
 The [CoCalc notebook](../../experiments/notebooks/cocalc_compatible_tensor_ops.ipynb) imports this adapter and checks a generic horn, the correction rank, a zero tensor, and a sum of degeneracies. Its shape-comparison helper accepts additional shapes explicitly. All default examples are small and use the SymPy fallback when SageMath is absent. Run the module with `python -m simplicial_tensors.notebooks.cocalc_compatible_tensor_ops`.
 

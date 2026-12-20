@@ -22,10 +22,10 @@
 
 import sympy as sp
 import numpy as np
-from typing import Tuple, List, Union, Any
+from typing import Tuple, List, Union
 from . import tensor_ops as ops
 from ._symbolic_validation import symbolic_tensor_arguments
-from .tensor_ops import (n_hypergroupoid_conjecture, 
+from .tensor_ops import (n_hypergroupoid_conjecture,
                        SimplicialException)  # Import the exception
 
 
@@ -39,6 +39,8 @@ class SymbolicTensor:
         if array is not None:
             self.tensor = array
         else:
+            if init_type not in ("range", "zeros", "ones"):
+                raise ValueError(f"Unsupported init_type: {init_type}")
             self.tensor = np.empty(self.shape, dtype=object)
             for idx in np.ndindex(self.shape):
                 idx_str = ','.join(map(str, idx))
@@ -46,10 +48,8 @@ class SymbolicTensor:
                     self.tensor[idx] = sp.Symbol(f'x_{{{idx_str}}}')
                 elif init_type == 'zeros':
                     self.tensor[idx] = sp.S.Zero
-                elif init_type == 'ones':
-                    self.tensor[idx] = sp.S.One
                 else:
-                    raise ValueError(f"Unsupported init_type: {init_type}")
+                    self.tensor[idx] = sp.S.One
 
     # Tensor addition 
     def __add__(self, other: "SymbolicTensor") -> "SymbolicTensor":
@@ -197,15 +197,15 @@ class SymbolicTensor:
             print("Unique filler." if unique else "Nonzero horn kernel. Multiple fillers exist.")
         return unique
 
-    ############### Simplification and Substitution Methods ###############    
+    ############### Simplification and Substitution Methods ###############
     def simplify(self) -> "SymbolicTensor":
-        """Simplify all expressions in the tensor"""
+        """Simplify all expressions in ``self.tensor`` in place and return ``self``."""
         for idx in np.ndindex(self.shape):
             self.tensor[idx] = sp.simplify(self.tensor[idx])
         return self
-    
+
     def subs(self, substitutions: dict) -> "SymbolicTensor":
-        """Apply substitutions to all expressions"""
+        """Apply substitutions to ``self.tensor`` in place and return ``self``."""
         for idx in np.ndindex(self.shape):
             val = self.tensor[idx]
             subs_method = getattr(val, "subs", None)
@@ -216,10 +216,20 @@ class SymbolicTensor:
                 # Leave non-symbolic entries unchanged
                 self.tensor[idx] = val
         return self
-    
+
     def to_latex(self) -> str:
-        """Convert to LaTeX representation"""
-        if len(self.shape) == 2:
+        """Convert a 1D, 2D, or 3D tensor to a LaTeX representation.
+
+        - Order 1: single-row ``\\begin{bmatrix} ... \\end{bmatrix}``.
+        - Order 2: matrix ``\\begin{bmatrix} ... \\end{bmatrix}``.
+        - Order 3: sequence of 2D ``Slice i:`` blocks.
+        - Order >= 4: raises ``ValueError``.
+        """
+        order = len(self.shape)
+        if order == 1:
+            entries = " & ".join(sp.latex(self.tensor[i]) for i in range(self.shape[0]))
+            return f"\\begin{{bmatrix}}\n{entries}\n\\end{{bmatrix}}"
+        if order == 2:
             rows, cols = self.shape
             latex = "\\begin{bmatrix}\n"
             for i in range(rows):
@@ -231,15 +241,16 @@ class SymbolicTensor:
                     latex += " \\\\\n"
             latex += "\n\\end{bmatrix}"
             return latex
-        else:
-            # For higher dimensions, return a list of 2D slices
+        if order == 3:
             slices = []
-            if len(self.shape) == 3:
-                for i in range(self.shape[0]):
-                    slice_tensor = SymbolicTensor((self.shape[1], self.shape[2]), 
-                                                 tensor=self.tensor[i, :, :])
-                    slices.append(f"Slice {i}:\n{slice_tensor.to_latex()}")
+            for i in range(self.shape[0]):
+                slice_tensor = SymbolicTensor(
+                    (self.shape[1], self.shape[2]),
+                    tensor=self.tensor[i, :, :],
+                )
+                slices.append(f"Slice {i}:\n{slice_tensor.to_latex()}")
             return "\n\n".join(slices)
+        raise ValueError(f"to_latex() supports tensors of order 1, 2, or 3; got order {order}.")
     
     def __str__(self) -> str:
         """String representation of the tensor"""
@@ -342,74 +353,164 @@ def is_generator_symbolic(T: SymbolicTensor) -> bool:
     return any(sp.simplify(value) != 0 for value in T.tensor.flat) and not T.is_degen()
 
 
-def check_missing_symbols(t, t_prime, horn_faces, k):
-    """
-    For symbolic tensors t and t_prime (both SymbolicTensor or at least
-    numpy arrays of sympy expressions), ensures t_prime differs from t exactly
-    at the 'missing' symbols. Missing symbols are those that do not appear
-    in any non-missing face of horn_faces.
+def _as_symbolic_array(value) -> np.ndarray:
+    """Extract an object array from a SymbolicTensor wrapper or raw array-like."""
+    raw = value.tensor if hasattr(value, "tensor") else value
+    arr = np.asarray(raw, dtype=object)
+    if arr.ndim == 0 or min(arr.shape) == 0:
+        raise ValueError("Horn checks require nonempty tensor axes.")
+    return arr
 
-    t: original SymbolicTensor
-    t_prime: filler result (also SymbolicTensor)
-    horn_faces: result of t.horn(k)
-    k: the face index that is replaced by zeros in horn_faces
 
-    Returns True if everything matches, else False.
-    """
-    shape = t.shape
-    n = t.dimen()  # simplicial dimension of t
+def _horn_missing_indices(shape: Tuple[int, ...], k: int) -> set[Tuple[int, ...]]:
+    """Return M_k: coordinates containing every included label in {0..n} \\ {k}."""
+    degree = min(shape) - 1
+    if isinstance(k, (bool, np.bool_)) or not isinstance(k, (int, np.integer)):
+        raise TypeError("Horn index k must be an integer.")
+    k_int = int(k)
+    if degree < 1 or not (0 <= k_int <= degree):
+        raise ValueError(f"Horn index {k_int} out of bounds for positive degree n={degree}.")
+    required = {r for r in range(degree + 1) if r != k_int}
+    return {
+        idx
+        for idx in np.ndindex(shape)
+        if required.issubset(idx)
+    }
 
-    print(f"Checking horn({n},{k}) indices missing from symbolic tensor with shape {shape}.")
-    # Gather set of all symbols in T (by name).
-    # For example, each T.tensor[idx] is x_{0,1} etc. If T might have zeros, skip them.
-    all_symbols = set()
-    for idx in np.ndindex(shape):
-        expr = t.tensor[idx]
-        if expr != sp.S.Zero:
-            all_symbols.add(str(expr))
 
-    # Gather union of symbol names in the non-missing faces
-    face_symbol_union = set()
-    for face_idx, face in enumerate(horn_faces):
-        if face_idx == k:  # skip missing (zero) face
+def _check_symbolic_horn_support(
+    t,
+    t_prime,
+    horn_faces,
+    k: int,
+    *,
+    exact_support: bool,
+    verbose: bool = False,
+    return_diagnostics: bool = False,
+):
+    """Compare multi-index differences against M_k and verify supplied retained faces."""
+    t_arr = _as_symbolic_array(t)
+    tp_arr = _as_symbolic_array(t_prime)
+    if t_arr.shape != tp_arr.shape:
+        raise ValueError(f"Tensor shapes must match: {t_arr.shape} vs {tp_arr.shape}.")
+    shape = t_arr.shape
+    degree = min(shape) - 1
+    missing_indices = _horn_missing_indices(shape, k)
+    k_int = int(k)
+    expected_face_shape = tuple(dim - 1 for dim in shape)
+
+    if len(horn_faces) != degree + 1:
+        raise ValueError(f"Expected {degree + 1} horn faces; got {len(horn_faces)}.")
+
+    retained_faces_match = True
+    for face_idx in range(degree + 1):
+        if face_idx == k_int:
             continue
-        fshape = face.shape
-        for subidx in np.ndindex(fshape):
-            expr = face.tensor[subidx]
-            # If it isn't literally zero, gather its name
-            if sp.simplify(expr) != sp.S.Zero:
-                face_symbol_union.add(str(expr))
+        supplied = _as_symbolic_array(horn_faces[face_idx])
+        if supplied.shape != expected_face_shape:
+            retained_faces_match = False
+            break
+        orig_face = ops.face(t_arr, face_idx)
+        fill_face = ops.face(tp_arr, face_idx)
+        for subidx in np.ndindex(expected_face_shape):
+            if (
+                sp.simplify(sp.sympify(orig_face[subidx]) - sp.sympify(supplied[subidx])) != 0
+                or sp.simplify(sp.sympify(fill_face[subidx]) - sp.sympify(supplied[subidx])) != 0
+            ):
+                retained_faces_match = False
+                break
+        if not retained_faces_match:
+            break
 
-    # Missing = all symbols not in face_symbol_union
-    missing_symbols = all_symbols - face_symbol_union
-
-    # Now we see which entries Tprime changed vs. T.
-    # We'll gather the symbolic name of T[idx] or Tprime[idx].
-    changed_symbols = set()
+    changed_indices: set[Tuple[int, ...]] = set()
     for idx in np.ndindex(shape):
-        expr_orig = t.tensor[idx]
-        expr_new = t_prime.tensor[idx]
-        diff_expr = sp.simplify(expr_new - expr_orig)
-        if diff_expr != sp.S.Zero:
-            # We say that t'[idx] differs from t[idx]. So we record the name of the original symbol.
-            # If the original was zero, there's no symbol to record, so we might record str(expr_new).
-            if expr_orig == sp.S.Zero:
-                changed_symbols.add(str(expr_new))
-            else:
-                changed_symbols.add(str(expr_orig))
+        diff_expr = sp.simplify(sp.sympify(tp_arr[idx]) - sp.sympify(t_arr[idx]))
+        if diff_expr != 0:
+            changed_indices.add(idx)
 
-    if changed_symbols == missing_symbols:
-        print(f"Success: the filler differed from the original at {len(missing_symbols)} indices.")
-        return True
+    extra_indices = changed_indices - missing_indices
+    unchanged_missing = missing_indices - changed_indices
+    if exact_support:
+        ok = retained_faces_match and (changed_indices == missing_indices)
     else:
-        print("Mismatch in correction terms vs. missing symbols.")
-        extra = changed_symbols - missing_symbols
-        missed = missing_symbols - changed_symbols
-        if extra:
-            print("Symbols changed that were not missing:", extra)
-        if missed:
-            print("Symbols missing but unchanged:", missed)
-        return False
+        ok = retained_faces_match and (changed_indices <= missing_indices)
+
+    diagnostics = {
+        "shape": shape,
+        "horn_index": k_int,
+        "missing_indices": missing_indices,
+        "changed_indices": changed_indices,
+        "extra_indices": extra_indices,
+        "unchanged_missing_indices": unchanged_missing,
+        "retained_faces_match": retained_faces_match,
+        "exact_support": exact_support,
+    }
+    if verbose:
+        print(f"Checking horn({degree},{k_int}) on shape {shape} (exact_support={exact_support}).")
+        if ok:
+            print(
+                f"Success: {len(changed_indices)} changed indices "
+                f"(M_{k_int} has {len(missing_indices)} indices)."
+            )
+        else:
+            print("Mismatch in horn filler support or retained faces.")
+            if not retained_faces_match:
+                print("Supplied retained faces do not match t and t_prime.")
+            if extra_indices:
+                print("Indices changed outside M_k:", sorted(extra_indices))
+            if exact_support and unchanged_missing:
+                print("Indices in M_k left unchanged:", sorted(unchanged_missing))
+    return (ok, diagnostics) if return_diagnostics else ok
+
+
+def check_horn_filler(
+    t,
+    t_prime,
+    horn_faces,
+    k: int,
+    *,
+    verbose: bool = False,
+    return_diagnostics: bool = False,
+):
+    """Verify filler validity: supplied retained faces agree and supp(t' - t) <= M_k."""
+    return _check_symbolic_horn_support(
+        t,
+        t_prime,
+        horn_faces,
+        k,
+        exact_support=False,
+        verbose=verbose,
+        return_diagnostics=return_diagnostics,
+    )
+
+
+def check_missing_symbols(
+    t,
+    t_prime,
+    horn_faces,
+    k: int,
+    *,
+    exact_support: bool = True,
+    verbose: bool = False,
+    return_diagnostics: bool = False,
+):
+    """Check horn filler support by multi-index and simplified difference.
+
+    When ``exact_support=True`` (the default exact-change diagnostic for
+    generic independent indeterminates), requires supplied retained faces to
+    match and ``supp(t' - t) == M_k``. Pass ``exact_support=False`` (or call
+    :func:`check_horn_filler`) to test general filler validity
+    ``supp(t' - t) <= M_k`` on arbitrary data. Quiet by default.
+    """
+    return _check_symbolic_horn_support(
+        t,
+        t_prime,
+        horn_faces,
+        k,
+        exact_support=exact_support,
+        verbose=verbose,
+        return_diagnostics=return_diagnostics,
+    )
 
 
 def main():
@@ -455,6 +556,10 @@ def main():
 #        shape = build_shape(d)
 #        conjecture, comparison, sym_tensor = test_symbolic_n_hypergroupoid(shape)
 
-    shape = (3,3,3)
+    shape = (3, 3, 3)
     conjecture, comparison, sym_tensor = test_symbolic_n_hypergroupoid(shape)
     print(f"Shape: {shape}, Conjecture: {conjecture}, Comparison: {comparison}")
+
+
+if __name__ == "__main__":
+    main()

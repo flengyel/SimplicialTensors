@@ -15,7 +15,10 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from fractions import Fraction
 from itertools import combinations, product
+from numbers import Rational
+import operator
 from types import MappingProxyType
+from typing import SupportsIndex
 
 Index = tuple[int, ...]
 Coefficient = int | Fraction
@@ -29,18 +32,38 @@ __all__ = [
 ]
 
 
-def _nonnegative_integer(value: int, name: str) -> int:
-    if not isinstance(value, int) or isinstance(value, bool):
+def _nonnegative_integer(value: object, name: str) -> int:
+    if isinstance(value, bool) or type(value).__name__ == "bool_" or not isinstance(value, SupportsIndex):
         raise TypeError(f"{name} must be an integer")
-    if value < 0:
+    integer = operator.index(value)
+    if integer < 0:
         raise ValueError(f"{name} must be nonnegative")
-    return value
+    return integer
 
 
-def _rational(value: Coefficient) -> Fraction:
-    if isinstance(value, bool) or not isinstance(value, (int, Fraction)):
-        raise TypeError("coefficients must be int or Fraction; floats are not exact input")
-    return Fraction(value)
+def _rational(value: object) -> Fraction:
+    if isinstance(value, bool) or type(value).__name__ == "bool_":
+        raise TypeError("coefficients must be exact integers or rationals; floats and bools are rejected")
+    if isinstance(value, Fraction):
+        return value
+    if isinstance(value, SupportsIndex):
+        return Fraction(operator.index(value))
+    if hasattr(value, "p") and hasattr(value, "q") and type(value).__module__.startswith("sympy"):
+        try:
+            return Fraction(operator.index(value.p), operator.index(value.q))
+        except TypeError as exc:
+            raise TypeError("coefficients must be exact integers or rationals") from exc
+    if isinstance(value, Rational):
+        ratio_fn = getattr(value, "as_integer_ratio", None)
+        try:
+            if callable(ratio_fn):
+                numerator, denominator = ratio_fn()
+            else:
+                numerator, denominator = value.numerator, value.denominator
+            return Fraction(operator.index(numerator), operator.index(denominator))
+        except (AttributeError, TypeError) as exc:
+            raise TypeError("coefficients must be exact integers or rationals") from exc
+    raise TypeError("coefficients must be exact integers or rationals; floats are not exact input")
 
 
 def _shifts(values: Iterable[int]) -> tuple[int, ...]:
@@ -64,7 +87,8 @@ class SparseTensor:
     entries: Mapping[Index, Fraction]
 
     def __post_init__(self) -> None:
-        _nonnegative_integer(self.degree, "degree")
+        degree = _nonnegative_integer(self.degree, "degree")
+        object.__setattr__(self, "degree", degree)
         shifts = _shifts(self.shifts)
         object.__setattr__(self, "shifts", shifts)
         if not isinstance(self.entries, Mapping):
@@ -105,11 +129,13 @@ class SparseTensor:
     def _checked_index(self, index: Index) -> Index:
         if not isinstance(index, tuple) or len(index) != len(self.shifts):
             raise ValueError("an index must be a tuple with one coordinate per axis")
+        normalized: list[int] = []
         for coordinate, length in zip(index, self.shape):
-            _nonnegative_integer(coordinate, "coordinate")
-            if coordinate >= length:
-                raise ValueError(f"coordinate {coordinate} is outside axis length {length}")
-        return index
+            coord = _nonnegative_integer(coordinate, "coordinate")
+            if coord >= length:
+                raise ValueError(f"coordinate {coord} is outside axis length {length}")
+            normalized.append(coord)
+        return tuple(normalized)
 
     def coefficient(self, index: Index) -> Fraction:
         """Return a coefficient, rejecting coordinates outside this tensor."""
@@ -148,27 +174,34 @@ class SparseTensor:
             return NotImplemented
         return self + (-other)
 
-    def __mul__(self, scalar: Coefficient) -> SparseTensor:
-        scalar = _rational(scalar)
+    def __mul__(self, scalar: object) -> SparseTensor:
+        try:
+            factor = _rational(scalar)
+        except TypeError:
+            return NotImplemented
         return SparseTensor(
             self.degree,
             self.shifts,
-            {index: scalar * value for index, value in self.entries.items()},
+            {index: factor * value for index, value in self.entries.items()},
         )
 
-    def __rmul__(self, scalar: Coefficient) -> SparseTensor:
-        return self * scalar
+    def __rmul__(self, scalar: object) -> SparseTensor:
+        return self.__mul__(scalar)
 
-    def __truediv__(self, scalar: Coefficient) -> SparseTensor:
-        scalar = _rational(scalar)
-        if not scalar:
+    def __truediv__(self, scalar: object) -> SparseTensor:
+        try:
+            divisor = _rational(scalar)
+        except TypeError:
+            return NotImplemented
+        if not divisor:
             raise ZeroDivisionError("division by zero")
-        return self * (1 / scalar)
+        return self * (1 / divisor)
 
-    def _check_simplicial_index(self, index: int) -> None:
-        _nonnegative_integer(index, "simplicial index")
-        if index > self.degree:
+    def _check_simplicial_index(self, index: int) -> int:
+        idx = _nonnegative_integer(index, "simplicial index")
+        if idx > self.degree:
             raise ValueError(f"simplicial index must lie in 0, ..., {self.degree}")
+        return idx
 
     def face(self, index: int) -> SparseTensor:
         """Delete ``index`` on every axis, giving degree ``p - 1``.
@@ -178,23 +211,23 @@ class SparseTensor:
         """
         if self.degree == 0:
             raise ValueError("degree-zero tensors have no unaugmented face")
-        self._check_simplicial_index(index)
+        idx = self._check_simplicial_index(index)
         entries = {
-            tuple(coordinate - (coordinate > index) for coordinate in position): value
+            tuple(coordinate - (coordinate > idx) for coordinate in position): value
             for position, value in self.entries.items()
-            if index not in position
+            if idx not in position
         }
         return SparseTensor(self.degree - 1, self.shifts, entries)
 
     def degeneracy(self, index: int) -> SparseTensor:
         """Duplicate ``index`` on every axis, giving degree ``p + 1``."""
-        self._check_simplicial_index(index)
+        idx = self._check_simplicial_index(index)
         entries: dict[Index, Fraction] = {}
         for position, value in self.entries.items():
             choices = (
-                (index, index + 1)
-                if coordinate == index
-                else (coordinate + (coordinate > index),)
+                (idx, idx + 1)
+                if coordinate == idx
+                else (coordinate + (coordinate > idx),)
                 for coordinate in position
             )
             for expanded in product(*choices):

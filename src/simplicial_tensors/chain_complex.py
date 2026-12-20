@@ -127,8 +127,13 @@ class ExactField:
         return self.matrix(values.extract(range(values.rows), pivots))
 
     def matmul(self, left, right) -> sp.ImmutableMatrix:
-        left, right = self._domain_matrix(left), self._domain_matrix(right)
-        return self.matrix((left * right).to_Matrix())
+        left_dm, right_dm = self._domain_matrix(left), self._domain_matrix(right)
+        if left_dm.shape[1] != right_dm.shape[0]:
+            raise ValueError(
+                f"Incompatible matrix shapes for multiplication: "
+                f"{left_dm.shape} and {right_dm.shape}."
+            )
+        return self.matrix((left_dm * right_dm).to_Matrix())
 
     def coordinates(self, basis, targets) -> sp.ImmutableMatrix:
         """Solve basis * X = targets for a basis with independent columns.
