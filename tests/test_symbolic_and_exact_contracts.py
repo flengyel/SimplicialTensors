@@ -291,3 +291,28 @@ def test_path_p3_ambient_coordinates_preserved_over_q_and_f2():
     )
     assert kq.inclusion.is_injective() and k2.inclusion.is_injective()
     assert kq.comparison.is_isomorphism() and k2.comparison.is_isomorphism()
+
+
+def test_symbolic_tensor_ops_entrypoint_default_is_small_and_opt_in_large():
+    import subprocess
+    import sys
+
+    proc = subprocess.run(
+        [sys.executable, "-I", "-m", "simplicial_tensors.symbolic_tensor_ops"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=True,
+    )
+    assert "(4, 4, 4)" in proc.stdout
+    assert "(3, 3, 3)" in proc.stdout
+    assert "(6, 6, 6, 6, 6)" not in proc.stdout
+
+    help_proc = subprocess.run(
+        [sys.executable, "-I", "-m", "simplicial_tensors.symbolic_tensor_ops", "--help"],
+        capture_output=True,
+        text=True,
+        timeout=15,
+        check=True,
+    )
+    assert "--large" in help_proc.stdout

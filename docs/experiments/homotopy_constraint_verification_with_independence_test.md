@@ -16,8 +16,10 @@ runs two checks on positive exact-integer shapes:
 ## Commands
 
 Importing the module requires only core dependencies and performs no execution
-or file I/O. Running the full default sweep enumerates nontrivial horn sets
-and lazily imports optional `dask[bag]`:
+or file I/O. Executing the default `python -m` command without `dask[bag]`
+exits with status `1` at the first nontrivial enumeration, because running the
+full default sweep enumerates nontrivial horn sets and lazily imports optional
+`dask[bag]`:
 
 ```sh
 python -m pip install 'dask[bag]'

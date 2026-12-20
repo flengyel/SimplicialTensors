@@ -5,6 +5,9 @@ on:
     branches: ["main", "master"]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   quality:
     runs-on: ubuntu-latest
@@ -17,12 +20,12 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e .
-          pip install ruff mypy bandit
+          python -m pip install -e '.[dev]'
+          python -m pip check
       - name: Lint (ruff)
         run: ruff check src tests --select E9,F821,F822,F823
       - name: Type check (mypy)
-        run: mypy --ignore-missing-imports --follow-imports=skip src/simplicial_tensors/__init__.py src/simplicial_tensors/tensor_ops.py src/simplicial_tensors/cyclic_tensor_ops.py src/simplicial_tensors/chain_complex.py src/simplicial_tensors/hypergraph_homology.py src/simplicial_tensors/tensor_chain_complex.py src/simplicial_tensors/chain_maps.py src/simplicial_tensors/kernel_sequences.py
+        run: mypy --ignore-missing-imports src/simplicial_tensors
       - name: Security (bandit)
         run: bandit -q -r src/simplicial_tensors -lll
 
@@ -31,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.10", "3.11", "3.12"]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - name: Set up Python
@@ -41,10 +44,34 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e .
-          pip install pytest
-      - name: Run tests
+          python -m pip install -e .
+          python -m pip install pytest
+          python -m pip check
+      - name: Run core tests
         run: pytest -q
+
+  optional-tests:
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies with optional Dask and NetworkX
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest 'dask[bag]' networkx
+          python -m pip check
+      - name: Run bounded optional Dask and NetworkX tests
+        run: |
+          python -m pytest -o addopts='' -q -ra \
+            tests/test_horn_experiment_validation.py \
+            tests/test_face_and_horn_experiments.py \
+            tests/test_graph_boundary_experiments.py \
+            tests/test_experiment_entrypoints.py \
+            -k 'not test_weight_256'
 
   wheel:
     needs: quality
@@ -57,8 +84,22 @@ jobs:
           python-version: "3.12"
       - name: Build wheel
         run: python -m pip wheel --no-deps --wheel-dir /tmp/simplicial-wheel .
-      - name: Test isolated wheel installation
+      - name: Test isolated core wheel installation outside checkout
         run: |
-          python -m venv /tmp/simplicial-wheel-env
-          /tmp/simplicial-wheel-env/bin/python -m pip install /tmp/simplicial-wheel/*.whl
-          /tmp/simplicial-wheel-env/bin/python -I tests/wheel_smoke.py
+          python -m venv /tmp/simplicial-wheel-core
+          /tmp/simplicial-wheel-core/bin/python -m pip install /tmp/simplicial-wheel/*.whl
+          /tmp/simplicial-wheel-core/bin/python -m pip check
+          (
+            cd /tmp/simplicial-wheel
+            /tmp/simplicial-wheel-core/bin/python -I "$GITHUB_WORKSPACE/tests/wheel_smoke.py"
+          )
+      - name: Test isolated optional wheel installation outside checkout
+        run: |
+          python -m venv /tmp/simplicial-wheel-opt
+          /tmp/simplicial-wheel-opt/bin/python -m pip install /tmp/simplicial-wheel/*.whl 'dask[bag]' networkx
+          /tmp/simplicial-wheel-opt/bin/python -m pip check
+          (
+            cd /tmp/simplicial-wheel
+            /tmp/simplicial-wheel-opt/bin/python -I "$GITHUB_WORKSPACE/tests/wheel_smoke.py"
+            /tmp/simplicial-wheel-opt/bin/python -I -m simplicial_tensors.notebooks.horn_map_reduce
+          )

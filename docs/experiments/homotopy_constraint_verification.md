@@ -14,8 +14,10 @@ omitted face $0\le h\le n=\min_r a_r-1$:
 ## Commands
 
 Importing the module requires only core package dependencies and performs no
-execution or file I/O. Explicit nontrivial coordinate-set enumeration lazily
-imports optional `dask[bag]`:
+execution or file I/O. Executing the default `python -m` command without
+`dask[bag]` exits with status `1` at the first nontrivial enumeration, because
+explicit nontrivial coordinate-set enumeration lazily imports optional
+`dask[bag]`:
 
 ```sh
 python -m pip install 'dask[bag]'

@@ -34,6 +34,11 @@ sage -python experiments/sagemath_compatible_tensor_ops.py
 
 The fixed `(3, 3)` example prints horn comparisons, the original tensor, a filler, and missing-symbol checks. With SageMath or the SymPy fallback, the filler reproduces the included faces and `correction_rank` is two. The script writes no files.
 
+The SymPy module entry point `python -m simplicial_tensors.symbolic_tensor_ops`
+runs a small default self-test (shapes `(3, 3)`, `(4, 4, 4)`, and `(3, 3, 3)`).
+Pass `--large` (or call `main(include_large=True)`) to opt in to the larger
+order-4 `(5, 5, 5, 5)` and order-5 `(6, 6, 6, 6, 6)` generic inner-horn checks.
+
 Run the native Sage backend tests with
 
 ```sh

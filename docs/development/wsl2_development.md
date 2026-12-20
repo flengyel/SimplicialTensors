@@ -7,8 +7,8 @@ test an isolated wheel installation outside the checkout.
 ## Environment setup
 
 Run from the repository root in a WSL2 Bash shell. Python 3.10 or later is
-required (CI tests 3.10, 3.11, and 3.12). Do not install project packages into
-system Python.
+required (CI tests 3.10, 3.11, 3.12, and 3.13). Do not install project packages
+into system Python.
 
 ```bash
 ROOT=$(git rev-parse --show-toplevel)
@@ -56,30 +56,33 @@ Run the same test and quality checks configured in
 ```bash
 python -m pytest -q
 ruff check src tests --select E9,F821,F822,F823
-mypy --ignore-missing-imports --follow-imports=skip \
-  src/simplicial_tensors/__init__.py \
-  src/simplicial_tensors/tensor_ops.py \
-  src/simplicial_tensors/cyclic_tensor_ops.py \
-  src/simplicial_tensors/chain_complex.py \
-  src/simplicial_tensors/hypergraph_homology.py \
-  src/simplicial_tensors/tensor_chain_complex.py \
-  src/simplicial_tensors/chain_maps.py \
-  src/simplicial_tensors/kernel_sequences.py
+mypy --ignore-missing-imports src/simplicial_tensors
 bandit -q -r src/simplicial_tensors -lll
 ```
 
 Use `python -m pytest -o addopts='' -q -ra` to inspect full pass/skip counts and
-skip reasons. SageMath and optional Dask tests are skipped when those packages
-are absent.
+skip reasons. SageMath, Dask, and NetworkX tests are skipped in the core `.venv`
+when those optional packages are absent. To run the bounded optional Dask and
+NetworkX suite without contaminating `.venv`, use a separate virtual environment
+installed with `python -m pip install -e '.[dev]' 'dask[bag]' networkx`:
+
+```bash
+python -m pytest -o addopts='' -q -ra \
+  tests/test_horn_experiment_validation.py tests/test_face_and_horn_experiments.py \
+  tests/test_graph_boundary_experiments.py tests/test_experiment_entrypoints.py \
+  -k 'not test_weight_256'
+```
 
 ## Isolated wheel test
 
 Build a wheel in a fresh temporary directory and verify installation in an
 empty environment containing only core runtime dependencies. `tests/wheel_smoke.py`
-imports all six `simplicial_tensors.notebooks` adapters from the installed
-wheel, verifies that every loaded module resolves outside the checkout, and
-runs the core runnable modules (including both finite-difference analyses
-without Dask):
+compares installed files against the independent 30-file package manifest
+(with a negative control for omitted files), verifies package metadata and core/`dev`
+dependencies, imports all 30 modules under isolated Python verifying that every
+spec and loaded path resolves inside the fresh environment and outside the
+checkout, exercises all 19 lazy exports and core/optional paths, and runs the
+core runnable modules (including both finite-difference analyses without Dask):
 
 ```bash
 W=$(mktemp -d /tmp/simplicial-wheel.XXXXXXXX)

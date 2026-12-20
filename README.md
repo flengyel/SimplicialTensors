@@ -96,10 +96,12 @@ The homology routines use the unaugmented convention $\partial_0=0$.
 `split_normalized(t)` returns the Moore projection and the components
 of a degeneracy decomposition. `is_degen` tests whether that projection
 vanishes. `decompose_degen` uses exact rational arithmetic for integer
-and rational inputs, interprets finite real floats as binary rationals,
-decomposes finite complex inputs via their real and imaginary parts, and
-uses $\mathbb F_2$ for Boolean inputs (raising on nonfinite or unsupported
-types). The zero tensor in degree zero is the empty sum of degeneracies.
+and rational inputs, interprets finite real floats (including extended-precision
+`numpy.longdouble`) at their native precision via `as_integer_ratio()`,
+decomposes finite complex inputs (including `numpy.clongdouble`) via their real
+and imaginary parts at native precision, and uses $\mathbb F_2$ for Boolean
+inputs (raising on masked, nonfinite, or unsupported entries). The zero tensor
+in degree zero is the empty sum of degeneracies.
 `decompose_degen_numpy` supplies a separate least-squares calculation with
 a numerical reconstruction check.
 

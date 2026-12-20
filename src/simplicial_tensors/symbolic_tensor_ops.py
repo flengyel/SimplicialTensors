@@ -20,9 +20,10 @@
 #    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 
+import argparse
 import sympy as sp
 import numpy as np
-from typing import Tuple, List, Union
+from typing import Tuple, List, Optional, Sequence, Union
 from . import tensor_ops as ops
 from ._symbolic_validation import symbolic_tensor_arguments
 from .tensor_ops import (n_hypergroupoid_conjecture,
@@ -513,32 +514,42 @@ def check_missing_symbols(
     )
 
 
-def main():
-    # Example usage
-    shape = (3, 3)  # A shape where fillers are not unique
-    # Test the conjecture
+def main(argv: Optional[Sequence[str]] = None, *, include_large: bool = False) -> None:
+    """Run a small symbolic horn self-test; pass ``--large`` for order 4-5 shapes."""
+    if argv is not None:
+        parser = argparse.ArgumentParser(
+            prog="python -m simplicial_tensors.symbolic_tensor_ops",
+            description="Run symbolic horn self-tests (pass --large to include order 4-5 shapes).",
+        )
+        parser.add_argument(
+            "--large",
+            action="store_true",
+            help="Also run order-4 (5,5,5,5) and order-5 (6,6,6,6,6) generic inner-horn checks.",
+        )
+        parsed = parser.parse_args(list(argv))
+        include_large = include_large or parsed.large
+
+    shape: Tuple[int, ...] = (3, 3)  # A shape where fillers are not unique
     conjecture, comparison, sym_tensor = test_symbolic_n_hypergroupoid(shape)
-    
-    # Examine the specific case of a 1-horn
+
     horn_1 = sym_tensor.horn(1)
     filler_1 = sym_tensor.filler(horn_1, 1)
-    
-    # Compare the original tensor and its filler
+
     print("Original tensor:")
     print(sym_tensor)
     print("\nFiller tensor:")
     print(filler_1)
-    
+
     print("\nComparison of original and filler tensors:")
     result = check_missing_symbols(sym_tensor, filler_1, horn_1, 1)
     print("Check result:", result)
-    
-    
+
     def build_shape(n: int) -> Tuple[int, ...]:
-        return tuple(n+1 for _ in range(n))
-    
-    for k in range(3, 6):
-        for j in range(1,k):
+        return tuple(n + 1 for _ in range(n))
+
+    max_k = 6 if include_large else 4
+    for k in range(3, max_k):
+        for j in range(1, k):
             shape = build_shape(k)
             print(f"Building inner Horn({k},{j}) of generic tensor of shape: {shape}")
             sym_tensor = SymbolicTensor(shape=shape)
@@ -546,15 +557,6 @@ def main():
             filler = sym_tensor.filler(inner_horn, j)
             result = check_missing_symbols(sym_tensor, filler, inner_horn, j)
             print(f"Result for shape {shape}: {result}")
-    
-    
-#    for d in range(2, 7):
-#        print(f"build_shape({d}): {build_shape(d)}")
-
-
-#    for d in range(2, 7):
-#        shape = build_shape(d)
-#        conjecture, comparison, sym_tensor = test_symbolic_n_hypergroupoid(shape)
 
     shape = (3, 3, 3)
     conjecture, comparison, sym_tensor = test_symbolic_n_hypergroupoid(shape)
@@ -562,4 +564,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    main(sys.argv[1:])
