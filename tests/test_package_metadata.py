@@ -137,3 +137,51 @@ def test_each_experiment_script_has_dedicated_doc_page() -> None:
 def test_notebook_artifacts_are_outside_installed_sources() -> None:
     assert not list((REPO_ROOT / "src").rglob("*.ipynb"))
     assert list((REPO_ROOT / "experiments" / "notebooks").glob("*.ipynb"))
+
+
+def test_wheel_smoke_manifest_and_metadata_match_tracked_sources() -> None:
+    from importlib import metadata
+    from tests import wheel_smoke
+
+    pyproject_text = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    try:
+        import tomllib
+    except ModuleNotFoundError:
+        assert 'name = "SimplicialTensors"' in pyproject_text
+        assert 'version = "0.1.0"' in pyproject_text
+        assert 'requires-python = ">=3.10"' in pyproject_text
+        for dep in ("numpy", "sympy", "scipy", "pytest", "ruff", "mypy", "bandit"):
+            assert f'"{dep}"' in pyproject_text
+    else:
+        pyproject = tomllib.loads(pyproject_text)
+        project = pyproject["project"]
+        assert project["name"] == "SimplicialTensors"
+        assert project["version"] == "0.1.0"
+        assert project["requires-python"] == ">=3.10"
+        assert set(project["dependencies"]) == {"numpy", "sympy", "scipy"}
+        assert set(project["optional-dependencies"]["dev"]) == {"pytest", "ruff", "mypy", "bandit"}
+
+    dist = metadata.distribution("SimplicialTensors")
+    wheel_smoke.verify_distribution_metadata(dist)
+
+    tracked_src = {
+        path.removeprefix("src/")
+        for path in _git_ls_files("src/simplicial_tensors")
+        if path.endswith(".py")
+    }
+    assert tracked_src == set(wheel_smoke.EXPECTED_PACKAGE_FILES)
+    assert len(tracked_src) == 30
+
+    # Positive control and negative controls for missing or unexpected files.
+    assert wheel_smoke.verify_distribution_manifest(tracked_src, tracked_src) == sorted(tracked_src)
+    omitted = "simplicial_tensors/_symbolic_validation.py"
+    with pytest.raises(RuntimeError, match=re.escape(omitted)):
+        wheel_smoke.verify_distribution_manifest(tracked_src - {omitted}, tracked_src)
+    with pytest.raises(RuntimeError, match="unexpected"):
+        wheel_smoke.verify_distribution_manifest(
+            tracked_src | {"simplicial_tensors/extra_unlisted.py"}, tracked_src
+        )
+    with pytest.raises(RuntimeError, match="Notebook artifacts"):
+        wheel_smoke.verify_distribution_manifest(
+            tracked_src | {"simplicial_tensors/notebooks/bad.ipynb"}, tracked_src
+        )
