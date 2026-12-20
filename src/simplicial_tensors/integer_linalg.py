@@ -1,8 +1,8 @@
 """Exact integer lattices, normal forms and homology with explicit witnesses.
 
-Matrices have columns as generators.  All normal-form transformations are
-computed with integer elementary operations; SymPy supplies matrix containers,
-exact inversion of unimodular matrices and exact linear solves only.
+Matrices have columns as generators.  All normal-form transformations and
+their unimodular inverses are computed incrementally with integer elementary
+operations; SymPy supplies matrix containers and exact linear solves only.
 No rational column-space basis is substituted for an integer lattice basis.
 """
 
@@ -154,11 +154,6 @@ def _add_row(matrix, target, source, multiplier):
         matrix[target] = [x + multiplier * y for x, y in zip(matrix[target], matrix[source])]
 
 
-def _inverse_unimodular(matrix):
-    # Inversion is exact; the check rejects accidental loss of unimodularity.
-    return integer_matrix(matrix.inv())
-
-
 @dataclass(frozen=True)
 class HermiteResult:
     """Column HNF with ``A*transform = [0,basis]``.
@@ -211,7 +206,7 @@ class HermiteResult:
             return False
         if A * V != sp.zeros(m, n - r).row_join(H):
             return False
-        if A * self.X != H or H * self.Y != A:
+        if A * self.X != H or H * self.Y != A or self.Y * self.X != sp.eye(r):
             return False
         last = -1
         for j in range(r):
@@ -231,21 +226,30 @@ def column_hnf(value, *, _observer=None):
     """Compute the column Hermite basis, preserving its integral lattice.
 
     The Euclidean algorithm works from the bottom row upward and places
-    pivots in the rightmost columns.  Every column operation is also applied
-    to the identity matrix, yielding a unimodular transformation witness.
+    pivots in the rightmost columns, choosing a minimum-magnitude nonzero
+    pivot in the active row (ties broken closest to the pivot column).
+    Every column operation updates the unimodular transform and its inverse
+    incrementally.
     """
     A = integer_matrix(value)
     m, n = A.shape
     work = [[int(A[i, j]) for j in range(n)] for i in range(m)]
     transform = _identity(n)
+    transform_inv = _identity(n)
     if _observer is not None:
-        _observer.on_init(work=work, right=transform, inverse_peak_observable=False)
+        _observer.on_init(
+            work=work,
+            right=transform,
+            right_inverse=transform_inv,
+            inverse_peak_observable=True,
+        )
 
     def swap(a, b):
         if a == b:
             return
         _swap_columns(work, a, b)
         _swap_columns(transform, a, b)
+        transform_inv[a], transform_inv[b] = transform_inv[b], transform_inv[a]
         if _observer is not None:
             _observer.on_op("swap_col")
 
@@ -254,11 +258,13 @@ def column_hnf(value, *, _observer=None):
             return
         _add_column(work, target, source, multiple)
         _add_column(transform, target, source, multiple)
+        _add_row(transform_inv, source, target, -multiple)
         if _observer is not None:
             _observer.on_op(
                 "add_col",
                 work_slice=(row[target] for row in work),
                 right_slice=(row[target] for row in transform),
+                right_inv_slice=transform_inv[source],
             )
 
     offset = n
@@ -266,19 +272,31 @@ def column_hnf(value, *, _observer=None):
         if offset == 0:
             break
         pivot_col = offset - 1
-        nonzero = next((j for j in range(pivot_col, -1, -1) if work[row][j]), None)
-        if nonzero is None:
-            continue
-        swap(nonzero, pivot_col)
-        for j in range(pivot_col - 1, -1, -1):
-            while work[row][j]:
-                quotient = work[row][j] // work[row][pivot_col]
-                add(j, pivot_col, -quotient)
+        while True:
+            nonzero = min(
+                (j for j in range(pivot_col + 1) if work[row][j]),
+                key=lambda j: (abs(work[row][j]), pivot_col - j),
+                default=None,
+            )
+            if nonzero is None:
+                break
+            swap(nonzero, pivot_col)
+            pivot = work[row][pivot_col]
+            changed = False
+            for j in range(pivot_col - 1, -1, -1):
                 if work[row][j]:
-                    swap(j, pivot_col)
+                    quotient = work[row][j] // pivot
+                    add(j, pivot_col, -quotient)
+                    if work[row][j]:
+                        changed = True
+            if not changed:
+                break
+        if work[row][pivot_col] == 0:
+            continue
         if work[row][pivot_col] < 0:
             _negate_column(work, pivot_col)
             _negate_column(transform, pivot_col)
+            transform_inv[pivot_col] = [-x for x in transform_inv[pivot_col]]
             if _observer is not None:
                 _observer.on_op("neg_col")
         pivot = work[row][pivot_col]
@@ -287,7 +305,7 @@ def column_hnf(value, *, _observer=None):
         offset -= 1
 
     V = _matrix(transform, n, n)
-    W = _inverse_unimodular(V)
+    W = _matrix(transform_inv, n, n)
     H = _matrix(work, m, n)[:, offset:]
     return HermiteResult(A, H, V, W, V[:, offset:], W[offset:, :], n - offset)
 
@@ -360,20 +378,30 @@ def smith_normal_form(value, *, _observer=None):
 
     A pivot is cleared by Euclidean division.  If it does not divide an
     entry of the remaining block, adding that entry's row to the pivot row
-    forces a strictly smaller pivot at the next Euclidean reduction.
+    forces a strictly smaller pivot at the next Euclidean reduction.  Both
+    unimodular transforms and their inverses are updated incrementally.
     """
     A = integer_matrix(value)
     m, n = A.shape
     work = [[int(A[i, j]) for j in range(n)] for i in range(m)]
     left, right = _identity(m), _identity(n)
+    left_inv, right_inv = _identity(m), _identity(n)
     if _observer is not None:
-        _observer.on_init(work=work, left=left, right=right, inverse_peak_observable=False)
+        _observer.on_init(
+            work=work,
+            left=left,
+            right=right,
+            left_inverse=left_inv,
+            right_inverse=right_inv,
+            inverse_peak_observable=True,
+        )
 
     def swap_rows(a, b):
         if a == b:
             return
         work[a], work[b] = work[b], work[a]
         left[a], left[b] = left[b], left[a]
+        _swap_columns(left_inv, a, b)
         if _observer is not None:
             _observer.on_op("swap_row")
 
@@ -382,6 +410,7 @@ def smith_normal_form(value, *, _observer=None):
             return
         _swap_columns(work, a, b)
         _swap_columns(right, a, b)
+        right_inv[a], right_inv[b] = right_inv[b], right_inv[a]
         if _observer is not None:
             _observer.on_op("swap_col")
 
@@ -390,19 +419,27 @@ def smith_normal_form(value, *, _observer=None):
             return
         _add_row(work, target, source, multiple)
         _add_row(left, target, source, multiple)
+        _add_column(left_inv, source, target, -multiple)
         if _observer is not None:
-            _observer.on_op("add_row", work_slice=work[target], left_slice=left[target])
+            _observer.on_op(
+                "add_row",
+                work_slice=work[target],
+                left_slice=left[target],
+                left_inv_slice=(row[source] for row in left_inv),
+            )
 
     def add_col(target, source, multiple):
         if not multiple:
             return
         _add_column(work, target, source, multiple)
         _add_column(right, target, source, multiple)
+        _add_row(right_inv, source, target, -multiple)
         if _observer is not None:
             _observer.on_op(
                 "add_col",
                 work_slice=(row[target] for row in work),
                 right_slice=(row[target] for row in right),
+                right_inv_slice=right_inv[source],
             )
 
     rank = 0
@@ -442,18 +479,20 @@ def smith_normal_form(value, *, _observer=None):
         if work[k][k] < 0:
             work[k] = [-x for x in work[k]]
             left[k] = [-x for x in left[k]]
+            _negate_column(left_inv, k)
             if _observer is not None:
                 _observer.on_op("neg_row")
         rank += 1
 
     U, V, D = _matrix(left, m, m), _matrix(right, n, n), _matrix(work, m, n)
+    U_inv, V_inv = _matrix(left_inv, m, m), _matrix(right_inv, n, n)
     return SmithResult(
         A,
         D,
         U,
         V,
-        _inverse_unimodular(U),
-        _inverse_unimodular(V),
+        U_inv,
+        V_inv,
         rank,
         tuple(int(D[i, i]) for i in range(rank)),
     )
@@ -461,8 +500,8 @@ def smith_normal_form(value, *, _observer=None):
 
 def integral_kernel(value, *, _observer=None):
     """A basis of the full integer kernel, as columns in the source lattice."""
-    smith = smith_normal_form(value, _observer=_observer)
-    return smith.right[:, smith.rank :]
+    hnf = column_hnf(value, _observer=_observer)
+    return hnf.transform[:, : hnf.original.cols - hnf.rank]
 
 
 def coordinates(basis, vectors):

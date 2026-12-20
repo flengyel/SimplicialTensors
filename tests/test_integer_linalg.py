@@ -81,9 +81,142 @@ class IntegerNormalFormTests(unittest.TestCase):
             self.assertEqual(result.invariants, tuple(expected))
 
     def test_nondividing_initial_diagonal(self):
-        result = smith_normal_form(sp.diag(6, 10, 15))
-        self.assertEqual(result.invariants, (1, 30, 30))
-        self.assertTrue(result.verify())
+        for diag_entries, expected in (
+            ((2, 3), (1, 6)),
+            ((6, 10), (2, 30)),
+            ((6, 10, 15), (1, 30, 30)),
+        ):
+            with self.subTest(diag=diag_entries):
+                result = smith_normal_form(sp.diag(*diag_entries))
+                self.assertEqual(result.invariants, expected)
+                self.assertTrue(result.verify())
+
+    def test_elementary_operation_inverse_tracking_with_negative_multipliers(self):
+        from simplicial_tensors.integer_linalg import (
+            _add_column,
+            _add_row,
+            _identity,
+            _matrix,
+            _negate_column,
+            _swap_columns,
+        )
+
+        A = sp.ImmutableMatrix([[3, -2, 5], [1, 4, -7], [-6, 2, 1]])
+        m, n = A.shape
+        work = [[int(A[i, j]) for j in range(n)] for i in range(m)]
+        U, U_inv = _identity(m), _identity(m)
+        V, V_inv = _identity(n), _identity(n)
+
+        # Apply a mixed sequence of swaps, negations, and positive/negative row & col adds.
+        _add_row(work, 1, 0, -3)
+        _add_row(U, 1, 0, -3)
+        _add_column(U_inv, 0, 1, 3)
+
+        work[0], work[2] = work[2], work[0]
+        U[0], U[2] = U[2], U[0]
+        _swap_columns(U_inv, 0, 2)
+
+        work[2] = [-x for x in work[2]]
+        U[2] = [-x for x in U[2]]
+        _negate_column(U_inv, 2)
+
+        _add_row(work, 0, 2, 4)
+        _add_row(U, 0, 2, 4)
+        _add_column(U_inv, 2, 0, -4)
+
+        _add_column(work, 2, 1, -5)
+        _add_column(V, 2, 1, -5)
+        _add_row(V_inv, 1, 2, 5)
+
+        _swap_columns(work, 0, 1)
+        _swap_columns(V, 0, 1)
+        V_inv[0], V_inv[1] = V_inv[1], V_inv[0]
+
+        _negate_column(work, 1)
+        _negate_column(V, 1)
+        V_inv[1] = [-x for x in V_inv[1]]
+
+        _add_column(work, 0, 2, 2)
+        _add_column(V, 0, 2, 2)
+        _add_row(V_inv, 2, 0, -2)
+
+        U_m, U_inv_m = _matrix(U, m, m), _matrix(U_inv, m, m)
+        V_m, V_inv_m = _matrix(V, n, n), _matrix(V_inv, n, n)
+        W_m = _matrix(work, m, n)
+        self.assertEqual(U_m * A * V_m, W_m)
+        self.assertEqual(U_inv_m, integer_matrix(U_m.inv()))
+        self.assertEqual(V_inv_m, integer_matrix(V_m.inv()))
+        self.assertEqual(U_m * U_inv_m, sp.eye(m))
+        self.assertEqual(U_inv_m * U_m, sp.eye(m))
+        self.assertEqual(V_m * V_inv_m, sp.eye(n))
+        self.assertEqual(V_inv_m * V_m, sp.eye(n))
+
+    def test_hnf_and_smith_kernels_have_mutual_unimodular_basis_change(self):
+        test_matrices = [sp.ImmutableMatrix(2, 2, e) for e in product((-1, 0, 1), repeat=4)]
+        test_matrices.extend(
+            [
+                sp.ImmutableMatrix.zeros(0, 0),
+                sp.ImmutableMatrix.zeros(0, 3),
+                sp.ImmutableMatrix.zeros(3, 0),
+                sp.ImmutableMatrix.zeros(2, 4),
+                sp.ImmutableMatrix([[2, 1, 1]]),
+                sp.ImmutableMatrix([[2, 3, 5]]),
+                sp.ImmutableMatrix([[2, 4, 6], [1, 2, 3]]),
+                sp.ImmutableMatrix([[2**100 + 3, 2**100 + 5, -2**100 - 1]]),
+            ]
+        )
+        rng = random.Random(20261219)
+        for rows, cols in ((2, 4), (3, 5), (4, 4)):
+            for _ in range(5):
+                test_matrices.append(
+                    sp.ImmutableMatrix(rows, cols, lambda i, j: rng.randrange(-6, 7))
+                )
+
+        for A in test_matrices:
+            hnf = column_hnf(A)
+            smith = smith_normal_form(A)
+            self.assertTrue(hnf.verify())
+            self.assertTrue(smith.verify())
+            self.assertEqual(hnf.rank, smith.rank)
+            self.assertEqual(hnf.Y * hnf.X, sp.eye(hnf.rank))
+            z = A.cols - hnf.rank
+            K = integral_kernel(A)
+            self.assertEqual(K, hnf.transform[:, :z])
+            L = smith.right[:, smith.rank :]
+            self.assertEqual(K.shape, (A.cols, z))
+            self.assertEqual(L.shape, (A.cols, z))
+            # Obtain integral transition matrices independently from the two inverse transforms.
+            P = integer_matrix(hnf.inverse_transform[:z, :] * L)
+            Q = integer_matrix(smith.right_inverse[smith.rank :, :] * K)
+            self.assertEqual(K * P, L)
+            self.assertEqual(L * Q, K)
+            self.assertEqual(P * Q, sp.eye(z))
+            self.assertEqual(Q * P, sp.eye(z))
+
+    def test_parity_kernel_2_1_1_and_torsion_homology(self):
+        A = sp.ImmutableMatrix([[2, 1, 1]])
+        w = sp.ImmutableMatrix([[-1], [1], [1]])
+        v = sp.ImmutableMatrix([[0], [1], [-1]])
+        self.assertEqual(A * w, sp.zeros(1, 1))
+        self.assertEqual(A * v, sp.zeros(1, 1))
+        # Incomplete rational-cleared basis misses w.
+        incomplete = sp.ImmutableMatrix([[-1, -1], [2, 0], [0, 2]])
+        self.assertEqual(A * incomplete, sp.zeros(1, 2))
+        with self.assertRaises(ValueError):
+            coordinates(incomplete, w)
+        # Full integral kernel represents both w and v integrally.
+        K = integral_kernel(A)
+        self.assertEqual(K * coordinates(K, w), w)
+        self.assertEqual(K * coordinates(K, v), v)
+        # With incoming column 2*w, H = Z (+) Z/2; w does not bound and 2*w bounds.
+        incoming = 2 * w
+        h = free_homology(A, incoming)
+        self.assertTrue(h.verify())
+        self.assertEqual((h.free_rank, h.torsion), (1, (2,)))
+        with self.assertRaises(ValueError):
+            h.solve_boundary(w)
+        bound = h.solve_boundary(2 * w)
+        self.assertEqual(incoming * bound, 2 * w)
 
     def test_arbitrary_precision(self):
         large = 2**180 + 17
