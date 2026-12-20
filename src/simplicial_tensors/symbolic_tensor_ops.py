@@ -94,7 +94,7 @@ class SymbolicTensor:
         Get dimensions of the tensor as a tuple of arrays of indices.
         This matches tensor_ops._dims()
         """
-        return tuple([np.arange(start=0, stop=dim_size) for dim_size in self.shape])
+        return tuple(np.arange(dim_size) for dim_size in self.shape)
     
     def face(self, i: int) -> "SymbolicTensor":
         """Delete the common index i in every axis."""

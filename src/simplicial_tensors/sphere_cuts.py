@@ -9,6 +9,7 @@ interval indicator vectors in the unshifted SparseTensor module.
 from bisect import bisect_right
 from collections import defaultdict
 from collections.abc import Iterable, Iterator, Mapping, MappingView, Set
+from fractions import Fraction
 from functools import lru_cache
 from itertools import product
 import operator
@@ -72,7 +73,7 @@ def _validate_word(word: object, max_cut: int) -> CutWord:
 @lru_cache(maxsize=32)
 def _vertex_labels(degree: int) -> SparseTensor:
     # Use positive labels so vertex zero still has a nonzero coordinate.
-    return SparseTensor(degree, (0,), {(j,): j + 1 for j in range(degree + 1)})
+    return SparseTensor(degree, (0,), {(j,): Fraction(j + 1) for j in range(degree + 1)})
 
 
 @lru_cache(maxsize=512)

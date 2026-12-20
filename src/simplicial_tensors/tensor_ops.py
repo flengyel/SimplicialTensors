@@ -197,10 +197,10 @@ def _get_degeneracy_system_matrix(a: np.ndarray) -> np.ndarray:
     """
     n = dimen(a)
     shape_n = a.shape
-    size_n = np.prod(shape_n)
+    size_n = math.prod(shape_n)
     
     shape_n_minus_1 = tuple(s - 1 for s in shape_n)
-    size_n_minus_1 = np.prod(shape_n_minus_1)
+    size_n_minus_1 = math.prod(shape_n_minus_1)
 
     if size_n_minus_1 <= 0:
         return np.zeros((size_n, 0), dtype=np.int64)

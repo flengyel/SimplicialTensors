@@ -26,8 +26,25 @@ __all__ = [
 ]
 
 if TYPE_CHECKING:  # pragma: no cover - only for type checkers
-    from . import tensor_ops as tensor_ops
+    from . import adjoint_ops as adjoint_ops
+    from . import architecture_ops as architecture_ops
+    from . import chain_complex as chain_complex
+    from . import chain_maps as chain_maps
+    from . import fiber_compression as fiber_compression
+    from . import graph_ops as graph_ops
+    from . import homology as homology
+    from . import hypergraph_homology as hypergraph_homology
+    from . import integer_linalg as integer_linalg
+    from . import integral_tensor_complex as integral_tensor_complex
+    from . import introspection_ops as introspection_ops
+    from . import kernel_sequences as kernel_sequences
+    from . import lie_boundary_probes as lie_boundary_probes
+    from . import rank_shifted as rank_shifted
+    from . import sphere_cuts as sphere_cuts
     from . import symbolic_tensor_ops as symbolic_tensor_ops
+    from . import tensor_chain_complex as tensor_chain_complex
+    from . import tensor_geometry as tensor_geometry
+    from . import tensor_ops as tensor_ops
 
 
 def __getattr__(name: str):

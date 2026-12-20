@@ -12,7 +12,7 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 def test_package_importable() -> None:
     pkg = importlib.import_module("simplicial_tensors")
-    assert set(pkg.__all__) == {
+    expected = {
         "adjoint_ops",
         "architecture_ops",
         "graph_ops",
@@ -33,6 +33,20 @@ def test_package_importable() -> None:
         "tensor_geometry",
         "symbolic_tensor_ops",
     }
+    assert set(pkg.__all__) == expected
+    assert len(pkg.__all__) == 19
+    for name in pkg.__all__:
+        resolved = getattr(pkg, name)
+        assert resolved.__name__ == f"simplicial_tensors.{name}"
+    with pytest.raises(AttributeError, match="no attribute"):
+        getattr(pkg, "nonexistent_simplicial_submodule")
+
+
+def test_init_type_checking_declares_all_lazy_exports() -> None:
+    init_src = (REPO_ROOT / "src" / "simplicial_tensors" / "__init__.py").read_text(encoding="utf-8")
+    pkg = importlib.import_module("simplicial_tensors")
+    declared = set(re.findall(r"^\s+from \. import (\w+) as \1\b", init_src, flags=re.MULTILINE))
+    assert declared == set(pkg.__all__)
 
 
 def test_sagemath_module_importable() -> None:

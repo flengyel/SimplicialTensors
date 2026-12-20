@@ -324,18 +324,18 @@ def graph_embedding(
     by these vertices and edges has the graph's normalized chain complex.
     """
     vertex_count = _nonnegative_integer(vertex_count, "vertex_count")
-    edge_list = []
+    edge_list: list[tuple[int, int]] = []
     for edge in edges:
-        edge = tuple(edge)
-        if len(edge) != 2:
+        edge_items = tuple(edge)
+        if len(edge_items) != 2:
             raise ValueError("each edge must have a source and a target")
-        for vertex in edge:
-            _nonnegative_integer(vertex, "vertex label")
-            if not 1 <= vertex <= vertex_count:
-                raise ValueError("vertex labels must lie in 1, ..., vertex_count")
-        edge_list.append(edge)
-    edge_list = tuple(edge_list)
-    minimum = max(vertex_count, len(edge_list))
+        source = _nonnegative_integer(edge_items[0], "vertex label")
+        target = _nonnegative_integer(edge_items[1], "vertex label")
+        if not (1 <= source <= vertex_count and 1 <= target <= vertex_count):
+            raise ValueError("vertex labels must lie in 1, ..., vertex_count")
+        edge_list.append((source, target))
+    edge_tuple = tuple(edge_list)
+    minimum = max(vertex_count, len(edge_tuple))
     if shift is None:
         shift = minimum
     shift = _nonnegative_integer(shift, "shift")
@@ -350,9 +350,9 @@ def graph_embedding(
         SparseTensor.unit(1, shifts, (0, source + 1, source + 1))
         + SparseTensor.unit(1, shifts, (1, target + 1, target + 1))
         + SparseTensor.unit(1, shifts, (0, 1, edge_number + 1))
-        for edge_number, (source, target) in enumerate(edge_list, 1)
+        for edge_number, (source, target) in enumerate(edge_tuple, 1)
     )
-    return GraphEmbedding(vertex_count, edge_list, shift, vertices, tensors)
+    return GraphEmbedding(vertex_count, edge_tuple, shift, vertices, tensors)
 
 
 def petersen_edges() -> tuple[tuple[int, int], ...]:

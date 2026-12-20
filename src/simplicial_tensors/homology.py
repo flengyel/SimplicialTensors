@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from itertools import combinations
+from typing import Any
 
 import numpy as np
 from sympy.polys.matrices import DomainMatrix
@@ -27,7 +28,7 @@ def _exact_tensor(tensor: np.ndarray, field: ExactField) -> np.ndarray:
 
 
 def _column_rank(columns: list[np.ndarray], field) -> int:
-    distinct = {}
+    distinct: dict[tuple[Any, ...], tuple[Any, ...]] = {}
     seen = set()
     for column in columns:
         entries = tuple(column.flat)
@@ -39,7 +40,7 @@ def _column_rank(columns: list[np.ndarray], field) -> int:
             distinct.setdefault(values, values)
     if not distinct:
         return 0
-    rows = {}
+    rows: dict[int, dict[int, Any]] = {}
     for column_index, values in enumerate(distinct):
         for row_index, value in enumerate(values):
             if value:
