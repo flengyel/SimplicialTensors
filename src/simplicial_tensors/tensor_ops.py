@@ -19,11 +19,14 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+from fractions import Fraction
+import logging
+import math
+import operator
+from typing import List, Optional, SupportsIndex, Tuple, Union
+
 import numpy as np
 import sympy as sp
-from typing import Tuple, List, Union, Any, Optional
-import logging
-import random
 
 # DO NOT SET UP LOGGING HERE
 # logging.basicConfig(level=logging.WARNING)
@@ -100,14 +103,21 @@ def _face(m: np.ndarray, axes: Tuple[np.ndarray, ...], i: int) -> np.ndarray:
     grid = np.ix_(*indices)
     return m[grid]
 
+def _exact_index(value: object, name: str) -> int:
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, SupportsIndex):
+        raise TypeError(f"{name} must be an exact integer.")
+    return operator.index(value)
+
+
 # i-ème face d'une matrice
 def face(m: np.ndarray, i: int) -> np.ndarray:
     """Delete index ``i`` along every axis, including for vectors."""
+    idx = _exact_index(i, "Face index")
     num_faces = min(m.shape) if m.ndim > 0 else 0
-    if not (0 <= i < num_faces):
-        raise IndexError(f"Face index {i} out of bounds for tensor shape {m.shape}.")
+    if not (0 <= idx < num_faces):
+        raise IndexError(f"Face index {idx} out of bounds for tensor shape {m.shape}.")
     axes = _dims(m)
-    return _face(m, axes, i)
+    return _face(m, axes, idx)
 
 # i-ème face horizontale d'une matrice, avec des indices dimensionnels donnés par les lignes et les colonnes
 # def _hface(m: np.ndarray, rows: np.ndarray, cols: np.ndarray, i: int) -> np.ndarray:
@@ -118,7 +128,12 @@ def _hface(m: np.ndarray, axes: Tuple[np.ndarray, ...], i: int) -> np.ndarray:
 
 # i-ème face horizontale d'une matrice
 def hface(m: np.ndarray, i: int) -> np.ndarray:
-    return _hface(m, _dims(m), i)
+    if m.ndim != 2:
+        raise ValueError("Horizontal face requires a two-dimensional matrix.")
+    idx = _exact_index(i, "Horizontal face index")
+    if not (0 <= idx < m.shape[0]):
+        raise IndexError(f"Horizontal face index {idx} out of bounds for matrix shape {m.shape}.")
+    return _hface(m, _dims(m), idx)
 
 # i-ème face verticale d'une matrice, avec des indices dimensionnels donnés par les lignes et les colonnes
 def _vface(m: np.ndarray, axes: Tuple[np.ndarray, ...], i: int) -> np.ndarray:
@@ -128,29 +143,50 @@ def _vface(m: np.ndarray, axes: Tuple[np.ndarray, ...], i: int) -> np.ndarray:
 
 #  i-ème face verticale d'une matrice
 def vface(m: np.ndarray, i: int) -> np.ndarray:
-    return _vface(m, _dims(m), i)
+    if m.ndim != 2:
+        raise ValueError("Vertical face requires a two-dimensional matrix.")
+    idx = _exact_index(i, "Vertical face index")
+    if not (0 <= idx < m.shape[1]):
+        raise IndexError(f"Vertical face index {idx} out of bounds for matrix shape {m.shape}.")
+    return _vface(m, _dims(m), idx)
 
 #  j-ème dégénérescence verticale d'une matrice
 def vdegen(z: np.ndarray, j: int) -> np.ndarray:
-    return np.insert(z, j, z[:, j], axis=1)
+    if z.ndim != 2:
+        raise ValueError("Vertical degeneracy requires a two-dimensional matrix.")
+    idx = _exact_index(j, "Vertical degeneracy index")
+    if not (0 <= idx < z.shape[1]):
+        raise IndexError(f"Vertical degeneracy index {idx} out of bounds for matrix shape {z.shape}.")
+    return np.insert(z, idx, z[:, idx], axis=1)
 
 #  j-ème dégénérescence horizontale d'une matrice
 def hdegen(z: np.ndarray, j: int) -> np.ndarray:
-    return np.insert(z, j, z[j, :], axis=0)
+    if z.ndim != 2:
+        raise ValueError("Horizontal degeneracy requires a two-dimensional matrix.")
+    idx = _exact_index(j, "Horizontal degeneracy index")
+    if not (0 <= idx < z.shape[0]):
+        raise IndexError(f"Horizontal degeneracy index {idx} out of bounds for matrix shape {z.shape}.")
+    return np.insert(z, idx, z[idx, :], axis=0)
 
 # j-ème dégénérescence d'une matrice
 def degen_matrix(z: np.ndarray, j: int) -> np.ndarray:
-    z_with_row = np.insert(z, j, z[j, :], axis=0)
-    z_with_row_and_col = np.insert(z_with_row, j, z_with_row[:, j], axis=1)
+    if z.ndim != 2:
+        raise ValueError("Matrix degeneracy requires a two-dimensional matrix.")
+    idx = _exact_index(j, "Matrix degeneracy index")
+    if not (0 <= idx < min(z.shape)):
+        raise IndexError(f"Matrix degeneracy index {idx} out of bounds for matrix shape {z.shape}.")
+    z_with_row = np.insert(z, idx, z[idx, :], axis=0)
+    z_with_row_and_col = np.insert(z_with_row, idx, z_with_row[:, idx], axis=1)
     return z_with_row_and_col
 
 # k-ème dégénérescence d'un tenseur
 def degen(z: np.ndarray, k: int) -> np.ndarray:
-    if z.ndim == 0 or not 0 <= k < min(z.shape):
-        raise IndexError(f"Degeneracy index {k} out of bounds for tensor shape {z.shape}.")
+    idx = _exact_index(k, "Degeneracy index")
+    if z.ndim == 0 or not 0 <= idx < min(z.shape):
+        raise IndexError(f"Degeneracy index {idx} out of bounds for tensor shape {z.shape}.")
     # Duplicate indices so object scalars retain their exact coefficient type.
     for axis in range(z.ndim):
-        indices: np.ndarray = np.insert(np.arange(z.shape[axis]), k, k)
+        indices: np.ndarray = np.insert(np.arange(z.shape[axis]), idx, idx)
         z = np.take(z, indices, axis=axis)
     return z
 
@@ -255,26 +291,99 @@ def split_normalized(a: np.ndarray) -> tuple[np.ndarray, list[np.ndarray]]:
 
 
 
+def _exact_real_scalar(value: object) -> sp.Rational:
+    """Convert one supported real coefficient to an exact SymPy Rational."""
+    if isinstance(value, (bool, np.bool_)):
+        raise TypeError("Boolean entries require a Boolean array (dtype=bool), not mixed object data.")
+    if isinstance(value, (int, np.integer)):
+        return sp.Integer(int(value))
+    if isinstance(value, Fraction):
+        return sp.Rational(value.numerator, value.denominator)
+    if isinstance(value, sp.Rational):
+        return value
+    if isinstance(value, (float, np.floating)):
+        as_float = float(value)
+        if not math.isfinite(as_float):
+            raise ValueError("Nonfinite floating-point entries are not supported in decompose_degen.")
+        return sp.Rational(*as_float.as_integer_ratio())
+    raise TypeError(f"Unsupported coefficient type for decompose_degen: {type(value).__name__}")
+
+
+def _to_exact_real_and_imag(
+    a: np.ndarray,
+) -> tuple[np.ndarray, Optional[np.ndarray]]:
+    """Convert numeric entries to exact SymPy Rationals, splitting complex inputs."""
+    kind = a.dtype.kind
+    if kind in "iu":
+        entries = [sp.Integer(int(v)) for v in a.ravel().tolist()]
+        return np.array(entries, dtype=object).reshape(a.shape), None
+    if kind == "f":
+        if not np.all(np.isfinite(a)):
+            raise ValueError("Nonfinite floating-point entries are not supported in decompose_degen.")
+        entries = [sp.Rational(*float(v).as_integer_ratio()) for v in a.ravel().tolist()]
+        return np.array(entries, dtype=object).reshape(a.shape), None
+    if kind == "c":
+        if not np.all(np.isfinite(a)):
+            raise ValueError("Nonfinite complex entries are not supported in decompose_degen.")
+        real_entries = [sp.Rational(*float(v).as_integer_ratio()) for v in a.real.ravel().tolist()]
+        imag_entries = [sp.Rational(*float(v).as_integer_ratio()) for v in a.imag.ravel().tolist()]
+        return (
+            np.array(real_entries, dtype=object).reshape(a.shape),
+            np.array(imag_entries, dtype=object).reshape(a.shape),
+        )
+    if kind == "O":
+        flat = list(a.flat)
+        has_complex = any(isinstance(v, (complex, np.complexfloating)) for v in flat)
+        if not has_complex:
+            real_entries = [_exact_real_scalar(v) for v in flat]
+            return np.array(real_entries, dtype=object).reshape(a.shape), None
+        real_entries = []
+        imag_entries = []
+        for v in flat:
+            if isinstance(v, (complex, np.complexfloating)):
+                re_val, im_val = float(v.real), float(v.imag)
+                if not (math.isfinite(re_val) and math.isfinite(im_val)):
+                    raise ValueError("Nonfinite complex entries are not supported in decompose_degen.")
+                real_entries.append(sp.Rational(*re_val.as_integer_ratio()))
+                imag_entries.append(sp.Rational(*im_val.as_integer_ratio()))
+            else:
+                real_entries.append(_exact_real_scalar(v))
+                imag_entries.append(sp.Integer(0))
+        return (
+            np.array(real_entries, dtype=object).reshape(a.shape),
+            np.array(imag_entries, dtype=object).reshape(a.shape),
+        )
+    raise TypeError(f"Unsupported array dtype for decompose_degen: {a.dtype}")
+
+
 def decompose_degen(a: np.ndarray) -> Optional[List[np.ndarray]]:
     """Decompose a tensor in the additive span of the degeneracy images.
 
     Integer and rational entries use exact arithmetic. Finite floating-point
-    entries are interpreted as their exact binary rational values. Boolean
-    arrays use F_2. In degree zero only zero is an empty sum of degeneracies.
+    entries are interpreted as their exact binary rational values. Finite
+    complex entries are decomposed separately into real and imaginary parts
+    and recombined exactly. Boolean arrays use F_2. In degree zero only zero
+    is an empty sum of degeneracies. Nonfinite or unsupported coefficient
+    types raise ``ValueError`` or ``TypeError`` rather than returning ``None``.
     """
-    if a.ndim == 0 or min(a.shape) == 0:
+    arr = np.asarray(a)
+    if arr.ndim == 0 or min(arr.shape) == 0:
         return None
-    if a.dtype.kind == "b":
-        exact = a
-    else:
-        try:
-            entries = [sp.Rational(*v.as_integer_ratio()) if isinstance(v, np.floating)
-                       else sp.Rational(v) for v in a.ravel().tolist()]
-            exact = np.array(entries, dtype=object).reshape(a.shape)
-        except (OverflowError, TypeError, ValueError):
-            return None
-    normalized, terms = split_normalized(exact)
-    return terms if not np.any(normalized) else None
+    if arr.dtype.kind == "b":
+        normalized, terms = split_normalized(arr)
+        return terms if not np.any(normalized) else None
+
+    real_exact, imag_exact = _to_exact_real_and_imag(arr)
+    real_norm, real_terms = split_normalized(real_exact)
+    if np.any(real_norm):
+        return None
+    if imag_exact is None:
+        return real_terms
+
+    imag_norm, imag_terms = split_normalized(imag_exact)
+    if np.any(imag_norm):
+        return None
+    return [r_term + sp.I * i_term for r_term, i_term in zip(real_terms, imag_terms)]
 
 
 def is_degen(a: np.ndarray) -> bool:
@@ -381,6 +490,28 @@ def cobdry(m: np.ndarray, *, exact: bool = False) -> np.ndarray:
            a = np.subtract(a, degen(m, i))
     return a
 
+def _validate_dense_horn(w: np.ndarray, k: int) -> tuple[np.ndarray, int]:
+    """Validate a dense positive-degree horn array and its omitted slot index."""
+    idx = _exact_index(k, "Horn index")
+    arr = np.asarray(w)
+    if arr.ndim < 2:
+        raise ValueError("A dense horn must have a slot axis and at least one face axis.")
+    slots = arr.shape[0]
+    face_shape = arr.shape[1:]
+    if slots < 2:
+        raise ValueError("A positive-degree horn requires at least two face slots (n >= 1).")
+    if any(dim <= 0 for dim in face_shape):
+        raise ValueError(f"Horn face shape must be nonempty; got {face_shape}.")
+    degree = slots - 1
+    if min(face_shape) != degree:
+        raise ValueError(
+            f"Horn length {slots} requires shortest face axis {degree}; got face shape {face_shape}."
+        )
+    if not (0 <= idx <= degree):
+        raise ValueError(f"Horn index {idx} out of bounds for horn of length {slots}.")
+    return arr, idx
+
+
 # Fonction de cornet, donnée une matrice M et un indice k, 0 <= k < dimen(M)+1 = min(M.shape).
 # Ceci retourne la liste des faces diagonales de M en ordre à l'exception de la k-ème.
 # La k-ème matrice est la matrice zéro de dimension (M.shape[0]-1)x(M.shape[1]-1)
@@ -388,19 +519,23 @@ def horn(m: np.ndarray, k: int) -> np.ndarray:
     """Return a positive-degree horn with a zero in the omitted slot."""
     if m.ndim == 0 or min(m.shape) < 2:
         raise ValueError("A horn requires a positive-degree tensor.")
+    idx = _exact_index(k, "Horn index")
     d = dimen(m) + 1
-    if k < 0 or k >= d:
-        raise ValueError(k, "must be nonnegative and less than dim+1", d)
-    return np.array([face(m,i) if i != k else np.zeros(tuple(s - 1 for s in m.shape), dtype=m.dtype) for i in range(d)])
+    if idx < 0 or idx >= d:
+        raise ValueError(idx, "must be nonnegative and less than dim+1", d)
+    return np.array([face(m, i) if i != idx else np.zeros(tuple(s - 1 for s in m.shape), dtype=m.dtype) for i in range(d)])
+
 
 # check the Kan condition
 def kan_condition(w: np.ndarray, k: int) -> bool:
-    d = len(w)
+    """Check dense positive-degree horn compatibility d_i w_j == d_{j-1} w_i (i < j, i,j != k)."""
+    arr, idx = _validate_dense_horn(w, k)
+    d = arr.shape[0]
     for j in range(d):
-        for i in range(j): # i < j
-            if i < j and i != k and j != k:
-                if not np.array_equal(face(w[j],i), face(w[i],j-1)):
-                   return False
+        for i in range(j):
+            if i != idx and j != idx:
+                if not np.array_equal(face(arr[j], i), face(arr[i], j - 1)):
+                    return False
     return True
 
 def fill_additive_horn(faces, k, *, zero, face_at, degeneracy_at, add, subtract):
@@ -429,15 +564,12 @@ def fill_additive_horn(faces, k, *, zero, face_at, degeneracy_at, add, subtract)
 # Here a k-horn has a zero matrix at the k-th position
 def filler(horn: np.ndarray, k: int, *, exact: bool = False) -> np.ndarray:
     """Fill a compatible horn, optionally using exact integer arithmetic."""
-    if exact and horn.dtype.kind in "iu":
-        horn = horn.astype(object)
-    if horn.ndim < 2 or len(horn) < 2 or not (0 <= k < len(horn)):
-        raise ValueError(f"Horn index {k} out of bounds for horn of length {len(horn)}.")
-    if len(horn) != min(horn.shape[1:]) + 1:
-        raise ValueError("Horn length must be one more than the shortest face axis.")
-    g = degen(np.zeros_like(horn[k]),0)
+    arr, idx = _validate_dense_horn(horn, k)
+    if exact and arr.dtype.kind in "iu":
+        arr = arr.astype(object)
+    g = degen(np.zeros_like(arr[idx]), 0)
     add, subtract = (np.logical_xor, np.logical_xor) if g.dtype.kind == "b" else (np.add, np.subtract)
-    return fill_additive_horn(horn, k, zero=g, face_at=face, degeneracy_at=degen,
+    return fill_additive_horn(arr, idx, zero=g, face_at=face, degeneracy_at=degen,
                               add=add, subtract=subtract)
 
 def standard_basis_matrix(m: int, n: int, i: int, j: int) -> np.ndarray:
@@ -564,18 +696,15 @@ def check_horn(t: np.ndarray,
     h = horn(t, i)
     occurrence_tensor: np.ndarray = np.zeros(shape, dtype=int)
 
-    # Outer loop: iterate over each face in the horn
+    # Outer loop: iterate over every retained face, skipping omitted position i only.
     for face_idx in range(len(h)):
+        if face_idx == i:
+            continue
         b = h[face_idx]
-        # If b is not the zero face
-        if not np.equal(b, z).all():
-            # Inner loop: track occurrences of each element in b
-            # Use a different variable name to avoid overshadowing face_idx
-            num_face_elems = np.prod(shape_face)
-            for elem_idx in range(num_face_elems):
-                element = int(b[get_index(elem_idx, tuple(shape_face))])
-                # Increment occurrence count for that element index in occurrence_tensor
-                occurrence_tensor[get_index(element, shape)] += 1
+        num_face_elems = int(np.prod(shape_face))
+        for elem_idx in range(num_face_elems):
+            element = int(b[get_index(elem_idx, tuple(shape_face))])
+            occurrence_tensor[get_index(element, shape)] += 1
 
     # Check if the principal diagonal's largest index matches i
     diag_argmax = principal_diagonal(occurrence_tensor).argmax()
@@ -615,7 +744,7 @@ def reconstruct_range_tensor_from_horn(shape: Tuple[int, ...],
     shape_face = np.subtract(shape, np.array([1]))
     z = np.zeros(shape_face)
 
-    for i in range(1, s + 1):
+    for i in range(s + 1):
         if not check_horn(t, shape, shape_face, z, i):
             return False
 
@@ -643,11 +772,10 @@ def random_real_matrix(shape: Tuple[int, ...], low=-10.0, high=10.0, seed: int =
     rng = np.random.default_rng(seed)
     return rng.uniform(low, high, size=shape)
 
-def random_axis_permutation(k: int) -> Tuple[int, ...]:
-    """
-    Return a random permutation of the k axes.
-    """
-    return tuple(random.sample(range(k), k))
+def random_axis_permutation(k: int, seed: Optional[int] = None) -> Tuple[int, ...]:
+    """Return a random permutation of the ``k`` axes using the module RNG."""
+    rng_to_use = rng if seed is None else np.random.default_rng(seed)
+    return tuple(int(axis) for axis in rng_to_use.permutation(k))
 
 def permute_tensor(T: np.ndarray, perm: Tuple[int, ...]) -> np.ndarray:
     """
@@ -693,17 +821,17 @@ def cyclic_signed(t: np.ndarray) -> np.ndarray:
 
 # Define your test helper functions at the top level
 def matrix_m(n: int) -> np.ndarray:
-    j = int(np.ceil(n // 2))
-    A = np.zeros((n,n))
-    A[0,j] = 1
-    A[j,0] = 1
+    j = n // 2
+    A = np.zeros((n, n))
+    A[0, j] = 1
+    A[j, 0] = 1
     return A
 
 def matrix_n(n: int) -> np.ndarray:
-    A = np.zeros((n,n))
-    j = int(np.ceil(n // 2))+1
-    A[0,j] = 1
-    A[j,0] = 1
+    A = np.zeros((n, n))
+    j = (n // 2) + 1
+    A[0, j] = 1
+    A[j, 0] = 1
     return A
 
 def run_decomposition_test(name: str, tensor: np.ndarray):
@@ -796,9 +924,9 @@ def main():
     print(f" Does the filler t' equal the original tensor t? {np.array_equal(t, t_prime)}")
     print(f" Is the difference tensor t - t' degenerate? {is_degen(t - t_prime)}")
     
-    for _ in range(3):
+    for trial in range(3):
         shape = (3, 3)
-        t = random_tensor(shape=shape, low=0, high=5, seed=123)
+        t = random_tensor(shape=shape, low=0, high=5, seed=123 + trial)
         print(f"\nCreated random tensor t of shape {shape}")
         h = horn(t, 1)
         print("Created horn h omitting face 1")
@@ -811,10 +939,10 @@ def main():
         print(f" Does the filler t' equal the original tensor t? {np.array_equal(t, t_prime)}")
         print(f" Is the difference tensor t - t' degenerate? {is_degen(t - t_prime)}")
         print(f" Difference tensor t - t':\n{t - t_prime}")
-    
-    for _ in range(3):
+
+    for trial in range(3):
         shape = (4, 4, 4)
-        t = random_tensor(shape=shape, low=0, high=7, seed=123)
+        t = random_tensor(shape=shape, low=0, high=7, seed=123 + trial)
         print(f"\nCreated random tensor t of shape {shape}")
         h = horn(t, 1)
         print("Created horn h omitting face 1")
@@ -827,4 +955,8 @@ def main():
         print(f" Does the filler t' equal the original tensor t? {np.array_equal(t, t_prime)}")
         print(f" Is the difference tensor t - t' degenerate? {is_degen(t - t_prime)}")
         print(f" Difference tensor t - t':\n{t - t_prime}")
+
+
+if __name__ == "__main__":
+    main()
 
