@@ -775,6 +775,13 @@ def measure_growth(
     return record
 
 
+def _snapshot_result(result: Any) -> Any:
+    """Protect against in-place mutation of mutable matrices without coercing entries."""
+    if isinstance(result, (sp.MutableDenseMatrix, sp.MutableSparseMatrix)):
+        return result.copy()
+    return result
+
+
 def _run_timing_in_process(
     case: BenchmarkCase,
     routine: str,
@@ -785,8 +792,9 @@ def _run_timing_in_process(
 ) -> dict[str, Any]:
     """Run uninstrumented timing inside a fresh worker process.
 
-    Peak process RSS is sampled immediately after the timed loop and BEFORE
-    post-run independent verification.
+    Retains all ``repeats`` measured returns through the peak-RSS sample and
+    independently verifies every measured return in order outside the timed
+    intervals.
     """
     if warmup < 0:
         raise ValueError(f"warmup must be >= 0, got {warmup}")
@@ -799,15 +807,44 @@ def _run_timing_in_process(
     for _ in range(warmup):
         _run_routine(routine, matrix, observer=None)
     times: list[float] = []
-    last_result = None
+    measured_results: list[Any] = []
     for _ in range(repeats):
         t0 = time.perf_counter()
-        last_result = _run_routine(routine, matrix, observer=None)
+        result = _run_routine(routine, matrix, observer=None)
         t1 = time.perf_counter()
         times.append(t1 - t0)
-    # Sample RSS BEFORE post-run verification so verification memory is excluded.
+        measured_results.append(_snapshot_result(result))
+
+    # Sample RSS BEFORE post-run verification so verification memory is excluded;
+    # retained measured outputs are included in ru_maxrss and labeled explicitly.
     rss_kib = _peak_rss_kib()
-    verified, rank = _verify_output(routine, matrix, last_result)
+
+    repetition_verifications: list[dict[str, Any]] = []
+    failed_repetitions: list[int] = []
+    rank: int | None = None
+    for rep_idx, measured in enumerate(measured_results, start=1):
+        rep_ok, rep_rank = _verify_output(routine, matrix, measured)
+        if rank is None:
+            rank = rep_rank
+        elif rep_rank != rank:
+            rep_ok = False
+        repetition_verifications.append(
+            {
+                "repetition": rep_idx,
+                "verified": bool(rep_ok),
+                "verification_status": "passed" if rep_ok else "failed",
+            }
+        )
+        if not rep_ok:
+            failed_repetitions.append(rep_idx)
+
+    assert rank is not None
+    verified_count = len(repetition_verifications) - len(failed_repetitions)
+    all_verified = (
+        len(times) == repeats
+        and len(measured_results) == repeats
+        and len(failed_repetitions) == 0
+    )
     return {
         "case": case.name,
         "family": case.family,
@@ -815,26 +852,37 @@ def _run_timing_in_process(
         "shape": list(case.shape),
         "digest": case.digest,
         "input_id": case.input_id,
-        "status": "completed" if verified else "verification_failed",
+        "status": "completed" if all_verified else "verification_failed",
         "rank": rank,
         "nullity": case.shape[1] - rank,
-        "verified": verified,
-        "verification_status": "passed" if verified else "failed",
+        "verified": all_verified,
+        "verification_status": "passed" if all_verified else "failed",
+        "repetition_verifications": repetition_verifications,
+        "failed_repetitions": failed_repetitions,
+        "verified_count": verified_count,
+        "measured_count": len(times),
         "observer_comparison_status": "skipped",
         "observer_comparison_note": "Uninstrumented timing run does not invoke observer.",
         "warmup": warmup,
         "repeats": repeats,
         "wall_times_s": times,
-        "median_s": statistics.median(times),
+        "median_s": statistics.median(times) if all_verified else None,
         "peak_rss_kib": rss_kib,
         "peak_rss_mib": round(rss_kib / 1024.0, 3),
         "rss_scope": "sampled_after_timed_loop_before_verification",
+        "rss_note": (
+            "Linux ru_maxrss process high-water mark including interpreter startup, "
+            "imports, warm-up, timed calls, and retained outputs for all measured "
+            "repetitions; sampled before post-run verification."
+        ),
+        "retained_results_during_rss_sample": True,
         "rss_units": "KiB (Linux ru_maxrss) / MiB",
         "timing_scope": {
             "includes_import": False,
             "includes_generator": False,
             "includes_input_assembly": False,
             "includes_input_validation": True,
+            "includes_warmup": False,
             "includes_verification": False,
             "includes_observer_comparison": False,
             "instrumented": False,

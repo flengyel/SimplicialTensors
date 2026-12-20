@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import stat
 import subprocess
 import sys
 
+import pytest
 import sympy as sp
 
 from experiments import integer_linalg_benchmarks as bench
@@ -291,9 +293,285 @@ def test_uninstrumented_timing_subprocess_and_output_dir(tmp_path: Path) -> None
         assert timing["median_s"] >= 0.0
         assert timing["peak_rss_kib"] > 0
         assert timing["rss_scope"] == "sampled_after_timed_loop_before_verification"
+        assert timing["retained_results_during_rss_sample"] is True
+        assert "ru_maxrss" in timing["rss_note"]
+        assert timing["repetition_verifications"] == [
+            {"repetition": 1, "verified": True, "verification_status": "passed"},
+            {"repetition": 2, "verified": True, "verification_status": "passed"},
+            {"repetition": 3, "verified": True, "verification_status": "passed"},
+        ]
+        assert timing["failed_repetitions"] == []
+        assert timing["verified_count"] == 3
+        assert timing["measured_count"] == 3
         assert timing["timing_scope"]["instrumented"] is False
         assert timing["timing_scope"]["includes_import"] is False
+        assert timing["timing_scope"]["includes_warmup"] is False
         assert timing["timing_scope"]["includes_verification"] is False
         assert timing["provenance"]["impl_source_sha256"]
         assert timing["provenance"]["driver_source_sha256"]
     assert report["environment"]["python"]
+
+
+def test_timing_certifies_every_repetition_for_kernel_hnf_and_smith(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    A = sp.ImmutableMatrix([[1, 0]])
+    B = sp.ImmutableMatrix([[0, 1]])
+    case = bench.BenchmarkCase(
+        name="witness_1x2",
+        family="smoke",
+        shape=(1, 2),
+        rows=[[1, 0]],
+        generator={"kind": "fixed"},
+    )
+    good_k = sp.ImmutableMatrix([[0], [1]])
+    bad_k = sp.ImmutableMatrix([[0], [2]])
+    good_h, bad_h = column_hnf(A), column_hnf(B)
+    good_s, bad_s = smith_normal_form(A), smith_normal_form(B)
+
+    orig_verify = bench._verify_output
+
+    for routine, good, bad in (
+        ("integral_kernel", good_k, bad_k),
+        ("column_hnf", good_h, bad_h),
+        ("smith_normal_form", good_s, bad_s),
+    ):
+        cases = (
+            ([bad, good], 0, False, [1]),
+            ([good, bad], 0, False, [2]),
+            ([good, bad, good], 0, False, [2]),
+            ([bad, good, bad], 0, False, [1, 3]),
+            ([good, "malformed", None], 0, False, [2, 3]),
+            ([good, good, good], 0, True, []),
+            ([good], 0, True, []),
+        )
+        for seq, warmup, expect_ok, expect_failed in cases:
+            events: list[str] = []
+            checked_objs: list[object] = []
+            call_idx = 0
+            clock_tick = 0.0
+
+            def fake_clock() -> float:
+                nonlocal clock_tick
+                clock_tick += 0.25
+                events.append(f"clock:{clock_tick:.2f}")
+                return clock_tick
+
+            def fake_run(
+                r: str,
+                m: sp.ImmutableMatrix,
+                *,
+                observer=None,
+                _seq=seq,
+            ):
+                nonlocal call_idx
+                assert observer is None
+                obj = _seq[call_idx]
+                call_idx += 1
+                events.append(f"run:{call_idx}")
+                return obj
+
+            def fake_rss() -> int:
+                events.append("rss")
+                return 4096
+
+            def spy_verify(r: str, m: sp.MatrixBase, res: object):
+                checked_objs.append(res)
+                events.append(f"verify:{len(checked_objs)}")
+                return orig_verify(r, m, res)
+
+            monkeypatch.setattr(bench.time, "perf_counter", fake_clock)
+            monkeypatch.setattr(bench, "_run_routine", fake_run)
+            monkeypatch.setattr(bench, "_peak_rss_kib", fake_rss)
+            monkeypatch.setattr(bench, "_verify_output", spy_verify)
+
+            rec = bench._run_timing_in_process(
+                case, routine, warmup=warmup, repeats=len(seq)
+            )
+            assert call_idx == warmup + len(seq)
+            assert len(checked_objs) == len(seq)
+            assert all(a is b for a, b in zip(checked_objs, seq, strict=True))
+            # Sequencing: all runs and clocks precede RSS, which precedes all verifications.
+            rss_pos = events.index("rss")
+            assert all(
+                not ev.startswith("verify:") for ev in events[:rss_pos]
+            )
+            assert all(
+                ev.startswith("verify:") for ev in events[rss_pos + 1 :]
+            )
+            assert rec["warmup"] == warmup
+            assert rec["repeats"] == len(seq)
+            assert rec["measured_count"] == len(seq)
+            assert len(rec["wall_times_s"]) == len(seq)
+            assert rec["failed_repetitions"] == expect_failed
+            assert rec["verified_count"] == len(seq) - len(expect_failed)
+            assert [
+                r["repetition"] for r in rec["repetition_verifications"]
+            ] == list(range(1, len(seq) + 1))
+            if expect_ok:
+                assert rec["status"] == "completed"
+                assert rec["verified"] is True
+                assert rec["verification_status"] == "passed"
+                assert rec["median_s"] == pytest.approx(0.25)
+            else:
+                assert rec["status"] == "verification_failed"
+                assert rec["verified"] is False
+                assert rec["verification_status"] == "failed"
+                assert rec["median_s"] is None
+
+
+def test_timing_distinct_warmup_and_mutable_snapshot_protection(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    case = bench.BenchmarkCase(
+        name="witness_1x2",
+        family="smoke",
+        shape=(1, 2),
+        rows=[[1, 0]],
+        generator={"kind": "fixed"},
+    )
+    warmup_obj = sp.ImmutableMatrix([[99], [99]])
+    good_k = sp.ImmutableMatrix([[0], [1]])
+    events: list[str] = []
+    checked_objs: list[object] = []
+    orig_verify = bench._verify_output
+    seq = [warmup_obj, good_k]
+    idx = 0
+    tick = 1.0
+
+    def fake_clock() -> float:
+        nonlocal tick
+        tick += 0.5
+        events.append("clock")
+        return tick
+
+    def fake_run(r: str, m: sp.ImmutableMatrix, *, observer=None):
+        nonlocal idx
+        obj = seq[idx]
+        idx += 1
+        events.append(f"run:{idx}")
+        return obj
+
+    def fake_rss() -> int:
+        events.append("rss")
+        return 2048
+
+    def spy_verify(r: str, m: sp.MatrixBase, res: object):
+        checked_objs.append(res)
+        events.append("verify")
+        return orig_verify(r, m, res)
+
+    monkeypatch.setattr(bench.time, "perf_counter", fake_clock)
+    monkeypatch.setattr(bench, "_run_routine", fake_run)
+    monkeypatch.setattr(bench, "_peak_rss_kib", fake_rss)
+    monkeypatch.setattr(bench, "_verify_output", spy_verify)
+
+    rec = bench._run_timing_in_process(case, "integral_kernel", warmup=1, repeats=1)
+    assert idx == 2
+    assert checked_objs == [good_k] and checked_objs[0] is good_k
+    # Warm-up runs before the first clock; RSS runs after timed call and before verify.
+    assert events == ["run:1", "clock", "run:2", "clock", "rss", "verify"]
+    assert rec["status"] == "completed"
+    assert rec["warmup"] == 1 and rec["repeats"] == 1
+    assert rec["median_s"] == pytest.approx(0.5)
+
+    # Mutable matrix returned on call 1 and overwritten to valid on call 2 must still fail call 1.
+    shared_mutable = sp.Matrix([[0], [2]])
+    mut_calls = 0
+
+    def mutating_run(r: str, m: sp.ImmutableMatrix, *, observer=None):
+        nonlocal mut_calls
+        mut_calls += 1
+        if mut_calls == 2:
+            shared_mutable[1, 0] = 1
+        return shared_mutable
+
+    monkeypatch.setattr(bench, "_run_routine", mutating_run)
+    monkeypatch.setattr(bench, "_verify_output", orig_verify)
+    rec_mut = bench._run_timing_in_process(case, "integral_kernel", warmup=0, repeats=2)
+    assert rec_mut["status"] == "verification_failed"
+    assert rec_mut["verified"] is False
+    assert rec_mut["failed_repetitions"] == [1]
+    assert rec_mut["median_s"] is None
+
+
+def test_parent_cli_fails_when_first_timed_repetition_is_bad(tmp_path: Path) -> None:
+    # Temporary worker wrapper that injects a bad first return and valid second return.
+    repo_root = Path(__file__).resolve().parent.parent
+    wrapper = tmp_path / "bad_first_worker.py"
+    wrapper.write_text(
+        f"#!{sys.executable}\n"
+        "import sys\n"
+        f"sys.path.insert(0, {str(repo_root)!r})\n"
+        "import sympy as sp\n"
+        "from experiments import integer_linalg_benchmarks as bench\n"
+        "from simplicial_tensors.integer_linalg import column_hnf, smith_normal_form\n"
+        "orig = bench._run_routine\n"
+        "wrong_mat = sp.ImmutableMatrix([[0, 1]])\n"
+        "calls = 0\n"
+        "def patched(routine, matrix, *, observer=None):\n"
+        "    global calls\n"
+        "    calls += 1\n"
+        "    if calls == 1:\n"
+        "        if routine == 'column_hnf':\n"
+        "            return column_hnf(wrong_mat)\n"
+        "        if routine == 'smith_normal_form':\n"
+        "            return smith_normal_form(wrong_mat)\n"
+        "        return sp.ImmutableMatrix([[0], [2]])\n"
+        "    return orig(routine, matrix, observer=observer)\n"
+        "bench._run_routine = patched\n"
+        "bench.main(sys.argv[2:])\n",
+        encoding="utf-8",
+    )
+    wrapper.chmod(wrapper.stat().st_mode | stat.S_IXUSR)
+
+    out_dir = tmp_path / "runs"
+    for extra_args, check_file in (
+        (["--no-write"], False),
+        (["--output-dir", str(out_dir), "--tag", "badfirst"], True),
+    ):
+        proc = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "experiments.integer_linalg_benchmarks",
+                "--suite",
+                "dense",
+                "--seeds",
+                "3",
+                "--sizes",
+                "1",
+                "--routines",
+                "column_hnf,smith_normal_form,integral_kernel",
+                "--skip-growth",
+                "--warmup",
+                "0",
+                "--repeats",
+                "2",
+                "--impl-python",
+                str(wrapper),
+                *extra_args,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+        assert proc.returncode == 1, proc.stderr
+        if check_file:
+            files = list(out_dir.glob("run_*_dense_badfirst.json"))
+            assert len(files) == 1
+            report = json.loads(files[0].read_text(encoding="utf-8"))
+        else:
+            report = json.loads(proc.stdout)
+        assert report["overall_status"] == "failed"
+        assert report["summary"]["failed"] == 3
+        assert report["summary"]["completed"] == 0
+        for rec in report["timings"]:
+            assert rec["status"] == "verification_failed"
+            assert rec["verified"] is False
+            assert rec["verification_status"] == "failed"
+            assert rec["failed_repetitions"] == [1]
+            assert rec["verified_count"] == 1
+            assert len(rec["wall_times_s"]) == 2
+            assert rec["median_s"] is None
