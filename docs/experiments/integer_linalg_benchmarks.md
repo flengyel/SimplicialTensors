@@ -103,19 +103,37 @@ zero-dimensional shapes such as `0x0`, `0x3`, and `3x0`.
   and `finals.left_transform` record actual returned transforms and are marked
   `"unknown"` when a routine (such as `integral_kernel`) does not return them.
 - **Worker reply validation and error diagnostics:** Growth, timing, and probe
-  subprocesses share one worker execution and validation path. A reply counts
-  as completed only when it supplies consistent identity (`case`, `family`,
-  `routine`, `shape`, `digest`, `input_id`), rank/nullity consistency,
-  verification flags, expected observer comparison status, provenance, and
-  mode-specific fields (including exact timing sample counts, finite
-  nonnegative times, matching median, and per-repetition verdicts). Incomplete,
-  contradictory, unparseable, non-object, nonzero, or unlaunchable workers
-  become `status: "worker_error"` records preserving requested identity,
-  `error_stage` (`worker_launch`, `worker_execution`, `worker_revision_check`,
-  `worker_reply_parse`, `worker_reply_validation`), and concise error details.
-  Checks that never ran report `verified: null` and `verification_status` of
-  `"skipped"` or `"unknown"`, reserving `"failed"` for rejected mathematical
-  outputs. Valid sibling records are preserved in the same report.
+  subprocesses share one worker execution and validation path. Subprocess
+  output is captured as raw bytes and decoded as strict UTF-8 so non-UTF-8
+  bytes, invalid JSON, unrepresentable integers (such as `10**400`), or
+  non-object replies become `worker_error` records (`error_stage:
+  "worker_reply_parse"`) without aborting the parent. Every field is
+  type-checked before membership, arithmetic, or float conversion—rejecting
+  lists/objects as statuses, booleans or floats in integer dimensions, counts,
+  or indices (including nested `input_id.shape`, `repetition`, and
+  `failed_repetitions`), and nonfinite or nonnumeric timing/RSS values.
+  A reply counts as completed only when it supplies consistent identity
+  (`case`, `family`, `routine`, `shape`, `digest`, `input_id`), rank/nullity
+  consistency, verification flags, expected observer comparison status,
+  provenance, exact nonnegative integer peak/final bit lengths (respecting
+  inapplicable `null`, unobserved `"unknown"`, control unobservable inverse
+  peaks, Smith- vs HNF-based `integral_kernel` transform fields, empty
+  `nullity == 0` kernels with `finals.kernel == 0`, and bit-stop peak
+  consistency), exact RSS KiB/MiB rounding agreement
+  (`round(peak_rss_kib / 1024.0, 3)`), `rss_scope`,
+  `retained_results_during_rss_sample: true`, and all eight `timing_scope`
+  boolean flags (`includes_import`, `includes_generator`,
+  `includes_input_assembly`, `includes_warmup`, `includes_verification`,
+  `includes_observer_comparison`, and `instrumented` all `false`;
+  `includes_input_validation` `true`), plus matching timing sample counts,
+  median, and per-repetition verdicts. Launch, execution, revision, parse, and
+  validation errors emit `status: "worker_error"` preserving requested
+  identity, `error_stage` (`worker_launch`, `worker_execution`,
+  `worker_revision_check`, `worker_reply_parse`, `worker_reply_validation`),
+  and concise error details. Checks that never ran report `verified: null` and
+  `verification_status` of `"skipped"` or `"unknown"`, reserving `"failed"`
+  for rejected mathematical outputs. Valid sibling records before and after a
+  bad worker are preserved in the same report.
 - **Source identity and `--expected-impl-rev`:** Driver and implementation
   provenance are recorded separately (paths, SHA-256 digests, Git revisions,
   dirty flags, tracked status, blob match, and `*_source_identity_status`),
@@ -200,5 +218,6 @@ Pass `--no-write` to print JSON to stdout without writing a run file.
 Measurements hold only for the recorded inputs, seeds, sizes, Python/NumPy/SymPy
 versions, loaded implementation revision, and hardware; no universal runtime or
 coefficient-growth bound follows from these finite runs. Local worker reply
-validation is a reproducibility check with no claim of cryptographic
-authentication. Keep timing thresholds out of CI.
+validation detects malformed or inconsistent replies from local workers; it
+does not establish cryptographic authenticity or re-prove an unobserved
+computation. Keep timing thresholds out of CI.
