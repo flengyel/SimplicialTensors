@@ -117,6 +117,67 @@ D="$W/optional/bin/python"
 
 Keep `.venv`, wheel build directories, and temporary environments out of Git.
 
+## Optional SageMath replay with SagePod
+
+SageMath is optional and should not be installed into `.venv`. On WSL2, if you
+have a running [`flengyel/sagepod`](https://github.com/flengyel/sagepod)
+container (default name `sagepod`), you can replay the nine SageMath-related
+test files against any committed revision by streaming a clean `git archive`
+into an ephemeral directory inside the container. This requires no checkout
+mount, no installation into the container, and no edits to the separate SagePod
+repository.
+
+Run from the repository root with `pipefail` enabled after confirming the
+container name (`CONTAINER_NAME`, default `sagepod`) and target commit (`REV`):
+
+```bash
+set -euo pipefail
+REV=$(git rev-parse HEAD)  # Or a pinned historical commit such as 4acba59617173a6a623e67377ef854f0469fb4c5
+test -n "$REV"
+git rev-parse --verify "$REV^{commit}"
+git archive --format=tar "$REV" |
+  podman exec -i "${CONTAINER_NAME:-sagepod}" bash -euc '
+    work=$(mktemp -d /tmp/simplicial-sage.XXXXXXXX)
+    trap "rm -rf -- \"$work\"" EXIT
+    tar -xf - -C "$work"
+    cd "$work"
+    unset PYTHONFAULTHANDLER
+    export PYTHONPATH="$work/src:$work"
+    /sage/sage -python -m pytest -p no:faulthandler -o addopts="" -q -ra \
+      tests/test_sage_graph_reference.py \
+      tests/test_sage_homology_reference.py \
+      tests/test_sage_kernel_reference.py \
+      tests/test_sage_petersen_cosets.py \
+      tests/test_sagemath_compatible_tensor_ops.py \
+      tests/test_chain_maps.py \
+      tests/test_dendroidal_reference.py \
+      tests/test_homology.py \
+      tests/test_kernel_sequences.py
+  '
+```
+
+- **Why `/sage/sage -python` and `-p no:faulthandler` are required here:**
+  Never invoke Sage's internal virtual-environment Python directly for this
+  replay; on WSL2 the `/sage/sage` wrapper supplies the GAP environment
+  (including `GAP_ROOT_PATHS`), whereas the direct interpreter produced a
+  `lib/oper1.g` CRC mismatch followed by a crash in `GAP_Initialize`. Passing
+  `-p no:faulthandler` and unsetting `PYTHONFAULTHANDLER` (without `-X
+  faulthandler`) avoids a separate signal-handler conflict with `cysignals`
+  during `import sage.all`. Keep these settings scoped to this Sage recipe only
+  and do not disable diagnostics globally. Exporting `PYTHONPATH="$work/src:$work"`
+  ensures child subprocesses spawned by `tests/test_homology.py` also import
+  `simplicial_tensors` from the streamed archive.
+- **Recorded reference run and count reconciliation:** At commit
+  `4acba59617173a6a623e67377ef854f0469fb4c5`, this nine-file replay in SagePod
+  (`SageMath 10.10`, `Python 3.13.5`, `NumPy 2.4.4`, `SciPy 1.17.1`,
+  `SymPy 1.14.0`, `pytest 9.0.2`) yielded **250 passed, 0 skipped, 0 failed in
+  55.93 s** (with the eight non-GAP files giving 247 passes and
+  `tests/test_sage_petersen_cosets.py` adding all three `libgap`/Petersen
+  tests). Those 250 passes overlap with the core `.venv` suite (where the same
+  nine files give 131 passed and 18 skipped, and five of the 18 missing-Sage
+  skips occur at module collection, including the three-test Petersen module).
+  Keep core, optional, and SagePod totals separate—do not add them together.
+
 ## Recovery steps
 
 - **Missing `venv` or `pip` on Debian/Ubuntu:** install the matching system
