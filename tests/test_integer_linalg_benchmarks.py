@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 import stat
@@ -710,6 +711,7 @@ def test_validate_worker_record_rejects_swapped_contradictory_missing_and_spurio
     probe_rec = bench.measure_growth(case, "column_hnf", max_bits=32768, check_observer_invariance=False)
     probe_rec["peak_rss_kib"] = 1024
     probe_rec["peak_rss_mib"] = 1.0
+    probe_rec["rss_scope"] = bench.EXPECTED_PROBE_RSS_SCOPE
     probe_rec["limits_applied"] = {
         "max_bits_applied": True,
         "mem_limit_applied": True,
@@ -1216,3 +1218,465 @@ def test_probe_pre_reply_timeout_and_mixed_censoring_vs_failure(tmp_path: Path) 
         assert by_case["probe_s20261219_n1"]["status"] == "worker_error"
         assert by_case["probe_s20261219_n1"]["verification_status"] == "skipped"
         assert by_case["probe_s20261219_n12"]["status"] == "censored_bits"
+
+
+def _make_dense_s3_n1_records() -> tuple[bench.BenchmarkCase, dict, dict]:
+    case = bench.build_dense_cases((3,), (1,))[0]
+    assert case.name == "dense_s3_n1" and case.rows == [[3]]
+    growth = bench.measure_growth(
+        case, "integral_kernel", check_observer_invariance=True
+    )
+    timing = bench._run_timing_in_process(
+        case, "integral_kernel", warmup=0, repeats=1
+    )
+    return case, growth, timing
+
+
+@pytest.mark.parametrize(
+    ("label", "mutator"),
+    [
+        ("status_list", lambda d: d.__setitem__("status", [])),
+        ("status_dict", lambda d: d.__setitem__("status", {})),
+        ("peaks_right_neg", lambda d: d["peaks"].__setitem__("right", -1)),
+        ("finals_kernel_neg", lambda d: d["finals"].__setitem__("kernel", -1)),
+        ("shape_bool", lambda d: d.__setitem__("shape", [True, 1])),
+        ("shape_float", lambda d: d.__setitem__("shape", [1.0, 1])),
+        ("input_id_shape_bool", lambda d: d["input_id"].__setitem__("shape", [True, 1])),
+        ("input_id_shape_float", lambda d: d["input_id"].__setitem__("shape", [1.0, 1])),
+        ("peaks_working_bool", lambda d: d["peaks"].__setitem__("working", True)),
+        ("peaks_right_str", lambda d: d["peaks"].__setitem__("right", "bad")),
+        (
+            "peaks_right_inv_unknown_when_observable",
+            lambda d: d["peaks"].__setitem__("right_inverse", "unknown"),
+        ),
+        (
+            "peaks_right_inv_zero_when_unobservable",
+            lambda d: (
+                d.__setitem__("inverse_peak_observable", False),
+                d["peaks"].__setitem__("right_inverse", 0),
+            ),
+        ),
+        (
+            "finals_right_transform_int_on_kernel",
+            lambda d: d["finals"].__setitem__("right_transform", 0),
+        ),
+        (
+            "finals_kernel_nonzero_when_nullity_zero",
+            lambda d: (
+                d["finals"].__setitem__("form", 1),
+                d["finals"].__setitem__("kernel", 1),
+            ),
+        ),
+        (
+            "provenance_dirty_int",
+            lambda d: d["provenance"].__setitem__("driver_git_dirty", 1),
+        ),
+    ],
+)
+def test_validate_growth_rejects_single_field_mutations(
+    label: str, mutator
+) -> None:
+    case, valid_growth, _ = _make_dense_s3_n1_records()
+    assert (
+        bench._validate_worker_record(
+            valid_growth,
+            mode="growth",
+            case=case,
+            routine="integral_kernel",
+            expected_impl_rev=None,
+            check_observer_invariance=True,
+        )
+        is None
+    )
+    mutated = copy.deepcopy(valid_growth)
+    mutator(mutated)
+    err = bench._validate_worker_record(
+        mutated,
+        mode="growth",
+        case=case,
+        routine="integral_kernel",
+        expected_impl_rev=None,
+        check_observer_invariance=True,
+    )
+    assert err is not None, label
+    assert bench._record_failed({"status": []}) is True
+    assert bench._record_failed({"status": {}}) is True
+
+
+@pytest.mark.parametrize(
+    ("label", "mutator"),
+    [
+        ("status_list", lambda d: d.__setitem__("status", [])),
+        ("wall_times_huge_int", lambda d: d.__setitem__("wall_times_s", [10**400])),
+        ("wall_times_nonnumeric", lambda d: d.__setitem__("wall_times_s", ["0.1"])),
+        ("wall_times_bool", lambda d: d.__setitem__("wall_times_s", [True])),
+        ("wall_times_inf", lambda d: d.__setitem__("wall_times_s", [float("inf")])),
+        ("retained_false", lambda d: d.__setitem__("retained_results_during_rss_sample", False)),
+        ("rss_scope_wrong", lambda d: d.__setitem__("rss_scope", "after_verification")),
+        ("timing_scope_includes_import", lambda d: d["timing_scope"].__setitem__("includes_import", True)),
+        ("timing_scope_includes_generator", lambda d: d["timing_scope"].__setitem__("includes_generator", True)),
+        ("timing_scope_includes_assembly", lambda d: d["timing_scope"].__setitem__("includes_input_assembly", True)),
+        ("timing_scope_excludes_validation", lambda d: d["timing_scope"].__setitem__("includes_input_validation", False)),
+        ("timing_scope_includes_warmup", lambda d: d["timing_scope"].__setitem__("includes_warmup", True)),
+        ("timing_scope_includes_verification", lambda d: d["timing_scope"].__setitem__("includes_verification", True)),
+        ("timing_scope_includes_observer", lambda d: d["timing_scope"].__setitem__("includes_observer_comparison", True)),
+        ("timing_scope_instrumented", lambda d: d["timing_scope"].__setitem__("instrumented", True)),
+        ("peak_rss_mib_zero", lambda d: d.__setitem__("peak_rss_mib", 0)),
+        ("peak_rss_mib_off", lambda d: d.__setitem__("peak_rss_mib", round(d["peak_rss_kib"] / 1024.0, 3) + 0.01)),
+        ("peak_rss_kib_bool", lambda d: d.__setitem__("peak_rss_kib", True)),
+        ("peak_rss_kib_overflow", lambda d: d.__setitem__("peak_rss_kib", 10**400)),
+        ("rep_index_bool", lambda d: d["repetition_verifications"][0].__setitem__("repetition", True)),
+        ("rep_index_float", lambda d: d["repetition_verifications"][0].__setitem__("repetition", 1.0)),
+        (
+            "failed_reps_bool",
+            lambda d: (
+                d.__setitem__("status", "verification_failed"),
+                d.__setitem__("verified", False),
+                d.__setitem__("verification_status", "failed"),
+                d.__setitem__("median_s", None),
+                d.__setitem__("verified_count", 0),
+                d["repetition_verifications"][0].__setitem__("verified", False),
+                d["repetition_verifications"][0].__setitem__("verification_status", "failed"),
+                d.__setitem__("failed_repetitions", [True]),
+            ),
+        ),
+    ],
+)
+def test_validate_timing_rejects_single_field_mutations(
+    label: str, mutator
+) -> None:
+    case, _, valid_timing = _make_dense_s3_n1_records()
+    assert (
+        bench._validate_worker_record(
+            valid_timing,
+            mode="timing",
+            case=case,
+            routine="integral_kernel",
+            expected_impl_rev=None,
+            warmup=0,
+            repeats=1,
+        )
+        is None
+    )
+    mutated = copy.deepcopy(valid_timing)
+    mutator(mutated)
+    err = bench._validate_worker_record(
+        mutated,
+        mode="timing",
+        case=case,
+        routine="integral_kernel",
+        expected_impl_rev=None,
+        warmup=0,
+        repeats=1,
+    )
+    assert err is not None, label
+
+
+def test_validate_accepts_control_smith_kernel_and_rejects_bad_bit_stop_peaks() -> None:
+    case, valid_growth, _ = _make_dense_s3_n1_records()
+    # Simulate control (Smith-based) integral_kernel record with unobservable inverse peaks.
+    ctrl_rec = copy.deepcopy(valid_growth)
+    ctrl_rec["inverse_peak_observable"] = False
+    ctrl_rec["peaks"] = {
+        "working": 2,
+        "left": 1,
+        "right": 1,
+        "left_inverse": "unknown",
+        "right_inverse": "unknown",
+    }
+    ctrl_rec["finals"] = {
+        "form": 0,
+        "kernel": 0,
+        "left_transform": "unknown",
+        "right_transform": "unknown",
+        "left_inverse": "unknown",
+        "right_inverse": "unknown",
+    }
+    assert (
+        bench._validate_worker_record(
+            ctrl_rec,
+            mode="growth",
+            case=case,
+            routine="integral_kernel",
+            expected_impl_rev=None,
+            check_observer_invariance=True,
+        )
+        is None
+    )
+
+    # Bit-stop peak validation on genuine init and operation stops.
+    case_init = bench.build_dense_cases((20261219,), (4,))[0]
+    bit_stop = bench.measure_growth(
+        case_init, "column_hnf", max_bits=2, check_observer_invariance=False
+    )
+    assert bit_stop["status"] == "censored_bits" and bit_stop["censored_at_init"] is True
+    assert (
+        bench._validate_worker_record(
+            bit_stop,
+            mode="growth",
+            case=case_init,
+            routine="column_hnf",
+            expected_impl_rev=None,
+            check_observer_invariance=False,
+            max_bits=2,
+        )
+        is None
+    )
+    for bad_mut in (
+        lambda d: d["peaks"].__setitem__("working", -1),
+        lambda d: d["peaks"].__setitem__("working", d["observed_lower_bound_bits"] + 1),
+        lambda d: d["peaks"].__setitem__("right", -1),
+        lambda d: d.__setitem__("finals", {"form": 0}),
+    ):
+        m = copy.deepcopy(bit_stop)
+        bad_mut(m)
+        assert (
+            bench._validate_worker_record(
+                m,
+                mode="growth",
+                case=case_init,
+                routine="column_hnf",
+                expected_impl_rev=None,
+                check_observer_invariance=False,
+                max_bits=2,
+            )
+            is not None
+        )
+
+
+def test_cli_rejects_review_mutations_invalid_bytes_and_preserves_surrounding_siblings(
+    tmp_path: Path,
+) -> None:
+    case, valid_growth, valid_timing = _make_dense_s3_n1_records()
+    cli_mutations = [
+        ("growth", "status_list", "worker_reply_validation", lambda d: d.__setitem__("status", [])),
+        ("timing", "wall_times_10_400", "worker_reply_validation", lambda d: d.__setitem__("wall_times_s", [10**400])),
+        ("growth", "peaks_right_neg", "worker_reply_validation", lambda d: d["peaks"].__setitem__("right", -1)),
+        ("growth", "finals_kernel_neg", "worker_reply_validation", lambda d: d["finals"].__setitem__("kernel", -1)),
+        ("timing", "retained_false", "worker_reply_validation", lambda d: d.__setitem__("retained_results_during_rss_sample", False)),
+        ("timing", "includes_ver_true", "worker_reply_validation", lambda d: d["timing_scope"].__setitem__("includes_verification", True)),
+        ("timing", "peak_rss_mib_zero", "worker_reply_validation", lambda d: d.__setitem__("peak_rss_mib", 0)),
+        ("timing", "rep_bool", "worker_reply_validation", lambda d: d["repetition_verifications"][0].__setitem__("repetition", True)),
+        ("timing", "nonnumeric_time", "worker_reply_validation", lambda d: d.__setitem__("wall_times_s", ["oops"])),
+    ]
+    for mode, label, expected_stage, mut in cli_mutations:
+        rec = copy.deepcopy(valid_growth if mode == "growth" else valid_timing)
+        mut(rec)
+        payload_file = tmp_path / f"{label}.json"
+        payload_file.write_text(json.dumps(rec), encoding="utf-8")
+        worker = tmp_path / f"w_{label}.sh"
+        worker.write_text(f"#!/bin/sh\ncat >/dev/null\ncat '{payload_file}'\n", encoding="utf-8")
+        worker.chmod(worker.stat().st_mode | stat.S_IXUSR)
+        skip_flag = "--skip-timing" if mode == "growth" else "--skip-growth"
+        proc = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "experiments.integer_linalg_benchmarks",
+                "--suite",
+                "dense",
+                "--sizes",
+                "1",
+                "--seeds",
+                "3",
+                "--routines",
+                "integral_kernel",
+                "--warmup",
+                "0",
+                "--repeats",
+                "1",
+                skip_flag,
+                "--impl-python",
+                str(worker),
+                "--no-write",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        assert proc.returncode == 1, (label, proc.stderr)
+        report = json.loads(proc.stdout)
+        assert report["overall_status"] == "failed", label
+        assert report["summary"] == {"total_records": 1, "completed": 0, "censored": 0, "failed": 1}
+        target_rec = report["growth"][0] if mode == "growth" else report["timings"][0]
+        assert target_rec["status"] == "worker_error"
+        assert target_rec["error_stage"] == expected_stage
+        assert target_rec["verified"] is None
+        assert target_rec["verification_status"] == "unknown"
+        assert target_rec["observer_comparison_status"] == "unknown"
+        assert target_rec["digest"] == case.digest
+
+    # Invalid UTF-8 bytes and malformed JSON from worker must return diagnostic JSON (no crash).
+    for label, py_body in (
+        ("bad_utf8", "sys.stdout.buffer.write(b'\\xff\\xfe')"),
+        ("bad_json", "sys.stdout.write('{malformed')"),
+    ):
+        worker = tmp_path / f"w_{label}.py"
+        worker.write_text(
+            f"#!{sys.executable}\nimport sys\nsys.stdin.buffer.read()\n{py_body}\n",
+            encoding="utf-8",
+        )
+        worker.chmod(worker.stat().st_mode | stat.S_IXUSR)
+        proc = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "experiments.integer_linalg_benchmarks",
+                "--suite",
+                "dense",
+                "--sizes",
+                "1",
+                "--seeds",
+                "3",
+                "--routines",
+                "integral_kernel",
+                "--warmup",
+                "0",
+                "--repeats",
+                "1",
+                "--skip-growth",
+                "--impl-python",
+                str(worker),
+                "--no-write",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        assert proc.returncode == 1, (label, proc.stderr)
+        rep = json.loads(proc.stdout)
+        assert rep["overall_status"] == "failed"
+        rec = rep["timings"][0]
+        assert rec["status"] == "worker_error"
+        assert rec["error_stage"] == "worker_reply_parse"
+        assert rec["verified"] is None
+        assert rec["verification_status"] == "unknown"
+
+    # Malformed probe reply (peak_rss_mib=0) rejected cleanly via CLI.
+    probe_bad = bench.run_bounded_probe_subprocess(3, 1, timeout_s=20.0)
+    assert probe_bad["status"] == "completed"
+    probe_bad["peak_rss_mib"] = 0
+    probe_file = tmp_path / "probe_bad.json"
+    probe_file.write_text(json.dumps(probe_bad), encoding="utf-8")
+    probe_worker = tmp_path / "w_probe_bad.sh"
+    probe_worker.write_text(f"#!/bin/sh\ncat >/dev/null\ncat '{probe_file}'\n", encoding="utf-8")
+    probe_worker.chmod(probe_worker.stat().st_mode | stat.S_IXUSR)
+    p_probe = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "experiments.integer_linalg_benchmarks",
+            "--suite",
+            "probe",
+            "--probe-seed",
+            "3",
+            "--probe-sizes",
+            "1",
+            "--impl-python",
+            str(probe_worker),
+            "--no-write",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert p_probe.returncode == 1
+    p_rep = json.loads(p_probe.stdout)
+    assert p_rep["overall_status"] == "failed"
+    assert p_rep["probes"][0]["status"] == "worker_error"
+    assert p_rep["probes"][0]["error_stage"] == "worker_reply_validation"
+
+    # Preserve valid siblings both BEFORE (column_hnf) and AFTER (integral_kernel) a bad middle worker (smith_normal_form).
+    repo_root = Path(__file__).resolve().parent.parent
+    middle_bad_worker = tmp_path / "middle_bad_worker.py"
+    middle_bad_worker.write_text(
+        f"#!{sys.executable}\n"
+        "import io, json, sys\n"
+        f"sys.path.insert(0, {str(repo_root)!r})\n"
+        "raw = sys.stdin.read()\n"
+        "payload = json.loads(raw)\n"
+        "if payload['routine'] == 'smith_normal_form':\n"
+        "    if '--_worker-growth' in sys.argv:\n"
+        "        print(json.dumps({'status': []}))\n"
+        "    else:\n"
+        "        print(json.dumps({'wall_times_s': [10**400]}))\n"
+        "    raise SystemExit(0)\n"
+        "sys.stdin = io.StringIO(raw)\n"
+        "from experiments import integer_linalg_benchmarks as bench\n"
+        "bench.main(sys.argv[2:])\n",
+        encoding="utf-8",
+    )
+    middle_bad_worker.chmod(middle_bad_worker.stat().st_mode | stat.S_IXUSR)
+    out_dir = tmp_path / "sibling_runs"
+    for extra_args, use_file in (
+        (["--no-write"], False),
+        (["--output-dir", str(out_dir), "--tag", "midbad"], True),
+    ):
+        proc_sib = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "experiments.integer_linalg_benchmarks",
+                "--suite",
+                "dense",
+                "--sizes",
+                "1",
+                "--seeds",
+                "3",
+                "--routines",
+                "column_hnf,smith_normal_form,integral_kernel",
+                "--warmup",
+                "0",
+                "--repeats",
+                "1",
+                "--impl-python",
+                str(middle_bad_worker),
+                *extra_args,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+        assert proc_sib.returncode == 1, proc_sib.stderr
+        if use_file:
+            files = list(out_dir.glob("run_*_dense_midbad.json"))
+            assert len(files) == 1
+            rep_sib = json.loads(files[0].read_text(encoding="utf-8"))
+        else:
+            rep_sib = json.loads(proc_sib.stdout)
+        assert rep_sib["overall_status"] == "failed"
+        assert rep_sib["summary"] == {
+            "total_records": 6,
+            "completed": 4,
+            "censored": 0,
+            "failed": 2,
+        }
+        for section in ("growth", "timings"):
+            by_r = {r["routine"]: r for r in rep_sib[section]}
+            assert by_r["column_hnf"]["status"] == "completed"
+            assert by_r["column_hnf"]["verified"] is True
+            assert by_r["smith_normal_form"]["status"] == "worker_error"
+            assert by_r["smith_normal_form"]["error_stage"] == "worker_reply_validation"
+            assert by_r["smith_normal_form"]["verified"] is None
+            assert by_r["integral_kernel"]["status"] == "completed"
+            assert by_r["integral_kernel"]["verified"] is True
+
+
+def test_degree_one_incidence_case_shape_digest_and_kernel_in_both_suites() -> None:
+    expected_rows = [[0, 1, -1], [0, 1, -1], [1, 0, -1]]
+    expected_digest = "9d0c4c86bee4882698113f1d308f7c38303cc8650c850e339abe603c56b781b0"
+    for suite_cases in (bench.build_smoke_cases(), bench.build_nullity_cases()):
+        matches = [c for c in suite_cases if c.name == "integral_homology_inc_210_deg1"]
+        assert len(matches) == 1
+        case = matches[0]
+        assert case.shape == (3, 3)
+        assert case.rows == expected_rows
+        assert case.digest == expected_digest
+        K = integral_kernel(case.to_matrix_input())
+        ok, rank = bench._verify_output("integral_kernel", case.to_matrix_input(), K)
+        assert ok is True and rank == 2 and K.shape == (3, 1)
+        assert K.tolist() in ([[1], [1], [1]], [[-1], [-1], [-1]])

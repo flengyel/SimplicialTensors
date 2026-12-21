@@ -520,6 +520,25 @@ REQUIRED_FINAL_KEYS = (
     "left_inverse",
     "right_inverse",
 )
+OBSERVER_MATRIX_TO_PEAK_KEY = {
+    "work": "working",
+    "left": "left",
+    "right": "right",
+    "left_inverse": "left_inverse",
+    "right_inverse": "right_inverse",
+}
+EXPECTED_TIMING_RSS_SCOPE = "sampled_after_timed_loop_before_verification"
+EXPECTED_PROBE_RSS_SCOPE = "sampled_after_probe_and_verification"
+EXPECTED_TIMING_SCOPE: dict[str, bool] = {
+    "includes_import": False,
+    "includes_generator": False,
+    "includes_input_assembly": False,
+    "includes_input_validation": True,
+    "includes_warmup": False,
+    "includes_verification": False,
+    "includes_observer_comparison": False,
+    "instrumented": False,
+}
 
 
 class RevisionMismatchError(RuntimeError):
@@ -536,13 +555,26 @@ def _is_strict_int(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
+def _is_nonneg_int(value: Any) -> bool:
+    return _is_strict_int(value) and value >= 0
+
+
 def _is_finite_nonneg_num(value: Any) -> bool:
-    return (
-        isinstance(value, (int, float))
-        and not isinstance(value, bool)
-        and math.isfinite(value)
-        and value >= 0.0
-    )
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        fval = float(value)
+    except OverflowError:
+        return False
+    return math.isfinite(fval) and fval >= 0.0
+
+
+def _safe_float_median(values: list[float]) -> float:
+    ordered = sorted(values)
+    mid = len(ordered) // 2
+    if len(ordered) % 2 == 1:
+        return ordered[mid]
+    return ordered[mid - 1] / 2.0 + ordered[mid] / 2.0
 
 
 def _is_sha256_hex(value: Any) -> bool:
@@ -1184,7 +1216,8 @@ def _validate_provenance_dict(
     if not _is_sha256_hex(prov.get("impl_source_sha256")):
         return "Invalid or missing provenance.impl_source_sha256."
     for key in ("driver_git_dirty", "impl_git_dirty"):
-        if prov.get(key) not in (True, False, None):
+        val = prov.get(key)
+        if val is not None and not isinstance(val, bool):
             return f"Invalid provenance.{key!r} (expected bool or null)."
     for key in (
         "driver_git_tracked",
@@ -1224,12 +1257,190 @@ def _validate_op_counts(op_counts: Any) -> str | None:
     total = 0
     for key in REQUIRED_OP_KEYS:
         val = op_counts.get(key)
-        if not _is_strict_int(val) or val < 0:
+        if not _is_nonneg_int(val):
             return f"Invalid op_counts.{key!r}."
         total += val
     reported_total = op_counts.get("total_ops")
-    if not _is_strict_int(reported_total) or reported_total != total:
+    if not _is_nonneg_int(reported_total) or reported_total != total:
         return "op_counts.total_ops is missing or inconsistent with op breakdown."
+    return None
+
+
+def _validate_rss_fields(
+    record: dict[str, Any],
+    *,
+    expected_scope: str,
+    require_retained: bool = False,
+) -> str | None:
+    rss_kib = record.get("peak_rss_kib")
+    rss_mib = record.get("peak_rss_mib")
+    if not _is_nonneg_int(rss_kib):
+        return "Record has invalid peak_rss_kib (expected exact nonnegative integer)."
+    if not _is_finite_nonneg_num(rss_mib):
+        return "Record has invalid peak_rss_mib (expected finite nonnegative number)."
+    try:
+        expected_mib = round(rss_kib / 1024.0, 3)
+    except OverflowError:
+        return "Record peak_rss_kib overflows IEEE-754 float conversion."
+    if not math.isclose(float(rss_mib), expected_mib, rel_tol=0.0, abs_tol=1e-9):
+        return (
+            f"Record peak_rss_mib ({rss_mib}) disagrees with round(peak_rss_kib / 1024.0, 3) "
+            f"({expected_mib})."
+        )
+    scope = record.get("rss_scope")
+    if not isinstance(scope, str) or scope != expected_scope:
+        return f"Record rss_scope {scope!r} does not equal {expected_scope!r}."
+    if require_retained and record.get("retained_results_during_rss_sample") is not True:
+        return "Timing record must report retained_results_during_rss_sample=True."
+    return None
+
+
+def _validate_peaks(
+    peaks: Any,
+    *,
+    routine: str,
+    inverse_peak_observable: Any,
+    is_bit_stop: bool = False,
+    censored_at_init: bool = False,
+    exceeded_matrix: str | None = None,
+    observed_lower_bound_bits: int | None = None,
+) -> str | None:
+    if not isinstance(inverse_peak_observable, bool):
+        return "Missing or non-boolean inverse_peak_observable."
+    if not isinstance(peaks, dict) or set(peaks.keys()) != set(REQUIRED_PEAK_KEYS):
+        return "Missing or malformed peaks dictionary."
+
+    working = peaks["working"]
+    left = peaks["left"]
+    right = peaks["right"]
+    left_inv = peaks["left_inverse"]
+    right_inv = peaks["right_inverse"]
+
+    if not _is_nonneg_int(working):
+        return "Invalid peaks.working (expected exact nonnegative integer)."
+
+    if is_bit_stop and censored_at_init:
+        if routine == "column_hnf":
+            if left is not None or left_inv is not None:
+                return "column_hnf init bit-stop peaks must report left=None and left_inverse=None."
+        elif left is not None and not _is_nonneg_int(left):
+            return "Invalid peaks.left at init bit stop."
+        if right is not None and not _is_nonneg_int(right):
+            return "Invalid peaks.right at init bit stop."
+        if routine != "column_hnf":
+            if inverse_peak_observable:
+                if left_inv is not None and not _is_nonneg_int(left_inv):
+                    return "Invalid peaks.left_inverse at init bit stop."
+            else:
+                expected_li = "unknown" if left is not None else None
+                if left_inv != expected_li:
+                    return f"Invalid peaks.left_inverse at init bit stop (expected {expected_li!r})."
+        if inverse_peak_observable:
+            if right_inv is not None and not _is_nonneg_int(right_inv):
+                return "Invalid peaks.right_inverse at init bit stop."
+        else:
+            if right_inv != "unknown":
+                return "Unobservable peaks.right_inverse must be 'unknown'."
+    elif routine == "column_hnf":
+        if left is not None:
+            return "column_hnf peaks.left must be None."
+        if not _is_nonneg_int(right):
+            return "column_hnf peaks.right must be an exact nonnegative integer."
+        if left_inv is not None:
+            return "column_hnf peaks.left_inverse must be None."
+        if inverse_peak_observable:
+            if not _is_nonneg_int(right_inv):
+                return "column_hnf observable peaks.right_inverse must be an exact nonnegative integer."
+        elif right_inv != "unknown":
+            return "column_hnf unobservable peaks.right_inverse must be 'unknown'."
+    elif routine == "smith_normal_form":
+        if not _is_nonneg_int(left):
+            return "smith_normal_form peaks.left must be an exact nonnegative integer."
+        if not _is_nonneg_int(right):
+            return "smith_normal_form peaks.right must be an exact nonnegative integer."
+        if inverse_peak_observable:
+            if not _is_nonneg_int(left_inv) or not _is_nonneg_int(right_inv):
+                return "smith_normal_form observable inverse peaks must be exact nonnegative integers."
+        else:
+            if left_inv != "unknown" or right_inv != "unknown":
+                return "smith_normal_form unobservable inverse peaks must be 'unknown'."
+    else:
+        # integral_kernel: supports both HNF-based (left=None) and Smith-based (left=int).
+        if left is not None and not _is_nonneg_int(left):
+            return "integral_kernel peaks.left must be None or an exact nonnegative integer."
+        if not _is_nonneg_int(right):
+            return "integral_kernel peaks.right must be an exact nonnegative integer."
+        left_used = left is not None
+        if not left_used:
+            if left_inv is not None:
+                return "integral_kernel peaks.left_inverse must be None when left is not used."
+        elif inverse_peak_observable:
+            if not _is_nonneg_int(left_inv):
+                return "integral_kernel observable peaks.left_inverse must be an exact nonnegative integer."
+        elif left_inv != "unknown":
+            return "integral_kernel unobservable peaks.left_inverse must be 'unknown'."
+        if inverse_peak_observable:
+            if not _is_nonneg_int(right_inv):
+                return "integral_kernel observable peaks.right_inverse must be an exact nonnegative integer."
+        elif right_inv != "unknown":
+            return "integral_kernel unobservable peaks.right_inverse must be 'unknown'."
+
+    if is_bit_stop:
+        if not isinstance(exceeded_matrix, str) or exceeded_matrix not in OBSERVER_MATRIX_TO_PEAK_KEY:
+            return f"censored_bits exceeded_matrix {exceeded_matrix!r} is not a recognized observer matrix."
+        peak_key = OBSERVER_MATRIX_TO_PEAK_KEY[exceeded_matrix]
+        peak_val = peaks[peak_key]
+        if not _is_nonneg_int(peak_val) or (
+            observed_lower_bound_bits is not None and peak_val != observed_lower_bound_bits
+        ):
+            return (
+                f"censored_bits peaks.{peak_key} ({peak_val!r}) disagrees with "
+                f"observed_lower_bound_bits ({observed_lower_bound_bits!r})."
+            )
+    return None
+
+
+def _validate_finals(
+    finals: Any,
+    *,
+    routine: str,
+    peaks: dict[str, Any],
+    nullity: int,
+    status: str,
+) -> str | None:
+    if not isinstance(finals, dict) or set(finals.keys()) != set(REQUIRED_FINAL_KEYS):
+        return "Missing or malformed finals dictionary."
+    form = finals["form"]
+    kernel = finals["kernel"]
+    lt = finals["left_transform"]
+    rt = finals["right_transform"]
+    li = finals["left_inverse"]
+    ri = finals["right_inverse"]
+
+    if not _is_nonneg_int(form):
+        return "Invalid finals.form (expected exact nonnegative integer)."
+
+    if routine == "column_hnf":
+        if kernel is not None or lt is not None or li is not None:
+            return "column_hnf finals must report kernel=None, left_transform=None, left_inverse=None."
+        if not _is_nonneg_int(rt) or not _is_nonneg_int(ri):
+            return "column_hnf finals right_transform and right_inverse must be exact nonnegative integers."
+    elif routine == "smith_normal_form":
+        if kernel is not None:
+            return "smith_normal_form finals.kernel must be None."
+        if not all(_is_nonneg_int(v) for v in (lt, rt, li, ri)):
+            return "smith_normal_form transform and inverse finals must be exact nonnegative integers."
+    else:
+        if not _is_nonneg_int(kernel) or kernel != form:
+            return "integral_kernel finals.kernel must be an exact nonnegative integer equal to finals.form."
+        if status == "completed" and nullity == 0 and kernel != 0:
+            return "Completed integral_kernel with nullity 0 must report finals.kernel=0."
+        left_used = peaks["left"] is not None
+        expected_left = "unknown" if left_used else None
+        if lt != expected_left or li != expected_left:
+            return f"integral_kernel left final fields must be {expected_left!r}."
+        if rt != "unknown" or ri != "unknown":
+            return "integral_kernel right_transform and right_inverse finals must be 'unknown'."
     return None
 
 
@@ -1249,17 +1460,37 @@ def _validate_worker_record(
 
     Returns ``None`` if consistent, or a concise error message describing the first defect.
     """
-    if record.get("case") != case.name:
-        return f"Worker reply case {record.get('case')!r} does not match requested {case.name!r}."
-    if record.get("family") != case.family:
-        return f"Worker reply family {record.get('family')!r} does not match requested {case.family!r}."
-    if record.get("routine") != routine:
-        return f"Worker reply routine {record.get('routine')!r} does not match requested {routine!r}."
-    if record.get("shape") != list(case.shape):
-        return f"Worker reply shape {record.get('shape')!r} does not match requested {list(case.shape)!r}."
-    if record.get("digest") != case.digest:
+    case_val = record.get("case")
+    if not isinstance(case_val, str) or case_val != case.name:
+        return f"Worker reply case {case_val!r} does not match requested {case.name!r}."
+    family_val = record.get("family")
+    if not isinstance(family_val, str) or family_val != case.family:
+        return f"Worker reply family {family_val!r} does not match requested {case.family!r}."
+    routine_val = record.get("routine")
+    if not isinstance(routine_val, str) or routine_val != routine:
+        return f"Worker reply routine {routine_val!r} does not match requested {routine!r}."
+    shape_val = record.get("shape")
+    if (
+        not isinstance(shape_val, list)
+        or len(shape_val) != 2
+        or not all(_is_strict_int(dim) for dim in shape_val)
+        or shape_val != list(case.shape)
+    ):
+        return f"Worker reply shape {shape_val!r} does not match requested {list(case.shape)!r}."
+    digest_val = record.get("digest")
+    if not isinstance(digest_val, str) or digest_val != case.digest:
         return "Worker reply digest does not match requested input digest."
-    if record.get("input_id") != case.input_id:
+    input_id_val = record.get("input_id")
+    if (
+        not isinstance(input_id_val, dict)
+        or set(input_id_val.keys()) != {"shape", "digest"}
+        or not isinstance(input_id_val["shape"], list)
+        or len(input_id_val["shape"]) != 2
+        or not all(_is_strict_int(dim) for dim in input_id_val["shape"])
+        or input_id_val["shape"] != list(case.shape)
+        or not isinstance(input_id_val["digest"], str)
+        or input_id_val["digest"] != case.digest
+    ):
         return "Worker reply input_id does not match requested input_id."
 
     prov_err = _validate_provenance_dict(
@@ -1280,7 +1511,7 @@ def _validate_worker_record(
             "censored_memory",
         },
     }[mode]
-    if status not in allowed_statuses:
+    if not isinstance(status, str) or status not in allowed_statuses:
         return f"Unexpected worker status {status!r} for mode {mode!r}."
 
     if status in ("censored_bits", "censored_memory"):
@@ -1293,7 +1524,8 @@ def _validate_worker_record(
             or record.get("observer_comparison_status") != "skipped"
         ):
             return "Censored record must report observer_invariant=None and observer_comparison_status='skipped'."
-        if not isinstance(record.get("censoring_reason"), str) or not record["censoring_reason"]:
+        censor_reason = record.get("censoring_reason")
+        if not isinstance(censor_reason, str) or not censor_reason:
             return "Censored record is missing censoring_reason."
         if status == "censored_bits":
             if max_bits is None:
@@ -1304,11 +1536,11 @@ def _validate_worker_record(
             at_init = record.get("censored_at_init")
             phase = record.get("exceeded_phase")
             obs_bits = record.get("observed_lower_bound_bits")
-            if not _is_strict_int(last_step) or last_step < 0:
+            if not _is_nonneg_int(last_step):
                 return "censored_bits record has invalid last_completed_step."
-            if not _is_strict_int(completed_ops) or completed_ops != last_step:
+            if not _is_nonneg_int(completed_ops) or completed_ops != last_step:
                 return "censored_bits record has inconsistent completed_operations."
-            if not _is_strict_int(exc_step) or exc_step < 0:
+            if not _is_nonneg_int(exc_step):
                 return "censored_bits record has invalid exceeded_at_step."
             if not isinstance(at_init, bool):
                 return "censored_bits record is missing boolean censored_at_init."
@@ -1318,18 +1550,29 @@ def _validate_worker_record(
             else:
                 if exc_step != last_step + 1 or exc_step < 1 or phase != "operation":
                     return "censored_bits operation stop must have exceeded_at_step=last_completed_step+1 and exceeded_phase='operation'."
-            if not isinstance(record.get("exceeded_matrix"), str) or not record["exceeded_matrix"]:
+            exc_mat = record.get("exceeded_matrix")
+            if not isinstance(exc_mat, str) or not exc_mat:
                 return "censored_bits record is missing exceeded_matrix."
-            if not _is_strict_int(obs_bits) or obs_bits <= max_bits:
+            if not _is_nonneg_int(obs_bits) or obs_bits <= max_bits:
                 return "censored_bits record has observed_lower_bound_bits <= max_bits."
+            if record.get("finals") is not None:
+                return "censored_bits record must report finals=None."
             op_err = _validate_op_counts(record.get("op_counts"))
             if op_err is not None:
                 return op_err
             if record["op_counts"]["total_ops"] != completed_ops:
                 return "censored_bits op_counts.total_ops disagrees with completed_operations."
-            peaks = record.get("peaks")
-            if not isinstance(peaks, dict) or not all(k in peaks for k in REQUIRED_PEAK_KEYS):
-                return "censored_bits record has incomplete peaks."
+            peak_err = _validate_peaks(
+                record.get("peaks"),
+                routine=routine,
+                inverse_peak_observable=record.get("inverse_peak_observable"),
+                is_bit_stop=True,
+                censored_at_init=at_init,
+                exceeded_matrix=exc_mat,
+                observed_lower_bound_bits=obs_bits,
+            )
+            if peak_err is not None:
+                return peak_err
         if mode == "probe":
             lim = record.get("limits_applied")
             if (
@@ -1339,6 +1582,12 @@ def _validate_worker_record(
                 or lim.get("max_bits_applied") is not True
             ):
                 return "Probe worker reply has missing or invalid limits_applied."
+            if status == "censored_bits":
+                rss_err = _validate_rss_fields(
+                    record, expected_scope=EXPECTED_PROBE_RSS_SCOPE
+                )
+                if rss_err is not None:
+                    return rss_err
         return None
 
     # Non-censored statuses: completed, verification_failed, observer_mismatch.
@@ -1355,11 +1604,13 @@ def _validate_worker_record(
     if not isinstance(verified, bool):
         return "Missing or non-boolean verified flag."
     expected_ver_status = "passed" if verified else "failed"
-    if ver_status != expected_ver_status:
+    if not isinstance(ver_status, str) or ver_status != expected_ver_status:
         return f"Contradictory verified={verified!r} and verification_status={ver_status!r}."
 
     obs_status = record.get("observer_comparison_status")
     obs_inv = record.get("observer_invariant")
+    if not isinstance(obs_status, str):
+        return f"Invalid observer_comparison_status {obs_status!r}."
     if mode == "timing":
         if obs_status != "skipped" or obs_inv is not None:
             return "Timing record must have observer_comparison_status='skipped'."
@@ -1395,16 +1646,22 @@ def _validate_worker_record(
         op_err = _validate_op_counts(record.get("op_counts"))
         if op_err is not None:
             return op_err
-        peaks = record.get("peaks")
-        if not isinstance(peaks, dict) or not all(k in peaks for k in REQUIRED_PEAK_KEYS):
-            return "Missing or incomplete peaks dictionary."
-        if not _is_strict_int(peaks.get("working")) or peaks["working"] < 0:
-            return "Invalid peaks.working value."
-        finals = record.get("finals")
-        if not isinstance(finals, dict) or not all(k in finals for k in REQUIRED_FINAL_KEYS):
-            return "Missing or incomplete finals dictionary."
-        if not _is_strict_int(finals.get("form")) or finals["form"] < 0:
-            return "Invalid finals.form value."
+        peak_err = _validate_peaks(
+            record.get("peaks"),
+            routine=routine,
+            inverse_peak_observable=record.get("inverse_peak_observable"),
+        )
+        if peak_err is not None:
+            return peak_err
+        final_err = _validate_finals(
+            record.get("finals"),
+            routine=routine,
+            peaks=record["peaks"],
+            nullity=nullity,
+            status=status,
+        )
+        if final_err is not None:
+            return final_err
         if mode == "probe":
             lim = record.get("limits_applied")
             if (
@@ -1414,10 +1671,11 @@ def _validate_worker_record(
                 or lim.get("max_bits_applied") is not True
             ):
                 return "Probe worker reply has missing or invalid limits_applied."
-            if not _is_strict_int(record.get("peak_rss_kib")) or record["peak_rss_kib"] < 0:
-                return "Probe reply has invalid peak_rss_kib."
-            if not _is_finite_nonneg_num(record.get("peak_rss_mib")):
-                return "Probe reply has invalid peak_rss_mib."
+            rss_err = _validate_rss_fields(
+                record, expected_scope=EXPECTED_PROBE_RSS_SCOPE
+            )
+            if rss_err is not None:
+                return rss_err
         return None
 
     # mode == "timing"
@@ -1442,16 +1700,25 @@ def _validate_worker_record(
     for idx, entry in enumerate(rep_vers, start=1):
         if not isinstance(entry, dict):
             return f"repetition_verifications[{idx}] is not an object."
-        if entry.get("repetition") != idx:
-            return f"repetition_verifications[{idx}] has non-sequential 1-based index."
+        rep_num = entry.get("repetition")
+        if not _is_strict_int(rep_num) or rep_num != idx:
+            return f"repetition_verifications[{idx}] has non-integer or non-sequential 1-based index."
         rep_ok = entry.get("verified")
         if not isinstance(rep_ok, bool):
             return f"repetition_verifications[{idx}] has non-boolean verified flag."
-        if entry.get("verification_status") != ("passed" if rep_ok else "failed"):
+        rep_ver_status = entry.get("verification_status")
+        if not isinstance(rep_ver_status, str) or rep_ver_status != (
+            "passed" if rep_ok else "failed"
+        ):
             return f"repetition_verifications[{idx}] has contradictory verification_status."
         if not rep_ok:
             expected_failed.append(idx)
-    if record.get("failed_repetitions") != expected_failed:
+    failed_reps = record.get("failed_repetitions")
+    if (
+        not isinstance(failed_reps, list)
+        or not all(_is_strict_int(item) for item in failed_reps)
+        or failed_reps != expected_failed
+    ):
         return "Timing failed_repetitions disagrees with repetition_verifications."
     expected_verified_count = repeats - len(expected_failed)
     if not _is_strict_int(record.get("verified_count")) or record["verified_count"] != expected_verified_count:
@@ -1462,21 +1729,26 @@ def _validate_worker_record(
         med = record.get("median_s")
         if not _is_finite_nonneg_num(med):
             return "Completed timing record is missing finite nonnegative median_s."
-        expected_med = float(statistics.median(wall_times))
-        if not math.isclose(float(med), expected_med, rel_tol=1e-12, abs_tol=1e-15):
+        float_times = [float(t) for t in wall_times]
+        expected_med = _safe_float_median(float_times)
+        if not math.isfinite(expected_med) or not math.isclose(
+            float(med), expected_med, rel_tol=1e-12, abs_tol=1e-15
+        ):
             return "Completed timing median_s disagrees with wall_times_s."
     else:
         if record.get("median_s") is not None:
             return "Failed timing record must withhold median_s (expected None)."
-    if not _is_strict_int(record.get("peak_rss_kib")) or record["peak_rss_kib"] < 0:
-        return "Timing record has invalid peak_rss_kib."
-    if not _is_finite_nonneg_num(record.get("peak_rss_mib")):
-        return "Timing record has invalid peak_rss_mib."
-    if not isinstance(record.get("rss_scope"), str) or not record["rss_scope"]:
-        return "Timing record is missing rss_scope."
+    rss_err = _validate_rss_fields(
+        record, expected_scope=EXPECTED_TIMING_RSS_SCOPE, require_retained=True
+    )
+    if rss_err is not None:
+        return rss_err
     tscope = record.get("timing_scope")
-    if not isinstance(tscope, dict) or tscope.get("instrumented") is not False:
-        return "Timing record has missing or instrumented timing_scope."
+    if not isinstance(tscope, dict):
+        return "Timing record is missing timing_scope object."
+    for flag, expected_val in EXPECTED_TIMING_SCOPE.items():
+        if tscope.get(flag) is not expected_val:
+            return f"Timing record timing_scope.{flag} must be {expected_val!r}."
     return None
 
 
@@ -1497,7 +1769,7 @@ def _invoke_worker_subprocess(
     mem_mb: int | None = None,
 ) -> dict[str, Any]:
     """Shared subprocess runner and reply validator for growth, timing, and probe workers."""
-    payload = json.dumps(payload_dict)
+    payload_bytes = json.dumps(payload_dict).encode("utf-8")
     cmd = _worker_cmd(impl_python, worker_flag)
     limits_dict = (
         {"max_bits": max_bits, "timeout_s": timeout_s, "mem_mb": mem_mb}
@@ -1508,9 +1780,8 @@ def _invoke_worker_subprocess(
     try:
         proc = subprocess.run(
             cmd,
-            input=payload,
+            input=payload_bytes,
             capture_output=True,
-            text=True,
             timeout=timeout_s,
             check=False,
         )
@@ -1574,18 +1845,19 @@ def _invoke_worker_subprocess(
         return timeout_rec
 
     elapsed = round(time.perf_counter() - t0, 4)
+    stderr_clean = proc.stderr.decode("utf-8", errors="replace").strip()
     if proc.returncode != 0:
         stage = "worker_execution"
-        stderr_clean = proc.stderr.strip()
         err_msg = (
             stderr_clean.splitlines()[-1]
             if stderr_clean
             else f"Worker exited with return code {proc.returncode}."
         )
         worker_prov: dict[str, Any] | None = None
-        if proc.stdout.strip():
+        stdout_fallback = proc.stdout.decode("utf-8", errors="replace").strip()
+        if stdout_fallback:
             try:
-                parsed_err = json.loads(proc.stdout)
+                parsed_err = json.loads(stdout_fallback)
                 if isinstance(parsed_err, dict) and parsed_err.get("_worker_error") is True:
                     if isinstance(parsed_err.get("stage"), str) and parsed_err["stage"]:
                         stage = parsed_err["stage"]
@@ -1593,7 +1865,7 @@ def _invoke_worker_subprocess(
                         err_msg = parsed_err["error"]
                     if isinstance(parsed_err.get("provenance"), dict):
                         worker_prov = parsed_err["provenance"]
-            except json.JSONDecodeError:
+            except (json.JSONDecodeError, ValueError):
                 pass
         return _make_worker_error_record(
             case,
@@ -1610,7 +1882,23 @@ def _invoke_worker_subprocess(
             probe_elapsed_s=elapsed if mode == "probe" else None,
         )
 
-    raw_stdout = proc.stdout.strip()
+    try:
+        raw_stdout = proc.stdout.decode("utf-8").strip()
+    except UnicodeDecodeError as exc:
+        return _make_worker_error_record(
+            case,
+            routine,
+            mode=mode,
+            stage="worker_reply_parse",
+            error=f"Worker emitted non-UTF-8 bytes: {exc}",
+            verification_status="unknown",
+            observer_comparison_status="unknown",
+            returncode=proc.returncode,
+            stderr=stderr_clean,
+            limits=limits_dict,
+            probe_elapsed_s=elapsed if mode == "probe" else None,
+        )
+
     if not raw_stdout:
         return _make_worker_error_record(
             case,
@@ -1621,14 +1909,14 @@ def _invoke_worker_subprocess(
             verification_status="unknown",
             observer_comparison_status="unknown",
             returncode=proc.returncode,
-            stderr=proc.stderr.strip(),
+            stderr=stderr_clean,
             limits=limits_dict,
             probe_elapsed_s=elapsed if mode == "probe" else None,
         )
 
     try:
         parsed = json.loads(raw_stdout)
-    except json.JSONDecodeError as exc:
+    except (json.JSONDecodeError, ValueError) as exc:
         return _make_worker_error_record(
             case,
             routine,
@@ -1638,7 +1926,7 @@ def _invoke_worker_subprocess(
             verification_status="unknown",
             observer_comparison_status="unknown",
             returncode=proc.returncode,
-            stderr=proc.stderr.strip(),
+            stderr=stderr_clean,
             limits=limits_dict,
             probe_elapsed_s=elapsed if mode == "probe" else None,
         )
@@ -1653,7 +1941,7 @@ def _invoke_worker_subprocess(
             verification_status="unknown",
             observer_comparison_status="unknown",
             returncode=proc.returncode,
-            stderr=proc.stderr.strip(),
+            stderr=stderr_clean,
             limits=limits_dict,
             probe_elapsed_s=elapsed if mode == "probe" else None,
         )
@@ -1679,7 +1967,7 @@ def _invoke_worker_subprocess(
             verification_status="unknown",
             observer_comparison_status="unknown",
             returncode=proc.returncode,
-            stderr=proc.stderr.strip(),
+            stderr=stderr_clean,
             provenance=(
                 parsed.get("provenance")
                 if isinstance(parsed.get("provenance"), dict)
@@ -1835,7 +2123,7 @@ def _parse_int_list(raw: str) -> tuple[int, ...]:
 
 def _record_failed(record: dict[str, Any]) -> bool:
     status = record.get("status")
-    if status in CENSORED_STATUSES:
+    if isinstance(status, str) and status in CENSORED_STATUSES:
         return False
     if status != "completed":
         return True
@@ -2204,7 +2492,11 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
 
     all_records = growth_records + timing_records + probe_records
     failed_count = sum(1 for rec in all_records if _record_failed(rec))
-    censored_count = sum(1 for rec in all_records if rec.get("status") in CENSORED_STATUSES)
+    censored_count = sum(
+        1
+        for rec in all_records
+        if isinstance(rec.get("status"), str) and rec["status"] in CENSORED_STATUSES
+    )
     completed_count = sum(
         1 for rec in all_records if not _record_failed(rec) and rec.get("status") == "completed"
     )
