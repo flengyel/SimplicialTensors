@@ -105,22 +105,25 @@ zero-dimensional shapes such as `0x0`, `0x3`, and `3x0`.
 - **Worker reply validation and error diagnostics:** Growth, timing, and probe
   subprocesses share one worker execution and validation path. Subprocess
   output is captured as raw bytes and decoded as strict UTF-8 so non-UTF-8
-  bytes, invalid JSON, unrepresentable integers (such as `10**400`), or
-  non-object replies become `worker_error` records (`error_stage:
-  "worker_reply_parse"`) without aborting the parent. Every field is
-  type-checked before membership, arithmetic, or float conversion—rejecting
-  lists/objects as statuses, booleans or floats in integer dimensions, counts,
-  or indices (including nested `input_id.shape`, `repetition`, and
-  `failed_repetitions`), and nonfinite or nonnumeric timing/RSS values.
+  bytes, invalid JSON, or non-object replies become `worker_error` records
+  with `error_stage: "worker_reply_parse"` without aborting the parent. Valid
+  JSON containing a huge decimal integer (such as `10**400` in `wall_times_s`
+  or `peak_rss_kib`) decodes as JSON and is then rejected during validation
+  (`error_stage: "worker_reply_validation"`) when conversion to a finite
+  IEEE-754 float overflows. Every field is type-checked before membership,
+  arithmetic, or float conversion—rejecting lists/objects as statuses,
+  booleans or floats in integer dimensions, counts, or indices (including
+  nested `input_id.shape`, `repetition`, and `failed_repetitions`), and
+  nonfinite or nonnumeric timing/RSS values.
   A reply counts as completed only when it supplies consistent identity
   (`case`, `family`, `routine`, `shape`, `digest`, `input_id`), rank/nullity
   consistency, verification flags, expected observer comparison status,
-  provenance, exact nonnegative integer peak/final bit lengths (respecting
-  inapplicable `null`, unobserved `"unknown"`, control unobservable inverse
-  peaks, Smith- vs HNF-based `integral_kernel` transform fields, empty
-  `nullity == 0` kernels with `finals.kernel == 0`, and bit-stop peak
-  consistency), exact RSS KiB/MiB rounding agreement
-  (`round(peak_rss_kib / 1024.0, 3)`), `rss_scope`,
+  provenance, exact nonnegative integer peak/final bit lengths satisfying the
+  measured dominance inequalities below (respecting inapplicable `null`,
+  unobserved `"unknown"`, control unobservable inverse peaks, Smith- vs
+  HNF-based `integral_kernel` transform fields, empty `nullity == 0` kernels
+  with `finals.kernel == 0`, and bit-stop peak consistency), exact RSS
+  KiB/MiB rounding agreement (`round(peak_rss_kib / 1024.0, 3)`), `rss_scope`,
   `retained_results_during_rss_sample: true`, and all eight `timing_scope`
   boolean flags (`includes_import`, `includes_generator`,
   `includes_input_assembly`, `includes_warmup`, `includes_verification`,
@@ -134,6 +137,28 @@ zero-dimensional shapes such as `0x0`, `0x3`, and `3x0`.
   `verification_status` of `"skipped"` or `"unknown"`, reserving `"failed"`
   for rejected mathematical outputs. Valid sibling records before and after a
   bad worker are preserved in the same report.
+- **Measured peak and final dominance inequalities:** For an $m \times n$
+  input matrix $A$ with maximum entry bit length $b(A)$ (`0` if empty or all
+  zero), every completed growth or probe record must satisfy:
+  1. `peaks.working >= b(A)` (and `peaks.working == 0` when $b(A) = 0$).
+  2. Every observed transform or inverse starts at an identity matrix of
+     dimension $m$ (left) or $n$ (right), so its observed peak is $\ge 1$ in
+     positive dimension and `0` in dimension `0`.
+  3. For `column_hnf` and `smith_normal_form`, `finals.form <= peaks.working`
+     with `finals.form > 0` iff $\operatorname{rank}_{\mathbb Q} A > 0$; each
+     returned unimodular transform or inverse has bit length $\ge 1$ in
+     positive dimension (`0` in dimension `0`) and fits its own observed peak
+     whenever that peak is an integer (never comparing against `"unknown"`).
+  4. For `integral_kernel`, the returned basis $K$ consists of columns of the
+     right transform $V$, so `finals.form == finals.kernel <= peaks.right`
+     with `finals.kernel > 0` iff $z = n - \operatorname{rank}_{\mathbb Q} A > 0$
+     (not bounded by `peaks.working`, so $0_{3\times 4}$ and $0\times 3$ remain
+     valid with `peaks.working == 0` and `finals.kernel == peaks.right == 1`).
+  5. When `--max-bits` is active, no completed observed peak may exceed
+     `max_bits`; at a bit stop (`censored_bits`), the exceeded matrix peak
+     equals `observed_lower_bound_bits > max_bits` while all other sampled
+     observed peaks stay $\le \text{max\_bits}$ and satisfy the input/identity
+     lower bounds (preserving partial observations at a step-0 input stop).
 - **Source identity and `--expected-impl-rev`:** Driver and implementation
   provenance are recorded separately (paths, SHA-256 digests, Git revisions,
   dirty flags, tracked status, blob match, and `*_source_identity_status`),
@@ -219,5 +244,6 @@ Measurements hold only for the recorded inputs, seeds, sizes, Python/NumPy/SymPy
 versions, loaded implementation revision, and hardware; no universal runtime or
 coefficient-growth bound follows from these finite runs. Local worker reply
 validation detects malformed or inconsistent replies from local workers; it
-does not establish cryptographic authenticity or re-prove an unobserved
-computation. Keep timing thresholds out of CI.
+does not establish cryptographic authenticity, re-prove an unobserved
+computation, or reconstruct an entire unreported execution from peak values.
+Keep timing thresholds out of CI.
