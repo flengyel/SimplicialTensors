@@ -54,7 +54,7 @@ outputs, and interpretation. Useful starting points are the
 - [Lifting a weight-25 Curtis source at five](research/curtis_moore_lifts_at_five.md)
 - [The weight-125 Curtis boundary in the one-cut quotient](research/curtis_one_cut_at_five.md)
 - [Prime-weight tensor Lie homology from a permutation module](research/prime_weight_tensor_lie_homology.md)
-- [Four unstable sphere groups and one order at the prime two](research/unstable_sphere_groups_at_two.md)
+- [Five unstable sphere groups at the prime two](research/unstable_sphere_groups_at_two.md)
 
 The [manuscript guide](../tex/README.md) identifies the drivers, build commands,
 ancillary computations, and submission packages.

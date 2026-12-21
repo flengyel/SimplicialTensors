@@ -135,7 +135,7 @@ its dependencies, output, and known execution or interpretation limits.
 - `experiments/sagemath_normalized_tensor_homology.py` — Exact tensor and relative horn homology over rational or prime fields using SymPy. See [sagemath_normalized_tensor_homology](experiments/sagemath_normalized_tensor_homology.md).
 - `experiments/shape_generator.py` — Bounded shape enumeration ordered by degree, axis count, and offset sum. See [shape_generator](experiments/shape_generator.md).
 - `experiments/simplicial_permutation_group.py` — Finite checks of cycle deletion under vertex removal. See [simplicial_permutation_group](experiments/simplicial_permutation_group.md).
-- `experiments/sphere_adams_comparison.py` — Verifies the chart inputs for four unstable sphere groups and a fifth group order at two. See [the comparison guide](experiments/sphere_adams_comparison.md).
+- `experiments/sphere_adams_comparison.py` — Verifies the chart inputs for five unstable sphere groups at two. See [the comparison guide](experiments/sphere_adams_comparison.md).
 - `experiments/sphere_tensor_fibers.py` — Counts normalized tensor words by fibers, checks signed marked-face coefficients, and verifies two torsion cycles in Lie powers. See [the fiber experiment](experiments/sphere_tensor_fibers.md).
 - `experiments/tensor_lie_comparisons.py` — [First cohomology with Lie coefficients](experiments/tensor_lie_comparisons.md).
 - `experiments/three_by_three_kernels.py` — Enumerates all 512 binary three-by-three matrices and counts the degree-zero kernel planes on the maximal-rank locus. See [three_by_three_kernels](experiments/three_by_three_kernels.md).

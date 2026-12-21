@@ -66,7 +66,7 @@ def suspend(chart, source, target_sphere):
 
 def check_tails(charts):
     cases = {(sphere, stem) for sphere in SPHERES for stem in (32, 33, 34)}
-    cases.update({(14, 32), (14, 33), (29, 19), (36, 33), (36, 34), (19, 25), (27, 25)})
+    cases.update({(31, 18), (14, 32), (14, 33), (29, 19), (36, 33), (36, 34), (19, 25), (27, 25)})
     for name in charts[2]:
         n, stem, filtration = bidegree(name)
         if (n, stem) in cases:
@@ -196,7 +196,43 @@ def check_s15_extension(charts, grades):
     assert suspend(last, "15_33_7", 36) == ("36_33_7",)
 
 
+def check_s16_extension(charts, grades):
+    """Check the graded inputs only. The order of a lift requires a separate proof."""
+    last = charts[8]
+    assert sorted(bidegree(x)[2] for x in grades[31, 18]) == [2, 3, 4, 10]
+    assert not incident_differentials(last, 31, {18}, "drtarget")
+    assert all(not incident_differentials(chart, 31, {18}, "nulldif")
+               for chart in charts.values())
+    assert sorted(bidegree(x)[2] for x in grades[36, 33]) == [3, 4, 7, 16, 17]
+
+    # E is injective on every graded layer. The same is then true on the group.
+    images = {"4_0": "4_1", "4_1": "4_2", "5_0": "5_1", "5_1": "5_2",
+              "6": "6", "7": "7", "12": "12", "16": "16", "17": "17"}
+    assert set(grades[15, 33]) == {f"15_33_{key}" for key in images}
+    for source, target in images.items():
+        assert targets(last[f"15_33_{source}"], "E") == (f"16_33_{target}",)
+    for f in (7, 16, 17):
+        assert suspend(last, f"15_33_{f}", 36) == (f"36_33_{f}",)
+    assert not suspend(last, "15_33_12", 36)
+    assert targets(last["15_33_12"], "H") == ("29_19_11",)
+
+    assert targets(last["16_33_3"], "H") == ("31_18_2",)
+    assert targets(last["16_33_11"], "H") == ("31_18_10",)
+    assert not targets(last["16_33_11"], "h0target")
+    assert targets(last["31_18_2"], "h0target") == ("31_18_3",)
+    assert targets(last["31_18_3"], "h0target") == ("31_18_4",)
+
+    # The two nonzero contributions in filtration six cancel over F_2.
+    # This puts 8x in F^7. No zero in the chart by itself implies 8x = 0.
+    assert sorted(targets(last["16_33_3"], "h0target")) == ["16_33_4_0", "16_33_4_1"]
+    for i in (0, 1):
+        assert targets(last[f"16_33_4_{i}"], "h0target") == (f"16_33_5_{i}",)
+        assert targets(last[f"16_33_5_{i}"], "h0target") == ("16_33_6",)
+
+
 def main():
+    if not __debug__:
+        raise SystemExit("Chart verification needs assertions. Run Python without -O.")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="directory containing E2_76.csv through E8_76.csv")
     args = parser.parse_args()
@@ -212,12 +248,14 @@ def main():
     check_stem_33(charts, grades)
     check_stem_34(charts, grades)
     check_s15_extension(charts, grades)
+    check_s16_extension(charts, grades)
     print("Verified chart inputs for:")
     print("  pi_43(S^10) at 2: Z/4 + (Z/2)^3")
     print("  pi_44(S^11) at 2: Z/8 + (Z/2)^4")
     print("  pi_44(S^10) at 2: Z/8 + (Z/2)^3")
     print("  pi_48(S^15) at 2: Z/8 + Z/4 + (Z/2)^4")
-    print("  pi_49(S^16) at 2: order 2^13")
+    print("  pi_49(S^16) at 2: Z/8 + Z/8 + Z/4 + (Z/2)^5 (order 2^13)")
+    print("The extension proof is in docs/research/unstable_sphere_groups_at_two.md.")
 
 
 if __name__ == "__main__":

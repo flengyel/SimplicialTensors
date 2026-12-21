@@ -1,4 +1,4 @@
-# Four unstable sphere groups and one order at the prime two
+# Five unstable sphere groups at the prime two
 
 Write $G_{n,s}$ for the 2-primary part of $\pi_{n+s}(S^n)$ and $C_j$ for the cyclic group of order $j$. Comparison of Jake Francis Baer's unstable Adams charts with known adjacent and stable groups gives the following values.
 
@@ -8,7 +8,9 @@ Write $G_{n,s}$ for the 2-primary part of $\pi_{n+s}(S^n)$ and $C_j$ for the cyc
 | $G_{10,34}$ | $2^6$ | $C_8\oplus C_2^3$ |
 | $G_{11,33}$ | $2^7$ | $C_8\oplus C_2^4$ |
 | $G_{15,33}$ | $2^9$ | $C_8\oplus C_4\oplus C_2^4$ |
-| $G_{16,33}$ | $2^{13}$ | Undetermined here |
+| $G_{16,33}$ | $2^{13}$ | $C_8^2\oplus C_4\oplus C_2^5$ |
+
+For $G_{16,33}$ the chart comparison gives the order. The [extension argument](#splitting-the-extension-on-the-16-sphere) determines the cyclic factors by evaluating a James–Hopf invariant one sphere lower.
 
 The charts and their accompanying article supply the differential and composition data. The comparison uses the 32-stem calculations of Miyauchi and Mukai and the stable calculations of Isaksen, Wang and Xu. The [reproduction instructions](../experiments/sphere_adams_comparison.md) identify the chart revision and the rows used below. [Baer, §§2 and 4](https://arxiv.org/html/2609.23984v1) · [Miyauchi and Mukai](https://doi.org/10.1007/s40590-016-0154-2) · [32-stem list with generators, Appendix B](https://arxiv.org/html/2610.28447v3) · [Isaksen, Wang and Xu, Table 1.1](https://arxiv.org/html/2001.04511)
 
@@ -56,3 +58,81 @@ In $G_{15,33}$ the subgroup $F^{13}=F^{16}$ injects into the stable group. Conse
 The two filtration-4 classes are indexed by `15_33_4_0` and `15_33_4_1`. Choose a lift $x$ of the first as a suspension from $S^{14}$, so $H(x)=0$. Its two successive nonzero $h_0$ products detect $4x$ in filtration 6. Then $8x\in F^7$, and both comparison maps kill $8x$. Thus $x$ has order eight. The source of the suspension survives since Baer's order for $G_{14,33}$ equals the order of its $E_8$ page. [Suspension and multiplication rows](https://github.com/jfbaer/adams-ehp/blob/765bf2f13b8022a7e3c016ba419d778b9a8901df/charts/data/E8_76.csv#L15517-L15523) · [Baer, Table 2](https://arxiv.org/html/2609.23984v1#S4)
 
 Choose a lift $y$ of the second filtration-4 class. Its nonzero double is detected in filtration 5, and $4y$ lies in $F^7$ because the next $h_0$ product vanishes. Write $G_{29,19}=\langle a\rangle\oplus\langle b\rangle\cong C_2\oplus C_8$ with $a$ detected in filtration 3 and $b$ in filtration 9. Such generators exist because the filtration-9 class supports the two $h_0$ products in the stable order-eight tower. The James–Hopf image of $y$ has the form $a+kb$. Exactness forces $P(a+kb)=0$ in $G_{14,32}$. The four $E_8$ classes for $G_{29,19}$ and the eight for $G_{14,32}$ exhaust the respective known orders. Thus the nonzero $P$ on $E_8$ from filtration 10 of $G_{29,19}$ to filtration 12 of $G_{14,32}$ implies $2P(b)\ne0$. In particular $P(b)$ has order at least four. Since $P(a)$ has order at most two, $k$ is even. Thus $H(4y)=0$, and stabilization also kills $4y$. Injectivity on $F^7$ gives $4y=0$. The classes of $x,y,2x,2y,4x$ form bases of the successive quotients of $G_{15,33}$ of the quotient by $F^7$, with filtrations $4,4,5,5,6$. Therefore $\langle x\rangle\oplus\langle y\rangle\oplus F^7=G_{15,33}$. [Nonzero $P$ on the double of the stable generator](https://github.com/jfbaer/adams-ehp/blob/765bf2f13b8022a7e3c016ba419d778b9a8901df/charts/data/E8_76.csv#L12067) · [Stable stem 19, Table 1.1](https://arxiv.org/html/2001.04511)
+
+## Splitting the extension on the 16-sphere
+
+The 2-primary part of $\pi_{49}(S^{16})$ is $C_8^2\oplus C_4\oplus C_2^5$. The issue is whether a lift of a generator of order eight can have order sixteen. The first two graded doublings are nonzero. The third vanishes. To determine the actual eightfold multiple, desuspend it once and compute its James–Hopf invariant on the 15-sphere.
+
+Write $\mathrm{st}$ for stabilization and $H_n$ for the James–Hopf map out of $S^n$. Put
+
+$$
+A=G_{15,33},\qquad B=G_{16,33},\qquad C=G_{31,18}=(\pi_{18}^{\mathrm s})_{(2)}\cong C_8\oplus C_2.
+$$
+
+### The short exact sequence
+
+On the surviving classes of $A$, suspension has the following values in $B$. Subscripts distinguish the basis elements at a repeated filtration in [Baer's chart](https://github.com/jfbaer/adams-ehp/blob/765bf2f13b8022a7e3c016ba419d778b9a8901df/charts/data/E8_76.csv#L15522-L15528).
+
+$$
+\begin{array}{c|ccccccccc}
+ A&4_0&4_1&5_0&5_1&6&7&12&16&17\\
+ E&4_1&4_2&5_1&5_2&6&7&12&16&17
+\end{array}
+$$
+
+Every nonzero element keeps its exact filtration. In particular $E$ is injective and $EA\cap F^fB=E(F^fA)$.
+
+Take lifts $x,y\in B$ of the classes in filtrations $3,11$. The [Hopf image of $x$](https://github.com/jfbaer/adams-ehp/blob/765bf2f13b8022a7e3c016ba419d778b9a8901df/charts/data/E8_76.csv#L14874) is detected in filtration 2 and the [image of $y$](https://github.com/jfbaer/adams-ehp/blob/765bf2f13b8022a7e3c016ba419d778b9a8901df/charts/data/E8_76.csv#L19731) in filtration 10. The four classes of $C$ in filtrations $2,3,4,10$ exhaust its known order. The two successive $h_0$ products from filtration 2 show that $\alpha=H_{16}x$ has order eight, with $4\alpha$ detected in filtration 4. Thus $H_{16}y$ generates a complementary group of order two. Exactness of EHP gives
+
+$$
+ 0\longrightarrow A\xrightarrow{E} B\xrightarrow{H_{16}}C\longrightarrow0.
+$$
+
+The $h_0$ product from filtration 11 vanishes, so $2y\in F^{13}B=F^{16}B$. This subgroup stabilizes injectively. The [stable 33-stem at two](https://arxiv.org/pdf/2001.04511#page=12) has exponent two, so $2y=0$.
+
+### The possible eightfold multiple
+
+On the graded group of $B$ the $h_0$ products from filtration 3 are
+
+$$
+ 3\longmapsto 4_0+4_1\longmapsto 5_0+5_1\longmapsto 6+6=0.
+$$
+
+Thus $8x\in F^7B$. As $H_{16}(8x)=0$, there is a unique $u\in F^7A$ such that $Eu=8x$. It satisfies $\mathrm{st}(u)=0$. The stable kernel on $F^7A$ has order two. Indeed, the filtration-7 class stabilizes nontrivially, the filtration-12 class has zero graded stable image, and $F^{16}A$ maps isomorphically onto the stable part in filtrations 16 and 17. A unique correction in $F^{16}A$ cancels the stable image of a lift at filtration 12. The corrected lift has nonzero $H_{15}$ by the [filtration-12 Hopf row](https://github.com/jfbaer/adams-ehp/blob/765bf2f13b8022a7e3c016ba419d778b9a8901df/charts/data/E8_76.csv#L20713). It remains to prove $H_{15}u=0$.
+
+Choose the sign of the Whitehead square $w=[\iota_{16},\iota_{16}]$ so that $H_{16}w=2\iota_{31}$. Since $\alpha$ is a suspension, $H_{16}(w\alpha)=2\alpha$. For some $b\in A$ we obtain
+
+$$
+ 2x=w\alpha+Eb,\qquad 8x=w(4\alpha)+E(4b).
+$$
+
+The group $4A$ has order two. The tower $4_0\to5_0\to6$ in $A$ shows that the fourth multiple of a suspension from $S^{14}$ generates it. Thus $H_{15}(4b)=0$. It suffices that $w(4\alpha)$ be a double suspension.
+
+### A consequence of Mukai's desuspension theorem
+
+In fact $w(4\alpha)$ is a triple suspension. Apply [Mukai, *Determination of the order of the P-image by Toda brackets*, Proposition 2.2(1)](https://arxiv.org/pdf/0904.1006#page=9) with his $n=12$, $i=45$. By Freudenthal take $\gamma\in\pi_{44}(S^{26})_{(2)}$ with $E^5\gamma=\alpha$. It is a suspension of order eight. The input to the proposition is $\xi=4\gamma$ in $\pi_{i-1}(S^{2n+2})_{(2)}$. Write $M^{25}=S^{24}\cup_2 e^{25}$. The coextension $\widetilde\eta_{24}:S^{26}\to M^{25}$ has [order four](https://arxiv.org/pdf/0904.1006#page=6). Precomposition by $\gamma$ is additive. We have $n\equiv0\bmod4$, $i\le4n$, $2\xi=0$ and
+
+$$
+ \widetilde\eta_{24}\xi=(4\widetilde\eta_{24})\gamma=0.
+$$
+
+Mukai gives $\delta\in\pi_{46}(S^{13})_{(2)}$ with $P(E^7\xi)=E^3\delta$. Now $E^7\xi=E^2(4\alpha)$ in $\pi_{51}(S^{33})_{(2)}$. The [EHP boundary](https://math.mit.edu/~hrm/papers/lectures-905-906.pdf#page=252) (Miller, Theorem 70.6 and the paragraph following it) is induced by $\Omega^2 S^{33}\to S^{16}$, whose restriction to the bottom sphere is the Whitehead square up to sign. Hence $P(E^2(4\alpha))=\pm w(4\alpha)$.
+
+Consequently $u=\pm E^2\delta+4b$ by injectivity of $E$. Both terms have zero $H_{15}$, so $u=0$. The lifts $x,y$ have orders eight and two. They define a section on the two generators of $C$, proving
+
+$$
+ G_{16,33}\cong G_{15,33}\oplus C_8\oplus C_2
+ \cong C_8^2\oplus C_4\oplus C_2^5 .
+$$
+
+### Direct proof of the required double suspension
+
+For a proof using only the James fibration and a mod-two Moore space, put $M^j=S^{j-1}\cup_2 e^j$ and let $q_j:M^j\to S^j$ collapse the bottom cell. Write $\alpha=E\beta$ with $\beta:S^{48}\to S^{30}$ itself a suspension. The stable cofiber sequence for the degree-two map on $S^{29}$ lifts $4\beta$ along $q_{30}$ because $8\beta=0$. Realize the lift by a suspension $g:S^{48}\to M^{30}$ with $q_{30}g=4\beta$. Indeed $M^{29}$ is 27-connected and $47\le54$, so the stable lift desuspends to $S^{47}\to M^{29}$, and the equality in $\pi_{48}(S^{30})_{(2)}$ is stable.
+
+For any based $X$, the [James fibration](https://www.sas.rochester.edu/mth/sites/doug-ravenel/mypapers/ehp.pdf#page=4) induces the operation $H_n:[\Sigma X,S^n]\to[\Sigma X,S^{2n-1}]$. Its kernel consists of suspensions. As $q_{31}=E q_{30}$, we have $H_{16}(w q_{31})=(2\iota_{31})q_{31}=0$ by the cofiber sequence. Apply $[M^{30},-]$ to $S^{15}\to\Omega S^{16}\to\Omega S^{31}$ to obtain $v:M^{30}\to S^{15}$ with $Ev=wq_{31}$.
+
+The restriction of $H_{15}v:M^{30}\to S^{29}$ to the bottom cell has degree annihilated by two in $\mathbb Z_{(2)}$. Thus $H_{15}v=cq_{30}$ for $c\in\pi_{30}(S^{29})_{(2)}\cong C_2$. Since $g$ is a suspension, $H_{15}(vg)=(H_{15}v)g$. Since $\beta$ is a suspension, $c(4\beta)=(4c)\beta=0$. Therefore $E(vg)=w(4\alpha)$ and $H_{15}(vg)=0$, as required.
+
+### Scope of the calculation
+
+[Yang and Wu, p. 5](https://arxiv.org/pdf/2406.08621#page=5) explicitly describe the range $10\le n\le27$ as work in progress by Y. Hirato, T. Miyauchi, J. Mukai and J. Yang. [Baer, Table 3](https://github.com/jfbaer/adams-ehp/blob/765bf2f13b8022a7e3c016ba419d778b9a8901df/paper/E8_bounds_true.tex#L242-L244) gives $11\le\log_2|G_{16,33}|\le13$. [Baer, §1.4](https://github.com/jfbaer/adams-ehp/blob/765bf2f13b8022a7e3c016ba419d778b9a8901df/paper/lambda.tex#L231-L233) also announces joint work with Balderrama, Belmont and Isaksen on the metastable groups through stem 66. That range includes the present case. The comparison with the 32-stem fixes the order before the extension argument. The calculation here makes no claim of priority.

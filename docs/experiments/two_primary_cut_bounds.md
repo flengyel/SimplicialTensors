@@ -31,13 +31,13 @@ For another instance, take $(r,q,W)=(6,9,8)$. The maximizing profile $(8,8,8,8,8
 
 Write $H=\pi_{q+1}(S^{r+1})_{(2)}$ and let $C_j$ denote the cyclic group of order $j$. The table uses the lowest occupied Adams filtration $f$ from the [Adams and EHP calculations](../research/unstable_sphere_groups_at_two.md). An entry $t$ in the column for $kH$ means that every $k$-fold multiple has zero image in $Q_t$. The last column is a sufficient cutoff for detecting any element of exact filtration $f$. The two results bound the first cutoff detecting such a class. Computing the [ordinary lower central differential](baer_integral_lambda.md) and [enumerating its tensor representatives](baer_higher_coefficients.md) sharpen these lower bounds. For example, in $\pi_{49}(S^{16})$ the restricted-weight comparison by itself gives $Q_{97}$ through $Q_{284}$, and the ordinary calculation improves the lower end to $Q_{127}$.
 
-| Group | Structure or order | $f$ | $H$ zero through | $2H$ zero through | $4H$ zero through | Filtration $f$ detected by |
+| Group | Structure | $f$ | $H$ zero through | $2H$ zero through | $4H$ zero through | Filtration $f$ detected by |
 |---|---|---:|---:|---:|---:|---:|
 | $\pi_{43}(S^{10})_{(2)}$ | $C_4\oplus C_2^3$ | 6 | $Q_{180}$ | $Q_{846}$ | $4H=0$ | $Q_{16594}$ |
 | $\pi_{44}(S^{10})_{(2)}$ | $C_8\oplus C_2^3$ | 6 | $Q_{174}$ | $Q_{825}$ | $Q_{3575}$ | $Q_{16564}$ |
 | $\pi_{44}(S^{11})_{(2)}$ | $C_8\oplus C_2^4$ | 5 | $Q_{222}$ | $Q_{1036}$ | $Q_{4445}$ | $Q_{4404}$ |
 | $\pi_{48}(S^{15})_{(2)}$ | $C_8\oplus C_4\oplus C_2^4$ | 4 | $Q_{83}$ | $Q_{426}$ | $Q_{1917}$ | $Q_{1399}$ |
-| $\pi_{49}(S^{16})_{(2)}$ | $2^{13}$ | 3 | $Q_{96}$ | — | — | $Q_{284}$ |
+| $\pi_{49}(S^{16})_{(2)}$ | $C_8^2\oplus C_4\oplus C_2^5$ | 3 | $Q_{96}$ | — | — | $Q_{284}$ |
 
 **Comparison of the two lower central series.** Let $A_r$ be the abelianization of $G=F[S^r]$. Write $\gamma_j$ for the ordinary lower central subgroups of $G$ and $\Gamma_j$ for the mod-two restricted lower central subgroups. The image of $\pi_q\Gamma_{2^f}$ in $H$ is the $f$th unstable Adams filtration at two. In the five cases in the table, let $w$ be the least power of two such that $rw\ge q$. The first three rows have $w=8$ and the other two have $w=4$. In every case $q>rw/2$ and $2^f\ge 2w$. We claim that every class in $H$ lifts to $\pi_q\gamma_{2w}$ at two. [Bousfield and Curtis, §2](https://math.mit.edu/~hrm/palestine/bousfield-curtis-spectral-sequence.pdf#page=2) · [Baer on the two constructions, §2](https://arxiv.org/html/2609.23984v1#S2) · [Pavutnitskiy and Wu on Milnor's construction](https://arxiv.org/pdf/1703.03960#page=12)
 
