@@ -1300,6 +1300,10 @@ def _validate_peaks(
     *,
     routine: str,
     inverse_peak_observable: Any,
+    shape: tuple[int, int],
+    input_bits: int,
+    max_bits: int | None = None,
+    enforce_dominance: bool = False,
     is_bit_stop: bool = False,
     censored_at_init: bool = False,
     exceeded_matrix: str | None = None,
@@ -1310,6 +1314,7 @@ def _validate_peaks(
     if not isinstance(peaks, dict) or set(peaks.keys()) != set(REQUIRED_PEAK_KEYS):
         return "Missing or malformed peaks dictionary."
 
+    m, n = shape
     working = peaks["working"]
     left = peaks["left"]
     right = peaks["right"]
@@ -1385,6 +1390,27 @@ def _validate_peaks(
         elif right_inv != "unknown":
             return "integral_kernel unobservable peaks.right_inverse must be 'unknown'."
 
+    if enforce_dominance or is_bit_stop:
+        if working < input_bits:
+            return f"peaks.working ({working}) is smaller than input max bit length ({input_bits})."
+        if input_bits == 0 and working != 0:
+            return f"Zero input must keep peaks.working=0 (got {working})."
+        for peak_key, dim in (
+            ("left", m),
+            ("left_inverse", m),
+            ("right", n),
+            ("right_inverse", n),
+        ):
+            val = peaks[peak_key]
+            if _is_nonneg_int(val):
+                if dim > 0 and val < 1:
+                    return (
+                        f"peaks.{peak_key} ({val}) must be positive in positive "
+                        f"dimension {dim} (starts at identity)."
+                    )
+                if dim == 0 and val != 0:
+                    return f"peaks.{peak_key} ({val}) must be 0 in dimension 0."
+
     if is_bit_stop:
         if not isinstance(exceeded_matrix, str) or exceeded_matrix not in OBSERVER_MATRIX_TO_PEAK_KEY:
             return f"censored_bits exceeded_matrix {exceeded_matrix!r} is not a recognized observer matrix."
@@ -1397,6 +1423,24 @@ def _validate_peaks(
                 f"censored_bits peaks.{peak_key} ({peak_val!r}) disagrees with "
                 f"observed_lower_bound_bits ({observed_lower_bound_bits!r})."
             )
+        if max_bits is not None:
+            for other_key in REQUIRED_PEAK_KEYS:
+                if other_key == peak_key:
+                    continue
+                other_val = peaks[other_key]
+                if _is_nonneg_int(other_val) and other_val > max_bits:
+                    return (
+                        f"censored_bits peaks.{other_key} ({other_val}) exceeds "
+                        f"max_bits ({max_bits}) for a non-exceeded matrix."
+                    )
+    elif enforce_dominance and max_bits is not None:
+        for peak_key in REQUIRED_PEAK_KEYS:
+            peak_val = peaks[peak_key]
+            if _is_nonneg_int(peak_val) and peak_val > max_bits:
+                return (
+                    f"Completed peaks.{peak_key} ({peak_val}) exceeds configured "
+                    f"max_bits ({max_bits})."
+                )
     return None
 
 
@@ -1405,11 +1449,14 @@ def _validate_finals(
     *,
     routine: str,
     peaks: dict[str, Any],
+    shape: tuple[int, int],
+    rank: int,
     nullity: int,
     status: str,
 ) -> str | None:
     if not isinstance(finals, dict) or set(finals.keys()) != set(REQUIRED_FINAL_KEYS):
         return "Missing or malformed finals dictionary."
+    m, n = shape
     form = finals["form"]
     kernel = finals["kernel"]
     lt = finals["left_transform"]
@@ -1425,16 +1472,62 @@ def _validate_finals(
             return "column_hnf finals must report kernel=None, left_transform=None, left_inverse=None."
         if not _is_nonneg_int(rt) or not _is_nonneg_int(ri):
             return "column_hnf finals right_transform and right_inverse must be exact nonnegative integers."
+        if status == "completed":
+            if form > peaks["working"]:
+                return f"column_hnf finals.form ({form}) exceeds peaks.working ({peaks['working']})."
+            if (rank > 0) != (form > 0):
+                return f"column_hnf finals.form ({form}) disagrees with rank ({rank})."
+            if rt > peaks["right"]:
+                return f"column_hnf finals.right_transform ({rt}) exceeds peaks.right ({peaks['right']})."
+            if (n > 0) != (rt > 0):
+                return f"column_hnf finals.right_transform ({rt}) disagrees with column dimension {n}."
+            if (n > 0) != (ri > 0):
+                return f"column_hnf finals.right_inverse ({ri}) disagrees with column dimension {n}."
+            if _is_nonneg_int(peaks["right_inverse"]) and ri > peaks["right_inverse"]:
+                return (
+                    f"column_hnf finals.right_inverse ({ri}) exceeds "
+                    f"peaks.right_inverse ({peaks['right_inverse']})."
+                )
     elif routine == "smith_normal_form":
         if kernel is not None:
             return "smith_normal_form finals.kernel must be None."
         if not all(_is_nonneg_int(v) for v in (lt, rt, li, ri)):
             return "smith_normal_form transform and inverse finals must be exact nonnegative integers."
+        if status == "completed":
+            if form > peaks["working"]:
+                return f"smith_normal_form finals.form ({form}) exceeds peaks.working ({peaks['working']})."
+            if (rank > 0) != (form > 0):
+                return f"smith_normal_form finals.form ({form}) disagrees with rank ({rank})."
+            if lt > peaks["left"]:
+                return f"smith_normal_form finals.left_transform ({lt}) exceeds peaks.left ({peaks['left']})."
+            if (m > 0) != (lt > 0):
+                return f"smith_normal_form finals.left_transform ({lt}) disagrees with row dimension {m}."
+            if (m > 0) != (li > 0):
+                return f"smith_normal_form finals.left_inverse ({li}) disagrees with row dimension {m}."
+            if _is_nonneg_int(peaks["left_inverse"]) and li > peaks["left_inverse"]:
+                return (
+                    f"smith_normal_form finals.left_inverse ({li}) exceeds "
+                    f"peaks.left_inverse ({peaks['left_inverse']})."
+                )
+            if rt > peaks["right"]:
+                return f"smith_normal_form finals.right_transform ({rt}) exceeds peaks.right ({peaks['right']})."
+            if (n > 0) != (rt > 0):
+                return f"smith_normal_form finals.right_transform ({rt}) disagrees with column dimension {n}."
+            if (n > 0) != (ri > 0):
+                return f"smith_normal_form finals.right_inverse ({ri}) disagrees with column dimension {n}."
+            if _is_nonneg_int(peaks["right_inverse"]) and ri > peaks["right_inverse"]:
+                return (
+                    f"smith_normal_form finals.right_inverse ({ri}) exceeds "
+                    f"peaks.right_inverse ({peaks['right_inverse']})."
+                )
     else:
         if not _is_nonneg_int(kernel) or kernel != form:
             return "integral_kernel finals.kernel must be an exact nonnegative integer equal to finals.form."
-        if status == "completed" and nullity == 0 and kernel != 0:
-            return "Completed integral_kernel with nullity 0 must report finals.kernel=0."
+        if status == "completed":
+            if kernel > peaks["right"]:
+                return f"integral_kernel finals.kernel ({kernel}) exceeds peaks.right ({peaks['right']})."
+            if (nullity > 0) != (kernel > 0):
+                return f"integral_kernel finals.kernel ({kernel}) disagrees with nullity ({nullity})."
         left_used = peaks["left"] is not None
         expected_left = "unknown" if left_used else None
         if lt != expected_left or li != expected_left:
@@ -1566,6 +1659,9 @@ def _validate_worker_record(
                 record.get("peaks"),
                 routine=routine,
                 inverse_peak_observable=record.get("inverse_peak_observable"),
+                shape=case.shape,
+                input_bits=max_bit_length(case.rows),
+                max_bits=max_bits,
                 is_bit_stop=True,
                 censored_at_init=at_init,
                 exceeded_matrix=exc_mat,
@@ -1650,6 +1746,10 @@ def _validate_worker_record(
             record.get("peaks"),
             routine=routine,
             inverse_peak_observable=record.get("inverse_peak_observable"),
+            shape=case.shape,
+            input_bits=max_bit_length(case.rows),
+            max_bits=max_bits,
+            enforce_dominance=(status == "completed"),
         )
         if peak_err is not None:
             return peak_err
@@ -1657,6 +1757,8 @@ def _validate_worker_record(
             record.get("finals"),
             routine=routine,
             peaks=record["peaks"],
+            shape=case.shape,
+            rank=rank,
             nullity=nullity,
             status=status,
         )

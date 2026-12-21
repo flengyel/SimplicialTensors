@@ -1680,3 +1680,300 @@ def test_degree_one_incidence_case_shape_digest_and_kernel_in_both_suites() -> N
         ok, rank = bench._verify_output("integral_kernel", case.to_matrix_input(), K)
         assert ok is True and rank == 2 and K.shape == (3, 1)
         assert K.tolist() in ([[1], [1], [1]], [[-1], [-1], [-1]])
+
+
+@pytest.mark.parametrize(
+    ("routine", "label", "mutator"),
+    [
+        ("integral_kernel", "peaks_working_0", lambda d: d["peaks"].__setitem__("working", 0)),
+        ("integral_kernel", "peaks_working_1", lambda d: d["peaks"].__setitem__("working", 1)),
+        ("integral_kernel", "peaks_right_0", lambda d: d["peaks"].__setitem__("right", 0)),
+        ("integral_kernel", "peaks_right_inv_0", lambda d: d["peaks"].__setitem__("right_inverse", 0)),
+        ("column_hnf", "finals_form_99", lambda d: d["finals"].__setitem__("form", 99)),
+        ("column_hnf", "finals_form_0_rank_pos", lambda d: d["finals"].__setitem__("form", 0)),
+        ("column_hnf", "finals_rt_99", lambda d: d["finals"].__setitem__("right_transform", 99)),
+        ("column_hnf", "finals_rt_0_dim_pos", lambda d: d["finals"].__setitem__("right_transform", 0)),
+        ("column_hnf", "finals_ri_99", lambda d: d["finals"].__setitem__("right_inverse", 99)),
+        ("column_hnf", "finals_ri_0_dim_pos", lambda d: d["finals"].__setitem__("right_inverse", 0)),
+        ("smith_normal_form", "finals_form_99", lambda d: d["finals"].__setitem__("form", 99)),
+        ("smith_normal_form", "finals_lt_99", lambda d: d["finals"].__setitem__("left_transform", 99)),
+        ("smith_normal_form", "finals_rt_99", lambda d: d["finals"].__setitem__("right_transform", 99)),
+        ("smith_normal_form", "finals_li_99", lambda d: d["finals"].__setitem__("left_inverse", 99)),
+        ("smith_normal_form", "finals_ri_99", lambda d: d["finals"].__setitem__("right_inverse", 99)),
+        ("smith_normal_form", "peaks_left_0", lambda d: d["peaks"].__setitem__("left", 0)),
+    ],
+)
+def test_validate_peak_and_final_dominance_rejects_contradictions(
+    routine: str, label: str, mutator
+) -> None:
+    case = bench.build_dense_cases((3,), (1,))[0]
+    valid = bench.measure_growth(case, routine, check_observer_invariance=True)
+    assert (
+        bench._validate_worker_record(
+            valid,
+            mode="growth",
+            case=case,
+            routine=routine,
+            expected_impl_rev=None,
+            check_observer_invariance=True,
+        )
+        is None
+    )
+    mutated = copy.deepcopy(valid)
+    mutator(mutated)
+    err = bench._validate_worker_record(
+        mutated,
+        mode="growth",
+        case=case,
+        routine=routine,
+        expected_impl_rev=None,
+        check_observer_invariance=True,
+    )
+    assert err is not None, (routine, label)
+
+
+def test_validate_peak_dominance_edge_shapes_control_and_max_bits() -> None:
+    smoke = {c.name: c for c in bench.build_smoke_cases()}
+    # Zero 3x4, 0x3, 3x0, 0x0, tall full-column-rank 5x3, and positive-nullity wide 3x5.
+    for name in (
+        "zero_3x4",
+        "empty_0x3",
+        "empty_3x0",
+        "zero_0x0",
+        "tall_5x3_full",
+        "wide_3x5_dep",
+    ):
+        case = smoke[name]
+        for routine in bench.DEFAULT_ROUTINES:
+            rec = bench.measure_growth(case, routine, check_observer_invariance=True)
+            assert (
+                bench._validate_worker_record(
+                    rec,
+                    mode="growth",
+                    case=case,
+                    routine=routine,
+                    expected_impl_rev=None,
+                    check_observer_invariance=True,
+                )
+                is None
+            ), (name, routine)
+
+    # Zero 3x4 and 0x3: working peak 0, kernel basis 1 bit <= right peak 1.
+    for zname in ("zero_3x4", "empty_0x3"):
+        zcase = smoke[zname]
+        krec = bench.measure_growth(zcase, "integral_kernel", check_observer_invariance=True)
+        assert krec["peaks"]["working"] == 0
+        assert krec["peaks"]["right"] == 1
+        assert krec["finals"]["kernel"] == 1
+
+        # Zero input with nonzero working peak must fail.
+        bad_work = copy.deepcopy(krec)
+        bad_work["peaks"]["working"] = 1
+        assert bench._validate_worker_record(
+            bad_work, mode="growth", case=zcase, routine="integral_kernel",
+            expected_impl_rev=None, check_observer_invariance=True,
+        ) is not None
+
+        # Positive nullity with zero kernel final or kernel > right peak must fail.
+        bad_k0 = copy.deepcopy(krec)
+        bad_k0["finals"]["form"] = 0
+        bad_k0["finals"]["kernel"] = 0
+        assert bench._validate_worker_record(
+            bad_k0, mode="growth", case=zcase, routine="integral_kernel",
+            expected_impl_rev=None, check_observer_invariance=True,
+        ) is not None
+
+        bad_k2 = copy.deepcopy(krec)
+        bad_k2["finals"]["form"] = 2
+        bad_k2["finals"]["kernel"] = 2
+        assert bench._validate_worker_record(
+            bad_k2, mode="growth", case=zcase, routine="integral_kernel",
+            expected_impl_rev=None, check_observer_invariance=True,
+        ) is not None
+
+    # Dimension-0 transform peak must be 0, not positive.
+    c3x0 = smoke["empty_3x0"]
+    rec_3x0 = bench.measure_growth(c3x0, "column_hnf", check_observer_invariance=True)
+    assert rec_3x0["peaks"]["right"] == 0 and rec_3x0["finals"]["right_transform"] == 0
+    bad_3x0 = copy.deepcopy(rec_3x0)
+    bad_3x0["peaks"]["right"] = 1
+    assert bench._validate_worker_record(
+        bad_3x0, mode="growth", case=c3x0, routine="column_hnf",
+        expected_impl_rev=None, check_observer_invariance=True,
+    ) is not None
+
+    # Unobserved ("unknown") inverse peaks on historical control Smith are not compared against finals.
+    case_3 = bench.build_dense_cases((3,), (1,))[0]
+    sm_ctrl = bench.measure_growth(case_3, "smith_normal_form", check_observer_invariance=True)
+    sm_ctrl["inverse_peak_observable"] = False
+    sm_ctrl["peaks"]["left_inverse"] = "unknown"
+    sm_ctrl["peaks"]["right_inverse"] = "unknown"
+    assert bench._validate_worker_record(
+        sm_ctrl, mode="growth", case=case_3, routine="smith_normal_form",
+        expected_impl_rev=None, check_observer_invariance=True,
+    ) is None
+
+    # Completed record with peak > max_bits must be rejected.
+    hnf_3 = bench.measure_growth(case_3, "column_hnf", max_bits=32768, check_observer_invariance=False)
+    assert bench._validate_worker_record(
+        hnf_3, mode="growth", case=case_3, routine="column_hnf",
+        expected_impl_rev=None, check_observer_invariance=False, max_bits=1,
+    ) is not None
+
+
+def test_cli_peak_dominance_contradictions_siblings_and_probe(tmp_path: Path) -> None:
+    case = bench.build_dense_cases((3,), (1,))[0]
+    base_by_routine = {
+        r: bench.measure_growth(case, r, check_observer_invariance=True)
+        for r in bench.DEFAULT_ROUTINES
+    }
+    cli_cases = [
+        ("integral_kernel", "work0", lambda d: d["peaks"].__setitem__("working", 0)),
+        ("integral_kernel", "work1", lambda d: d["peaks"].__setitem__("working", 1)),
+        ("integral_kernel", "right0", lambda d: d["peaks"].__setitem__("right", 0)),
+        ("column_hnf", "form99", lambda d: d["finals"].__setitem__("form", 99)),
+        ("column_hnf", "rt99", lambda d: d["finals"].__setitem__("right_transform", 99)),
+        ("column_hnf", "ri99", lambda d: d["finals"].__setitem__("right_inverse", 99)),
+        ("smith_normal_form", "form99", lambda d: d["finals"].__setitem__("form", 99)),
+        ("smith_normal_form", "li99", lambda d: d["finals"].__setitem__("left_inverse", 99)),
+    ]
+    for routine, tag, mut in cli_cases:
+        rec = copy.deepcopy(base_by_routine[routine])
+        mut(rec)
+        jf = tmp_path / f"{routine}_{tag}.json"
+        jf.write_text(json.dumps(rec), encoding="utf-8")
+        w = tmp_path / f"w_{routine}_{tag}.sh"
+        w.write_text(f"#!/bin/sh\ncat >/dev/null\ncat '{jf}'\n", encoding="utf-8")
+        w.chmod(w.stat().st_mode | stat.S_IXUSR)
+        p = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "experiments.integer_linalg_benchmarks",
+                "--suite",
+                "dense",
+                "--sizes",
+                "1",
+                "--seeds",
+                "3",
+                "--routines",
+                routine,
+                "--skip-timing",
+                "--impl-python",
+                str(w),
+                "--no-write",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        assert p.returncode == 1, (routine, tag, p.stderr)
+        rep = json.loads(p.stdout)
+        assert rep["overall_status"] == "failed"
+        assert rep["summary"] == {"total_records": 1, "completed": 0, "censored": 0, "failed": 1}
+        g = rep["growth"][0]
+        assert g["status"] == "worker_error"
+        assert g["error_stage"] == "worker_reply_validation"
+        assert g["verified"] is None
+        assert g["verification_status"] == "unknown"
+        assert g["observer_comparison_status"] == "unknown"
+
+    # Mixed run preserving good siblings before and after a contradictory peak reply (both --no-write and saved).
+    repo_root = Path(__file__).resolve().parent.parent
+    bad_mid = tmp_path / "bad_peak_mid.py"
+    bad_mid.write_text(
+        f"#!{sys.executable}\n"
+        "import io, json, sys\n"
+        f"sys.path.insert(0, {str(repo_root)!r})\n"
+        "raw = sys.stdin.read()\n"
+        "payload = json.loads(raw)\n"
+        "sys.stdin = io.StringIO(raw)\n"
+        "from experiments import integer_linalg_benchmarks as bench\n"
+        "if payload['routine'] == 'smith_normal_form':\n"
+        "    case = bench.BenchmarkCase(payload['name'], payload['family'], tuple(payload['shape']), payload['rows'], payload['generator'])\n"
+        "    rec = bench.measure_growth(case, 'smith_normal_form', check_observer_invariance=True)\n"
+        "    rec['finals']['form'] = 99\n"
+        "    print(json.dumps(rec))\n"
+        "    raise SystemExit(0)\n"
+        "bench.main(sys.argv[2:])\n",
+        encoding="utf-8",
+    )
+    bad_mid.chmod(bad_mid.stat().st_mode | stat.S_IXUSR)
+    out_dir = tmp_path / "peak_runs"
+    for extra_args, use_file in (
+        (["--no-write"], False),
+        (["--output-dir", str(out_dir), "--tag", "peakmix"], True),
+    ):
+        p_mix = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "experiments.integer_linalg_benchmarks",
+                "--suite",
+                "dense",
+                "--sizes",
+                "1",
+                "--seeds",
+                "3",
+                "--routines",
+                "column_hnf,smith_normal_form,integral_kernel",
+                "--skip-timing",
+                "--impl-python",
+                str(bad_mid),
+                *extra_args,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+        assert p_mix.returncode == 1
+        if use_file:
+            files = list(out_dir.glob("run_*_dense_peakmix.json"))
+            assert len(files) == 1
+            rep_mix = json.loads(files[0].read_text(encoding="utf-8"))
+        else:
+            rep_mix = json.loads(p_mix.stdout)
+        assert rep_mix["overall_status"] == "failed"
+        assert rep_mix["summary"] == {"total_records": 3, "completed": 2, "censored": 0, "failed": 1}
+        by_r = {r["routine"]: r for r in rep_mix["growth"]}
+        assert by_r["column_hnf"]["status"] == "completed" and by_r["column_hnf"]["verified"] is True
+        assert by_r["smith_normal_form"]["status"] == "worker_error"
+        assert by_r["smith_normal_form"]["error_stage"] == "worker_reply_validation"
+        assert by_r["integral_kernel"]["status"] == "completed" and by_r["integral_kernel"]["verified"] is True
+
+    # Actual probe reply with contradictory finals.form=99 rejected with worker_reply_validation.
+    probe_rec = bench.run_bounded_probe_subprocess(3, 1, timeout_s=20.0)
+    assert probe_rec["status"] == "completed"
+    probe_rec["finals"]["form"] = 99
+    pf = tmp_path / "probe_form99.json"
+    pf.write_text(json.dumps(probe_rec), encoding="utf-8")
+    pw = tmp_path / "w_probe_form99.sh"
+    pw.write_text(f"#!/bin/sh\ncat >/dev/null\ncat '{pf}'\n", encoding="utf-8")
+    pw.chmod(pw.stat().st_mode | stat.S_IXUSR)
+    p_pr = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "experiments.integer_linalg_benchmarks",
+            "--suite",
+            "probe",
+            "--probe-seed",
+            "3",
+            "--probe-sizes",
+            "1",
+            "--impl-python",
+            str(pw),
+            "--no-write",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert p_pr.returncode == 1
+    rep_pr = json.loads(p_pr.stdout)
+    assert rep_pr["overall_status"] == "failed"
+    assert rep_pr["probes"][0]["status"] == "worker_error"
+    assert rep_pr["probes"][0]["error_stage"] == "worker_reply_validation"
