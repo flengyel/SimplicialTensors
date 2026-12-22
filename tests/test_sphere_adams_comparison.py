@@ -12,24 +12,40 @@ from experiments.baer_integral_lambda import d1, reduce_word
 from experiments.sphere_adams_comparison import (
     REP_A,
     REP_B,
+    REP_ETA,
+    REP_S14_A,
+    REP_S15_B,
     REP_T,
     REP_U,
     REP_V,
+    REP_X,
+    REP_XI,
     REP_Z,
+    WITNESS_Y,
     bidegree,
     check_hopf_chain_map,
     check_low_filtration_charts,
     check_s16_extension,
+    check_stem33_doubling_charts,
+    compute_functional_witnesses,
     compute_lambda_e2,
     encode_chain,
     equal_mod_boundaries,
+    find_boundary_primitive,
     hopf_map,
+    hopf_section,
     lambda_basis,
     lambda_differential,
     rank_with_extra_cycles,
     read_chart,
+    right_h0,
     suspend_chain,
+    verify_functional_witnesses,
+    verify_hopf_section_criterion,
     verify_lambda_low_filtration,
+    verify_primitive_witness,
+    verify_stem33_chain_identities,
+    verify_stem33_doubling,
 )
 
 
@@ -275,3 +291,275 @@ def test_python_optimize_flag_refuses_success_for_file_and_module(
         assert proc.returncode != 0
         assert "Verified chart inputs" not in proc.stdout
         assert "assertions" in (proc.stderr + proc.stdout).lower()
+
+
+def test_hopf_section_criterion_and_stem33_chain_identities() -> None:
+    verify_hopf_section_criterion(2, 65)
+    verify_stem33_chain_identities()
+    # Out-of-range or inadmissible tail words are rejected even when duplicated before XOR.
+    with pytest.raises(ValueError, match="first-index bound"):
+        hopf_section(16, [(31, 0), (31, 0)])
+    with pytest.raises(ValueError, match="not admissible"):
+        hopf_section(16, [(2, 5), (2, 5)])
+
+
+def test_stem33_doubling_ranks_primitives_and_functionals() -> None:
+    expected_full = {
+        (31, 18, 2): (1, 13, 65, 1, 11, 1),
+        (31, 18, 3): (13, 73, 233, 12, 60, 1),
+        (31, 18, 4): (80, 272, 636, 66, 204, 2),
+        (31, 18, 5): (313, 776, 1438, 239, 536, 1),
+        (14, 33, 4): (86, 865, 4700, 84, 780, 1),
+        (15, 33, 4): (100, 945, 4972, 97, 846, 2),
+        (15, 33, 5): (990, 5451, 20564, 892, 4557, 2),
+        (16, 33, 3): (4, 113, 962, 4, 108, 1),
+        (16, 33, 4): (113, 1018, 5205, 109, 906, 3),
+        (16, 33, 5): (1070, 5723, 21200, 958, 4761, 4),
+    }
+    expected_f6 = {
+        (15, 33, 6): (5952, 23315, 5007, 5008, 5008),
+        (16, 33, 6): (6265, 24091, 5246, 5247, 5247),
+    }
+    res = verify_stem33_doubling()
+
+    for key, expected in expected_full.items():
+        d = res.full[key]
+        assert (
+            d.source_dim,
+            d.middle_dim,
+            d.target_dim,
+            d.rank_in,
+            d.rank_out,
+            d.dim_e2,
+        ) == expected, key
+
+    for key, (es, em, er, era, erab) in expected_f6.items():
+        inc = res.incoming_f6[key]
+        assert (inc.source_dim, inc.middle_dim, *res.f6_ranks[key]) == (
+            es,
+            em,
+            er,
+            era,
+            erab,
+        ), key
+
+    # Confirm explicit primitives Y, SY, W independently.
+    assert REP_XI == hopf_section(16, REP_ETA) and REP_X == right_h0(REP_XI)
+    assert res.primitive_y == WITNESS_Y and len(res.primitive_y) == 4
+    assert lambda_differential(res.primitive_y) == right_h0(REP_ETA, 3)
+    assert res.primitive_sy == hopf_section(16, WITNESS_Y) and len(res.primitive_sy) == 4
+    assert lambda_differential(res.primitive_sy) == right_h0(REP_XI, 3)
+    assert len(res.primitive_w) > 0
+    assert res.primitive_w.issubset(set(lambda_basis(15, 34, 5)))
+    assert lambda_differential(res.primitive_w) == right_h0(REP_S15_B, 2)
+
+    # Small explicit 2-term functional witness for xi on S^16(33,3).
+    assert res.functionals[(16, 33, 3)] == (frozenset({(15, 11, 7), (15, 15, 3)}),)
+
+
+def test_witness_negative_controls_and_pre_cancellation_membership() -> None:
+    d31_5 = compute_lambda_e2(31, 18, 5)
+    d16_3 = compute_lambda_e2(16, 33, 3)
+    d15_4 = compute_lambda_e2(15, 33, 4)
+
+    r3_eta = right_h0(REP_ETA, 3)
+    assert verify_primitive_witness(d31_5, WITNESS_Y, r3_eta) == WITNESS_Y
+
+    # 1. Corrupted primitives: dropped term, extra valid term, out-of-space word, duplicated out-of-space word.
+    dropped_y = set(WITNESS_Y) - {(19, 0, 0, 0)}
+    with pytest.raises(AssertionError, match="Primitive witness failed"):
+        verify_primitive_witness(d31_5, dropped_y, r3_eta)
+
+    extra_word = next(w for w in d31_5.source_basis if w not in WITNESS_Y and d1(w))
+    with pytest.raises(AssertionError, match="Primitive witness failed"):
+        verify_primitive_witness(d31_5, set(WITNESS_Y) | {extra_word}, r3_eta)
+
+    out_of_space_src = (31, 0, 0, 0)
+    assert out_of_space_src not in d31_5.source_index
+    with pytest.raises(ValueError, match="not in the stated basis"):
+        verify_primitive_witness(d31_5, list(WITNESS_Y) + [out_of_space_src], r3_eta)
+    # Duplicated out-of-space word must be rejected BEFORE XOR cancellation can hide it.
+    with pytest.raises(ValueError, match="not in the stated basis"):
+        verify_primitive_witness(
+            d31_5, list(WITNESS_Y) + [out_of_space_src, out_of_space_src], r3_eta
+        )
+
+    # Non-boundary target returns None from find_boundary_primitive.
+    assert find_boundary_primitive(d16_3, REP_XI) is None
+
+    # 2. Functional negative controls: wrong coefficient breaking l D_- = 0 or breaking l_i(c_j) = delta_ij.
+    good_xi_func = frozenset({(15, 11, 7), (15, 15, 3)})
+    verify_functional_witnesses(d16_3, [good_xi_func], [REP_XI])
+
+    # Dropping (15, 15, 3) breaks l D_- = 0 on incoming word (15, 19).
+    with pytest.raises(AssertionError, match="l_i D_- = 0"):
+        verify_functional_witnesses(d16_3, [frozenset({(15, 11, 7)})], [REP_XI])
+
+    # Functional in ker(D_-^T) with a wrong pairing coefficient (l0 ^ l1 pairs 1 with both A and B).
+    a15 = suspend_chain(REP_S14_A, 15)
+    b15 = REP_S15_B
+    f0, f1 = compute_functional_witnesses(d15_4, [a15, b15])
+    with pytest.raises(AssertionError, match="pairing with cycle"):
+        verify_functional_witnesses(d15_4, [f0 ^ f1, f1], [a15, b15])
+
+    # Out-of-space word and duplicated out-of-space word in a functional rejected BEFORE cancellation.
+    out_of_space_mid = (16, 10, 7)
+    assert out_of_space_mid not in d16_3.middle_index
+    with pytest.raises(ValueError, match="not in the stated basis"):
+        verify_functional_witnesses(d16_3, [list(good_xi_func) + [out_of_space_mid]], [REP_XI])
+    with pytest.raises(ValueError, match="not in the stated basis"):
+        verify_functional_witnesses(
+            d16_3,
+            [list(good_xi_func) + [out_of_space_mid, out_of_space_mid]],
+            [REP_XI],
+        )
+
+    # 3. Genuine boundary, repeated classes, dependent classes, noncycle, and out-of-space cycle rejected.
+    genuine_bdry = d1((15, 19))
+    with pytest.raises(AssertionError, match="dependent modulo"):
+        compute_functional_witnesses(d16_3, [genuine_bdry])
+    with pytest.raises(AssertionError, match="dependent modulo"):
+        compute_functional_witnesses(d15_4, [a15, a15])
+    with pytest.raises(AssertionError, match="dependent modulo"):
+        compute_functional_witnesses(d15_4, [a15, b15, a15 ^ b15])
+
+    noncycle = frozenset({(12, 7, 7, 7)})
+    assert lambda_differential(noncycle) != frozenset()
+    with pytest.raises(AssertionError, match="not a cycle"):
+        compute_functional_witnesses(d15_4, [noncycle])
+
+    with pytest.raises(ValueError, match="not in the stated basis"):
+        compute_functional_witnesses(d16_3, [[out_of_space_mid, out_of_space_mid, (15, 11, 7)]])
+    with pytest.raises(ValueError, match="not in the stated basis"):
+        rank_with_extra_cycles(d16_3, [[out_of_space_mid, out_of_space_mid, (15, 11, 7)]])
+
+
+def _synthetic_stem33_doubling_charts():
+    """Minimal synthetic E2..E8 tables matching all 10 E2 counts and page-by-page §4 maps."""
+    def make_page(page: int) -> dict[str, dict[str, str]]:
+        t_16_6 = "16_33_6_1" if page == 2 else "16_33_6"
+        t_31_4 = "31_18_4_1" if page == 2 else "31_18_4"
+        t_15_6 = "15_33_6_0" if page == 2 else "15_33_6"
+        t_16_5_susp = "16_33_5_3" if page == 2 else "16_33_5_2"
+        rows: dict[str, dict[str, str]] = {}
+
+        def row(name: str, *, E: str = "", H: str = "", h0target: str = "") -> None:
+            rows[name] = {"name": name, "E": E, "H": H, "h0target": h0target}
+
+        row("31_18_2", h0target="31_18_3")
+        row("31_18_3", h0target=t_31_4)
+        row(t_31_4)
+        if page == 2:
+            row("31_18_4_0")
+            row("31_18_5")
+        row("29_19_3")
+        row("14_33_4", E="15_33_4_0")
+        row("15_33_4_0", E="16_33_4_1", h0target="15_33_5_0")
+        row("15_33_4_1", E="16_33_4_2", H="29_19_3", h0target="15_33_5_1")
+        row("15_33_5_0", h0target=t_15_6)
+        row("15_33_5_1", E=t_16_5_susp, h0target="")
+        row(t_15_6)
+        row("16_33_3", H="31_18_2", h0target="16_33_4_0;16_33_4_1")
+        row("16_33_4_0", H="31_18_3", h0target="16_33_5_0")
+        row("16_33_4_1", h0target="16_33_5_1")
+        row("16_33_4_2", h0target=t_16_5_susp)
+        row("16_33_5_0", H=t_31_4, h0target=t_16_6)
+        row("16_33_5_1", h0target=t_16_6)
+        row(t_16_5_susp)
+        if page == 2:
+            row("16_33_5_2")
+        row(t_16_6)
+        return rows
+
+    return {page: make_page(page) for page in range(2, 9)}
+
+
+def test_synthetic_stem33_doubling_charts_and_regressions() -> None:
+    stem33 = verify_stem33_doubling()
+    charts = _synthetic_stem33_doubling_charts()
+    check_stem33_doubling_charts(charts, stem33)
+
+    # 1. Changed branch on an intermediate page (E5).
+    for name, col, val in (
+        ("16_33_3", "h0target", "16_33_4_0"),
+        ("16_33_3", "H", ""),
+        ("15_33_5_1", "h0target", "15_33_6"),
+        ("16_33_5_0", "H", ""),
+        ("16_33_4_2", "h0target", "16_33_5_1"),
+        ("15_33_4_1", "H", ""),
+        ("14_33_4", "E", "15_33_4_1"),
+    ):
+        c = _synthetic_stem33_doubling_charts()
+        c[5][name][col] = val
+        with pytest.raises(AssertionError):
+            check_stem33_doubling_charts(c, stem33)
+
+    # 2. Omitted target row.
+    for page, omitted in (
+        (2, "31_18_4_1"),
+        (5, "16_33_6"),
+        (6, "29_19_3"),
+        (4, "15_33_6"),
+    ):
+        c = _synthetic_stem33_doubling_charts()
+        del c[page][omitted]
+        with pytest.raises(AssertionError):
+            check_stem33_doubling_charts(c, stem33)
+
+    # 3. Collapsed pair (on E2 multiplicity or on map targets).
+    c_e2 = _synthetic_stem33_doubling_charts()
+    del c_e2[2]["31_18_4_0"]
+    with pytest.raises(AssertionError):
+        check_stem33_doubling_charts(c_e2, stem33)
+
+    c_susp = _synthetic_stem33_doubling_charts()
+    c_susp[4]["15_33_4_1"]["E"] = "16_33_4_1"
+    with pytest.raises(AssertionError):
+        check_stem33_doubling_charts(c_susp, stem33)
+
+    # 4. Page-two suffix used on a later page (even when both row and references use it).
+    for page, old_name, p2_suffix, refs in (
+        (3, "16_33_6", "16_33_6_1", [("16_33_5_0", "h0target"), ("16_33_5_1", "h0target")]),
+        (4, "31_18_4", "31_18_4_1", [("31_18_3", "h0target"), ("16_33_5_0", "H")]),
+        (5, "15_33_6", "15_33_6_0", [("15_33_5_0", "h0target")]),
+        (6, "16_33_5_2", "16_33_5_3", [("15_33_5_1", "E"), ("16_33_4_2", "h0target")]),
+    ):
+        c = _synthetic_stem33_doubling_charts()
+        c[page][p2_suffix] = c[page].pop(old_name)
+        c[page][p2_suffix]["name"] = p2_suffix
+        for src, col in refs:
+            c[page][src][col] = p2_suffix
+        with pytest.raises(AssertionError):
+            check_stem33_doubling_charts(c, stem33)
+
+
+def test_print_witnesses_cli_and_optimize_rejection() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    for cmd in (
+        [sys.executable, str(repo_root / "experiments" / "sphere_adams_comparison.py"), "--print-witnesses"],
+        [sys.executable, "-m", "experiments.sphere_adams_comparison", "--print-witnesses"],
+    ):
+        proc = subprocess.run(
+            cmd,
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
+        assert proc.returncode == 0, proc.stderr
+        assert "Y in C_31(19,4)" in proc.stdout
+        assert "W in C_15(34,5)" in proc.stdout
+        assert "[(15, 11, 7), (15, 15, 3)]" in proc.stdout
+
+    proc_opt = subprocess.run(
+        [sys.executable, "-O", "-m", "experiments.sphere_adams_comparison", "--print-witnesses"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert proc_opt.returncode != 0
+    assert "Verified stem-33" not in proc_opt.stdout
+    assert "assertions" in (proc_opt.stderr + proc_opt.stdout).lower()

@@ -5,7 +5,9 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable
 import csv
 from dataclasses import dataclass
+from functools import cache
 from hashlib import sha1
+from math import comb
 from pathlib import Path
 
 if __package__:
@@ -42,6 +44,29 @@ REP_B = frozenset({(7, 9, 11, 7)})
 REP_Z = REP_A ^ REP_B
 REP_T = frozenset({(15, 5, 7, 7)})
 
+STEM_33_FULL_BIDEGREES = (
+    (31, 18, 2),
+    (31, 18, 3),
+    (31, 18, 4),
+    (31, 18, 5),
+    (14, 33, 4),
+    (15, 33, 4),
+    (15, 33, 5),
+    (16, 33, 3),
+    (16, 33, 4),
+    (16, 33, 5),
+)
+STEM_33_INCOMING_ONLY_BIDEGREES = (
+    (15, 33, 6),
+    (16, 33, 6),
+)
+REP_ETA = frozenset({(11, 7)})
+REP_XI = frozenset({(15, 11, 7)})
+REP_X = frozenset({(15, 11, 7, 0)})
+REP_S14_A = frozenset({(12, 7, 7, 7), (8, 7, 11, 7)})
+REP_S15_B = frozenset({(6, 9, 11, 7), (10, 9, 7, 7), (14, 5, 7, 7)})
+WITNESS_Y = frozenset({(15, 1, 1, 2), (15, 2, 2, 0), (15, 4, 0, 0), (19, 0, 0, 0)})
+
 
 def _require(condition: bool, message: str = "") -> None:
     if not condition:
@@ -49,19 +74,19 @@ def _require(condition: bool, message: str = "") -> None:
 
 
 @dataclass(frozen=True)
-class LambdaE2Data:
-    """Exact mod-two lambda-algebra chain dimensions and ranks at one (n, s, f)."""
+class LambdaIncomingData:
+    """Exact mod-two lambda-algebra incoming differential D_- : C_n(s+1,f-1) -> C_n(s,f)."""
 
     n: int
     stem: int
     filtration: int
     source_basis: tuple[tuple[int, ...], ...]
     middle_basis: tuple[tuple[int, ...], ...]
-    target_basis: tuple[tuple[int, ...], ...]
+    source_index: dict[tuple[int, ...], int]
     middle_index: dict[tuple[int, ...], int]
-    target_index: dict[tuple[int, ...], int]
+    incoming_cols: tuple[int, ...]
     incoming_pivots: dict[int, int]
-    outgoing_pivots: dict[int, int]
+    incoming_pivots_with_comb: dict[int, tuple[int, int]]
 
     @property
     def source_dim(self) -> int:
@@ -72,12 +97,21 @@ class LambdaE2Data:
         return len(self.middle_basis)
 
     @property
-    def target_dim(self) -> int:
-        return len(self.target_basis)
-
-    @property
     def rank_in(self) -> int:
         return len(self.incoming_pivots)
+
+
+@dataclass(frozen=True)
+class LambdaE2Data(LambdaIncomingData):
+    """Exact mod-two lambda-algebra chain dimensions and ranks at one (n, s, f)."""
+
+    target_basis: tuple[tuple[int, ...], ...]
+    target_index: dict[tuple[int, ...], int]
+    outgoing_pivots: dict[int, int]
+
+    @property
+    def target_dim(self) -> int:
+        return len(self.target_basis)
 
     @property
     def rank_out(self) -> int:
@@ -88,6 +122,20 @@ class LambdaE2Data:
         return self.middle_dim - self.rank_out - self.rank_in
 
 
+@dataclass(frozen=True)
+class Stem33DoublingResult:
+    """Computed E2 groups, incoming filtration-6 data, primitives, and functional witnesses."""
+
+    full: dict[tuple[int, int, int], LambdaE2Data]
+    incoming_f6: dict[tuple[int, int, int], LambdaIncomingData]
+    primitive_y: frozenset[tuple[int, ...]]
+    primitive_sy: frozenset[tuple[int, ...]]
+    primitive_w: frozenset[tuple[int, ...]]
+    functionals: dict[tuple[int, int, int], tuple[frozenset[tuple[int, ...]], ...]]
+    f6_ranks: dict[tuple[int, int, int], tuple[int, int, int]]
+
+
+@cache
 def lambda_basis(n: int, stem: int, filtration: int) -> tuple[tuple[int, ...], ...]:
     """Full mod-two unstable lambda basis for C_n(stem, filtration), including even/zero endings."""
     if n < 1 or stem < 0 or filtration < 0:
@@ -108,15 +156,26 @@ def xor_terms(words: Iterable[tuple[int, ...]]) -> frozenset[tuple[int, ...]]:
     return frozenset(result)
 
 
+def _validate_words_in_space(
+    words: Iterable[tuple[int, ...]],
+    index: dict[tuple[int, ...], int],
+    label: str = "Word",
+) -> frozenset[tuple[int, ...]]:
+    """Check membership of every raw word BEFORE XOR cancellation can hide malformed inputs."""
+    raw = list(words)
+    for word in raw:
+        if word not in index:
+            raise ValueError(f"{label} {word} is not in the stated basis.")
+    return xor_terms(raw)
+
+
 def encode_chain(
     words: Iterable[tuple[int, ...]], index: dict[tuple[int, ...], int]
 ) -> int:
-    """Combine equal terms by XOR and encode into a bitset over ``index``."""
-    reduced = xor_terms(words)
+    """Validate membership before XOR cancellation and encode into a bitset over ``index``."""
+    reduced = _validate_words_in_space(words, index, label="Word")
     mask = 0
     for word in reduced:
-        if word not in index:
-            raise ValueError(f"Word {word} is not in the stated basis.")
         mask |= 1 << index[word]
     return mask
 
@@ -149,6 +208,37 @@ def gf2_echelon(
     return pivots
 
 
+def gf2_echelon_with_combinations(
+    columns: Iterable[int],
+) -> dict[int, tuple[int, int]]:
+    """Exact column echelon over F_2 tracking source-column combinations for primitives."""
+    pivots: dict[int, tuple[int, int]] = {}
+    for col_idx, value in enumerate(columns):
+        comb = 1 << col_idx
+        while value:
+            pivot = value.bit_length() - 1
+            if pivot in pivots:
+                piv_val, piv_comb = pivots[pivot]
+                value ^= piv_val
+                comb ^= piv_comb
+            else:
+                pivots[pivot] = (value, comb)
+                break
+    return pivots
+
+
+def gf2_rcef(pivots: dict[int, int]) -> dict[int, int]:
+    """Back-substitute column echelon pivots to Reduced Column Echelon Form over F_2."""
+    rcef = dict(pivots)
+    ordered = sorted(rcef)
+    for i, pivot in enumerate(ordered):
+        pivot_col = rcef[pivot]
+        for higher in ordered[i + 1 :]:
+            if (rcef[higher] >> pivot) & 1:
+                rcef[higher] ^= pivot_col
+    return rcef
+
+
 def gf2_in_span(column: int, pivots: dict[int, int]) -> bool:
     while column:
         pivot = column.bit_length() - 1
@@ -158,13 +248,23 @@ def gf2_in_span(column: int, pivots: dict[int, int]) -> bool:
     return True
 
 
-def compute_lambda_e2(n: int, stem: int, filtration: int) -> LambdaE2Data:
-    """Compute exact C_n(s+1,f-1) -> C_n(s,f) -> C_n(s-1,f+1) ranks and verify D_+ D_- = 0."""
+def _indices_from_mask(mask: int) -> list[int]:
+    indices: list[int] = []
+    while mask:
+        low = mask & -mask
+        indices.append(low.bit_length() - 1)
+        mask ^= low
+    return indices
+
+
+def compute_lambda_incoming(
+    n: int, stem: int, filtration: int, *, verify_d_squared: bool = True
+) -> LambdaIncomingData:
+    """Compute exact incoming differential D_- : C_n(s+1,f-1) -> C_n(s,f) without outgoing matrix."""
     source = lambda_basis(n, stem + 1, filtration - 1)
     middle = lambda_basis(n, stem, filtration)
-    target = lambda_basis(n, stem - 1, filtration + 1)
+    source_index = {word: i for i, word in enumerate(source)}
     middle_index = {word: i for i, word in enumerate(middle)}
-    target_index = {word: i for i, word in enumerate(target)}
 
     incoming_cols: list[int] = []
     for word in source:
@@ -174,14 +274,37 @@ def compute_lambda_e2(n: int, stem: int, filtration: int) -> LambdaE2Data:
             f"d1({word}) landed outside C_{n}({stem},{filtration})",
         )
         incoming_cols.append(encode_chain(terms, middle_index))
-        twice = lambda_differential(terms)
-        _require(
-            not twice,
-            f"D_+ D_-({word}) != 0 in C_{n}({stem},{filtration}): {twice}",
-        )
+        if verify_d_squared:
+            twice = lambda_differential(terms)
+            _require(
+                not twice,
+                f"D_+ D_-({word}) != 0 in C_{n}({stem},{filtration}): {twice}",
+            )
+
+    pivots_with_comb = gf2_echelon_with_combinations(incoming_cols)
+    incoming_pivots = {p: val for p, (val, _) in pivots_with_comb.items()}
+    return LambdaIncomingData(
+        n=n,
+        stem=stem,
+        filtration=filtration,
+        source_basis=source,
+        middle_basis=middle,
+        source_index=source_index,
+        middle_index=middle_index,
+        incoming_cols=tuple(incoming_cols),
+        incoming_pivots=incoming_pivots,
+        incoming_pivots_with_comb=pivots_with_comb,
+    )
+
+
+def compute_lambda_e2(n: int, stem: int, filtration: int) -> LambdaE2Data:
+    """Compute exact C_n(s+1,f-1) -> C_n(s,f) -> C_n(s-1,f+1) ranks and verify D_+ D_- = 0."""
+    incoming = compute_lambda_incoming(n, stem, filtration, verify_d_squared=True)
+    target = lambda_basis(n, stem - 1, filtration + 1)
+    target_index = {word: i for i, word in enumerate(target)}
 
     outgoing_cols: list[int] = []
-    for word in middle:
+    for word in incoming.middle_basis:
         terms = d1(word)
         _require(
             all(term in target_index for term in terms),
@@ -189,31 +312,65 @@ def compute_lambda_e2(n: int, stem: int, filtration: int) -> LambdaE2Data:
         )
         outgoing_cols.append(encode_chain(terms, target_index))
 
-    incoming_pivots = gf2_echelon(incoming_cols)
     outgoing_pivots = gf2_echelon(outgoing_cols)
     return LambdaE2Data(
         n=n,
         stem=stem,
         filtration=filtration,
-        source_basis=source,
-        middle_basis=middle,
+        source_basis=incoming.source_basis,
+        middle_basis=incoming.middle_basis,
+        source_index=incoming.source_index,
+        middle_index=incoming.middle_index,
+        incoming_cols=incoming.incoming_cols,
+        incoming_pivots=incoming.incoming_pivots,
+        incoming_pivots_with_comb=incoming.incoming_pivots_with_comb,
         target_basis=target,
-        middle_index=middle_index,
         target_index=target_index,
-        incoming_pivots=incoming_pivots,
         outgoing_pivots=outgoing_pivots,
     )
+
+
+def right_h0(
+    chain: Iterable[tuple[int, ...]], power: int = 1
+) -> frozenset[tuple[int, ...]]:
+    """Right multiplication R^power by lambda_0 (append ``power`` zeros on the right)."""
+    if power < 0:
+        raise ValueError(f"power must be nonnegative, got {power}")
+    if power == 0:
+        return xor_terms(chain)
+    suffix = (0,) * power
+    return xor_terms(word + suffix for word in xor_terms(chain))
+
+
+def hopf_section(
+    n: int, chain: Iterable[tuple[int, ...]]
+) -> frozenset[tuple[int, ...]]:
+    """Linear section S of H_n: prefix m = n - 1 to words in C_{2n-1}."""
+    if n < 2:
+        raise ValueError(f"hopf_section requires n >= 2, got {n}")
+    lead = n - 1
+    max_tail_first = 2 * lead
+    raw = list(chain)
+    for word in raw:
+        if word and word[0] > max_tail_first:
+            raise ValueError(
+                f"Tail word {word} exceeds C_{2 * n - 1} first-index bound {max_tail_first}."
+            )
+        for a, b in zip(word, word[1:]):
+            if b > 2 * a:
+                raise ValueError(f"Tail word {word} is not admissible.")
+    return xor_terms((lead,) + word for word in xor_terms(raw))
 
 
 def suspend_chain(
     chain: Iterable[tuple[int, ...]], target_n: int
 ) -> frozenset[tuple[int, ...]]:
     """Include admissible words into C_{target_n} by raising the first-index bound."""
-    reduced = xor_terms(chain)
-    for word in reduced:
+    raw = list(chain)
+    for word in raw:
         if word and word[0] > target_n - 1:
             raise ValueError(f"Word {word} exceeds first-index bound {target_n - 1}.")
-    return reduced
+    return xor_terms(raw)
 
 
 def hopf_map(
@@ -230,6 +387,300 @@ def hopf_map(
             else:
                 out.add(tail)
     return frozenset(out)
+
+
+def verify_hopf_section_criterion(min_n: int = 2, max_n: int = 65) -> None:
+    """Verify d(m) = 0 iff n = m + 1 is a power of two for min_n <= n <= max_n."""
+    for n in range(min_n, max_n + 1):
+        m = n - 1
+        empty_basis = lambda_basis(2 * n - 1, 0, 0)
+        _require(empty_basis == ((),), f"Expected empty word basis at S^{2*n-1}(0,0)")
+        unique_lift_basis = lambda_basis(n, m, 1)
+        _require(unique_lift_basis == ((m,),), f"Unexpected lift basis at S^{n}({m},1)")
+        _require(lambda_basis(n, m + 1, 0) == (), f"Unexpected incoming basis at S^{n}({m+1},0)")
+
+        lifted = hopf_section(n, empty_basis)
+        _require(lifted == frozenset({(m,)}), f"S(()) != ({m},) for n={n}")
+        _require(hopf_map(n, lifted) == frozenset({()}), f"H_{n}(S(())) != ()")
+
+        dm = d1((m,))
+        is_power_of_two = (n & (n - 1)) == 0
+        if is_power_of_two:
+            _require(not dm, f"Expected d({m})=0 for power of two n={n}, got {dm}")
+        else:
+            j = n & -n
+            _require(1 <= j <= m // 2, f"Expected j=2^v2({n})={j} <= {m//2}")
+            _require(comb(m - j, j) % 2 == 1, f"Expected odd C({m-j},{j}) for n={n}")
+            _require((m - j, j - 1) in dm, f"Expected ({m-j},{j-1}) in d({m}) for n={n}")
+            c_prev = set(lambda_basis(n - 1, m - 1, 2))
+            _require(dm.issubset(c_prev), f"d({m}) not contained in C_{n-1}({m-1},2)")
+            _require(
+                lambda_differential(lifted) != hopf_section(n, lambda_differential(empty_basis)),
+                f"Expected dS(()) != Sd(()) for non-power-of-two n={n}",
+            )
+
+
+def verify_stem33_chain_identities() -> None:
+    """Verify E, H_16, S, R chain identities, disjoint split on S^16, H_15 checks, and n=15 failure."""
+    # Check disjoint decomposition and E, H_16, S, R identities on stem-33 source and middle bases.
+    s16_spaces = (
+        (34, 2),
+        (33, 3),
+        (34, 3),
+        (33, 4),
+        (34, 4),
+        (33, 5),
+        (34, 5),
+        (33, 6),
+    )
+    for stem, filt in s16_spaces:
+        c16 = lambda_basis(16, stem, filt)
+        c15 = lambda_basis(15, stem, filt)
+        c31 = lambda_basis(31, stem - 15, filt - 1)
+
+        low_words = [w for w in c16 if w and w[0] < 15]
+        high_words = [w for w in c16 if w and w[0] == 15]
+        _require(set(low_words) == set(c15), f"Low words mismatch at S^16({stem},{filt})")
+        _require(
+            set(high_words) == set(hopf_section(16, c31)),
+            f"High words mismatch at S^16({stem},{filt})",
+        )
+        _require(
+            len(low_words) + len(high_words) == len(c16)
+            and set(low_words).isdisjoint(high_words),
+            f"Disjoint split failed at S^16({stem},{filt})",
+        )
+
+        # Avoid computing d1 on the 24,091-word filtration-6 middle basis (only incoming used there).
+        check_diff = filt < 6 or stem == 34
+
+        for w in c15:
+            ew = suspend_chain((w,), 16)
+            _require(hopf_map(16, ew) == frozenset(), f"H_16 E({w}) != 0")
+            _require(
+                right_h0(ew) == suspend_chain(right_h0((w,)), 16),
+                f"R E != E R on {w}",
+            )
+            if check_diff:
+                _require(
+                    lambda_differential(ew) == suspend_chain(lambda_differential((w,)), 16),
+                    f"d E != E d on {w}",
+                )
+
+        for w in c31:
+            sw = hopf_section(16, (w,))
+            _require(hopf_map(16, sw) == frozenset({w}), f"H_16 S({w}) != {w}")
+            _require(
+                right_h0(sw) == hopf_section(16, right_h0((w,))),
+                f"R S != S R on {w}",
+            )
+            if check_diff:
+                _require(
+                    lambda_differential(sw) == hopf_section(16, lambda_differential((w,))),
+                    f"d S != S d on {w}",
+                )
+
+        for w in c16:
+            _require(
+                right_h0(hopf_map(16, (w,))) == hopf_map(16, right_h0((w,))),
+                f"R H_16 != H_16 R on {w}",
+            )
+            if check_diff:
+                _require(
+                    hopf_map(16, d1(w)) == lambda_differential(hopf_map(16, (w,))),
+                    f"H_16 d != d H_16 on {w}",
+                )
+                _require(
+                    right_h0(d1(w)) == lambda_differential(right_h0((w,))),
+                    f"R d != d R on {w}",
+                )
+
+    # Check H_15 chain-map identity on the S^15 bases used in section 3.
+    for stem, filt in ((34, 3), (33, 4), (34, 4), (33, 5), (34, 5)):
+        c15 = lambda_basis(15, stem, filt)
+        tgt_out = set(lambda_basis(29, stem - 15, filt))
+        for w in c15:
+            lhs = hopf_map(15, d1(w))
+            rhs = lambda_differential(hopf_map(15, (w,)))
+            _require(lhs == rhs, f"H_15 d != d H_15 on {w}")
+            _require(lhs.issubset(tgt_out), f"H_15 d({w}) outside C_29({stem - 15},{filt})")
+
+    # Actual failure of d S = S d at n = 15 (both on the empty word and on u = (5, 7, 7)).
+    s15_empty = hopf_section(15, ((),))
+    _require(s15_empty == frozenset({(14,)}), "S_15(()) != (14,)")
+    _require(
+        lambda_differential(s15_empty) == frozenset({(13, 0), (11, 2), (7, 6)})
+        and hopf_section(15, lambda_differential(((),))) == frozenset(),
+        "Expected d S_15(()) != S_15 d(())",
+    )
+    s15_u = hopf_section(15, REP_U)
+    _require(
+        lambda_differential(s15_u) != hopf_section(15, lambda_differential(REP_U)),
+        "Expected d S_15(u) != S_15 d(u) at n=15",
+    )
+
+
+def verify_primitive_witness(
+    data: LambdaIncomingData,
+    raw_primitive: Iterable[tuple[int, ...]],
+    raw_target: Iterable[tuple[int, ...]],
+) -> frozenset[tuple[int, ...]]:
+    """Check membership BEFORE cancellation and independently verify d(primitive) == target."""
+    primitive = _validate_words_in_space(raw_primitive, data.source_index, label="Primitive word")
+    target = _validate_words_in_space(raw_target, data.middle_index, label="Target word")
+    actual = lambda_differential(primitive)
+    _require(
+        actual == target,
+        f"Primitive witness failed in C_{data.n}({data.stem},{data.filtration}): "
+        f"d(primitive) has {len(actual)} terms, target has {len(target)} terms.",
+    )
+    return primitive
+
+
+def find_boundary_primitive(
+    data: LambdaIncomingData, raw_target: Iterable[tuple[int, ...]]
+) -> frozenset[tuple[int, ...]] | None:
+    """Find an explicit admissible source primitive W with d(W) == target, or None if not a boundary."""
+    target = _validate_words_in_space(raw_target, data.middle_index, label="Target word")
+    value = encode_chain(target, data.middle_index)
+    comb = 0
+    while value:
+        pivot = value.bit_length() - 1
+        if pivot not in data.incoming_pivots_with_comb:
+            return None
+        piv_val, piv_comb = data.incoming_pivots_with_comb[pivot]
+        value ^= piv_val
+        comb ^= piv_comb
+    primitive = frozenset(data.source_basis[i] for i in _indices_from_mask(comb))
+    return verify_primitive_witness(data, primitive, target)
+
+
+def verify_functional_witnesses(
+    data: LambdaIncomingData,
+    raw_functionals: Iterable[Iterable[tuple[int, ...]]],
+    raw_cycles: Iterable[Iterable[tuple[int, ...]]],
+) -> tuple[frozenset[tuple[int, ...]], ...]:
+    """Independently verify l_i D_- = 0 on EVERY original incoming column and l_i(c_j) = delta_{ij}."""
+    func_list = [
+        _validate_words_in_space(f, data.middle_index, label="Functional word")
+        for f in raw_functionals
+    ]
+    cycle_list = [
+        _validate_words_in_space(c, data.middle_index, label="Cycle word")
+        for c in raw_cycles
+    ]
+    _require(
+        len(func_list) == len(cycle_list),
+        f"Expected {len(cycle_list)} functionals, got {len(func_list)}.",
+    )
+    cycle_masks: list[int] = []
+    for cyc in cycle_list:
+        diff = lambda_differential(cyc)
+        _require(
+            not diff,
+            f"Candidate {sorted(cyc)} is not a cycle: d = {sorted(diff)}",
+        )
+        cycle_masks.append(encode_chain(cyc, data.middle_index))
+
+    func_masks = [encode_chain(f, data.middle_index) for f in func_list]
+    for i, fmask in enumerate(func_masks):
+        for col_idx, col_mask in enumerate(data.incoming_cols):
+            if (fmask & col_mask).bit_count() % 2 != 0:
+                raise AssertionError(
+                    f"Functional {i} failed l_i D_- = 0 on incoming word "
+                    f"{data.source_basis[col_idx]} in C_{data.n}({data.stem},{data.filtration})."
+                )
+        for j, cmask in enumerate(cycle_masks):
+            expected = 1 if i == j else 0
+            actual = (fmask & cmask).bit_count() % 2
+            if actual != expected:
+                raise AssertionError(
+                    f"Functional {i} pairing with cycle {j} was {actual}, expected {expected}."
+                )
+    return tuple(func_list)
+
+
+def compute_functional_witnesses(
+    data: LambdaIncomingData,
+    raw_cycles: Iterable[Iterable[tuple[int, ...]]],
+    *,
+    rcef: dict[int, int] | None = None,
+) -> tuple[frozenset[tuple[int, ...]], ...]:
+    """Construct and independently verify dual linear functionals l_i with l_i D_- = 0 and l_i(c_j) = delta_{ij}."""
+    cycle_list = [
+        _validate_words_in_space(c, data.middle_index, label="Cycle word")
+        for c in raw_cycles
+    ]
+    cycle_masks: list[int] = []
+    for cyc in cycle_list:
+        diff = lambda_differential(cyc)
+        _require(
+            not diff,
+            f"Candidate {sorted(cyc)} is not a cycle: d = {sorted(diff)}",
+        )
+        cycle_masks.append(encode_chain(cyc, data.middle_index))
+
+    k = len(cycle_masks)
+    if k == 0:
+        return ()
+
+    rcef_map = rcef if rcef is not None else gf2_rcef(data.incoming_pivots)
+
+    # Reduce each cycle against RCEF so bit q (for non-pivot q) equals v_q(c_j).
+    residuals: list[int] = []
+    for cmask in cycle_masks:
+        res = cmask
+        for p, pcol in rcef_map.items():
+            if (res >> p) & 1:
+                res ^= pcol
+        residuals.append(res)
+
+    # Column-echelon the residuals to select k independent non-pivot rows q_0..q_{k-1}.
+    res_pivots = gf2_echelon(residuals)
+    _require(
+        len(res_pivots) == k,
+        f"Cycles are dependent modulo im(D_-) in C_{data.n}({data.stem},{data.filtration}): "
+        f"independent count {len(res_pivots)} < {k}.",
+    )
+    qs = sorted(res_pivots)
+
+    # Invert the k x k pairing matrix B[a, b] = v_{q_a}(c_b) over F_2.
+    aug: list[list[int]] = []
+    for a, q in enumerate(qs):
+        row = 0
+        for b in range(k):
+            if (residuals[b] >> q) & 1:
+                row |= 1 << b
+        aug.append([row, 1 << a])
+    for col in range(k):
+        piv_row = next(r for r in range(col, k) if (aug[r][0] >> col) & 1)
+        aug[col], aug[piv_row] = aug[piv_row], aug[col]
+        for r in range(k):
+            if r != col and ((aug[r][0] >> col) & 1):
+                aug[r][0] ^= aug[col][0]
+                aug[r][1] ^= aug[col][1]
+
+    # Build sparse basis functionals v_q in ker(D_-^T) directly from RCEF bit q.
+    vq_masks: dict[int, int] = {}
+    for q in qs:
+        mask = 1 << q
+        for p, pcol in rcef_map.items():
+            if (pcol >> q) & 1:
+                mask |= 1 << p
+        vq_masks[q] = mask
+
+    functionals: list[frozenset[tuple[int, ...]]] = []
+    for i in range(k):
+        inv_row = aug[i][1]
+        fmask = 0
+        for a, q in enumerate(qs):
+            if (inv_row >> a) & 1:
+                fmask ^= vq_masks[q]
+        functionals.append(
+            frozenset(data.middle_basis[idx] for idx in _indices_from_mask(fmask))
+        )
+
+    return verify_functional_witnesses(data, functionals, cycle_list)
 
 
 def check_hopf_chain_map(n: int, stem: int, filtration: int) -> None:
@@ -255,28 +706,29 @@ def check_hopf_chain_map(n: int, stem: int, filtration: int) -> None:
 
 
 def equal_mod_boundaries(
-    data: LambdaE2Data,
+    data: LambdaIncomingData,
     left: Iterable[tuple[int, ...]],
     right: Iterable[tuple[int, ...]],
 ) -> bool:
     """Return True iff left and right differ by an element of im(D_-)."""
-    diff = xor_terms(left) ^ xor_terms(right)
+    left_set = _validate_words_in_space(left, data.middle_index, label="Left chain word")
+    right_set = _validate_words_in_space(right, data.middle_index, label="Right chain word")
+    diff = left_set ^ right_set
     mask = encode_chain(diff, data.middle_index)
     return gf2_in_span(mask, data.incoming_pivots)
 
 
 def rank_with_extra_cycles(
-    data: LambdaE2Data, cycles: Iterable[Iterable[tuple[int, ...]]]
+    data: LambdaIncomingData, cycles: Iterable[Iterable[tuple[int, ...]]]
 ) -> int:
-    """Verify every candidate is a cycle in middle_basis and return rank(im D_- + cycles)."""
+    """Validate membership BEFORE cancellation, verify cycle condition, and return rank(im D_- + cycles)."""
     masks: list[int] = []
     for chain in cycles:
-        reduced = xor_terms(chain)
-        for word in reduced:
-            _require(
-                word in data.middle_index,
-                f"Candidate word {word} not in C_{data.n}({data.stem},{data.filtration})",
-            )
+        reduced = _validate_words_in_space(
+            chain,
+            data.middle_index,
+            label=f"Candidate word in C_{data.n}({data.stem},{data.filtration})",
+        )
         diff = lambda_differential(reduced)
         _require(
             not diff,
@@ -284,6 +736,153 @@ def rank_with_extra_cycles(
         )
         masks.append(encode_chain(reduced, data.middle_index))
     return len(gf2_echelon(masks, initial_pivots=data.incoming_pivots))
+
+
+def verify_stem33_doubling() -> Stem33DoublingResult:
+    """Compute and certify the stem-33 algebraic Hopf section, doubling products, and witnesses."""
+    verify_hopf_section_criterion(2, 65)
+    verify_stem33_chain_identities()
+
+    full: dict[tuple[int, int, int], LambdaE2Data] = {}
+    for n, s, f in STEM_33_FULL_BIDEGREES:
+        full[(n, s, f)] = compute_lambda_e2(n, s, f)
+
+    incoming_f6: dict[tuple[int, int, int], LambdaIncomingData] = {}
+    for n, s, f in STEM_33_INCOMING_ONLY_BIDEGREES:
+        incoming_f6[(n, s, f)] = compute_lambda_incoming(
+            n, s, f, verify_d_squared=False
+        )
+
+    # Verify cycle conditions and map values for eta, xi, X, A, B, and R-powers.
+    _require(REP_XI == hopf_section(16, REP_ETA), "xi != S(eta)")
+    _require(REP_X == right_h0(REP_XI), "X != R(xi)")
+    for label, ch in (
+        ("eta", REP_ETA),
+        ("xi", REP_XI),
+        ("A", REP_S14_A),
+        ("B", REP_S15_B),
+        ("R^2 A", right_h0(REP_S14_A, 2)),
+        ("R^2 B", right_h0(REP_S15_B, 2)),
+        ("R^3 eta", right_h0(REP_ETA, 3)),
+        ("R^3 xi", right_h0(REP_XI, 3)),
+    ):
+        _require(not lambda_differential(ch), f"d({label}) != 0")
+
+    _require(hopf_map(16, REP_XI) == REP_ETA, "H_16(xi) != eta")
+    _require(hopf_map(15, REP_S14_A) == frozenset(), "H_15(A) != 0")
+    _require(hopf_map(15, REP_S15_B) == REP_U, "H_15(B) != u")
+
+    # Certify [u] != 0 on S^29(19, 3) with a verified functional witness.
+    d29_19_3 = compute_lambda_e2(29, 19, 3)
+    functionals: dict[tuple[int, int, int], tuple[frozenset[tuple[int, ...]], ...]] = {}
+    functionals[(29, 19, 3)] = compute_functional_witnesses(d29_19_3, [REP_U])
+
+    # 1. S^31 stem 18: eta, R eta, R^2 eta nonzero; dY = R^3 eta; d(SY) = R^3 xi.
+    r_eta = right_h0(REP_ETA, 1)
+    r2_eta = right_h0(REP_ETA, 2)
+    r3_eta = right_h0(REP_ETA, 3)
+    r_xi = REP_X
+    r2_xi = right_h0(REP_XI, 2)
+    r3_xi = right_h0(REP_XI, 3)
+
+    functionals[(31, 18, 2)] = compute_functional_witnesses(full[(31, 18, 2)], [REP_ETA])
+    functionals[(31, 18, 3)] = compute_functional_witnesses(full[(31, 18, 3)], [r_eta])
+    functionals[(31, 18, 4)] = compute_functional_witnesses(full[(31, 18, 4)], [r2_eta])
+
+    # Verify explicit 4-term Y even if elimination gives another primitive, and also check elimination.
+    primitive_y = verify_primitive_witness(full[(31, 18, 5)], WITNESS_Y, r3_eta)
+    elim_y = find_boundary_primitive(full[(31, 18, 5)], r3_eta)
+    _require(elim_y is not None, "Elimination failed to find primitive for R^3 eta")
+    _require(full[(31, 18, 5)].dim_e2 == 1, "Expected dim E_2(S^31, 18, 5) == 1")
+
+    primitive_sy = verify_primitive_witness(
+        incoming_f6[(16, 33, 6)], hopf_section(16, WITNESS_Y), r3_xi
+    )
+
+    # S^16 filtration 3: xi generates; confirm functional witnesses on xi, R xi, R^2 xi.
+    functionals[(16, 33, 3)] = compute_functional_witnesses(full[(16, 33, 3)], [REP_XI])
+    # Also verify the small 2-term example functional {(15, 11, 7), (15, 15, 3)} detects xi.
+    verify_functional_witnesses(
+        full[(16, 33, 3)],
+        [frozenset({(15, 11, 7), (15, 15, 3)})],
+        [REP_XI],
+    )
+    compute_functional_witnesses(full[(16, 33, 4)], [r_xi])
+    compute_functional_witnesses(full[(16, 33, 5)], [r2_xi])
+
+    # 2. S^14(33,4) generated by [A]; S^15(33,4) basis [A],[B]; S^15(33,5) basis [RA],[RB].
+    d14_4 = full[(14, 33, 4)]
+    _require(rank_with_extra_cycles(d14_4, [REP_S14_A]) == d14_4.rank_in + 1)
+    functionals[(14, 33, 4)] = compute_functional_witnesses(d14_4, [REP_S14_A])
+
+    a15 = suspend_chain(REP_S14_A, 15)
+    b15 = REP_S15_B
+    d15_4 = full[(15, 33, 4)]
+    _require(rank_with_extra_cycles(d15_4, [a15, b15]) == d15_4.rank_in + 2)
+    functionals[(15, 33, 4)] = compute_functional_witnesses(d15_4, [a15, b15])
+
+    ra15 = right_h0(a15, 1)
+    rb15 = right_h0(b15, 1)
+    d15_5 = full[(15, 33, 5)]
+    _require(rank_with_extra_cycles(d15_5, [ra15, rb15]) == d15_5.rank_in + 2)
+    functionals[(15, 33, 5)] = compute_functional_witnesses(d15_5, [ra15, rb15])
+
+    # S^15(33,6): find W with dW = R^2 B and certify [R^2 A] != 0.
+    r2a = right_h0(REP_S14_A, 2)
+    r2b = right_h0(REP_S15_B, 2)
+    inc15_6 = incoming_f6[(15, 33, 6)]
+    r15_a = rank_with_extra_cycles(inc15_6, [r2a])
+    r15_ab = rank_with_extra_cycles(inc15_6, [r2a, r2b])
+    _require(r15_a == inc15_6.rank_in + 1 and r15_ab == r15_a)
+    primitive_w = find_boundary_primitive(inc15_6, r2b)
+    _require(primitive_w is not None, "Failed to find primitive W for R^2 B in C_15(34, 5)")
+    functionals[(15, 33, 6)] = compute_functional_witnesses(inc15_6, [r2a])
+    # Certify the other class over [u], namely [B + A], has nonzero R^2 image equal to [R^2 A].
+    verify_functional_witnesses(inc15_6, functionals[(15, 33, 6)], [right_h0(b15 ^ a15, 2)])
+
+    # 3. S^16(33,4): ordered basis [X+A], [A], [B]; S^16(33,5): [R(X+A)], [RA], [RB] (3 of 4).
+    a16 = suspend_chain(REP_S14_A, 16)
+    b16 = suspend_chain(REP_S15_B, 16)
+    x_plus_a = REP_X ^ a16
+    _require(REP_X == (x_plus_a ^ a16), "X != (X + A) + A")
+
+    d16_4 = full[(16, 33, 4)]
+    _require(rank_with_extra_cycles(d16_4, [x_plus_a, a16, b16]) == d16_4.rank_in + 3)
+    functionals[(16, 33, 4)] = compute_functional_witnesses(d16_4, [x_plus_a, a16, b16])
+
+    rx_plus_a = right_h0(x_plus_a, 1)
+    ra16 = right_h0(a16, 1)
+    rb16 = right_h0(b16, 1)
+    d16_5 = full[(16, 33, 5)]
+    _require(rank_with_extra_cycles(d16_5, [rx_plus_a, ra16, rb16]) == d16_5.rank_in + 3)
+    functionals[(16, 33, 5)] = compute_functional_witnesses(d16_5, [rx_plus_a, ra16, rb16])
+
+    # S^16(33,6): [R^2(X+A)] = [R^2 A] != 0 and [R^2 X] = 0 via d(SY) = R^2 X.
+    inc16_6 = incoming_f6[(16, 33, 6)]
+    r16_a = rank_with_extra_cycles(inc16_6, [r2a])
+    r16_ab = rank_with_extra_cycles(inc16_6, [r2a, r2b])
+    _require(r16_a == inc16_6.rank_in + 1 and r16_ab == r16_a)
+    r2_x_plus_a = right_h0(x_plus_a, 2)
+    _require(r2_x_plus_a ^ r2a == r3_xi, "R^2(X+A) + R^2 A != R^2 X")
+    _require(equal_mod_boundaries(inc16_6, r2_x_plus_a, r2a), "[R^2(X+A)] != [R^2 A]")
+    _require(equal_mod_boundaries(inc16_6, r3_xi, ()), "[R^2 X] != 0")
+    verify_primitive_witness(inc16_6, suspend_chain(primitive_w, 16), r2b)
+    functionals[(16, 33, 6)] = compute_functional_witnesses(inc16_6, [r2a])
+    verify_functional_witnesses(inc16_6, functionals[(16, 33, 6)], [r2_x_plus_a])
+
+    f6_ranks = {
+        (15, 33, 6): (inc15_6.rank_in, r15_a, r15_ab),
+        (16, 33, 6): (inc16_6.rank_in, r16_a, r16_ab),
+    }
+    return Stem33DoublingResult(
+        full=full,
+        incoming_f6=incoming_f6,
+        primitive_y=primitive_y,
+        primitive_sy=primitive_sy,
+        primitive_w=primitive_w,
+        functionals=functionals,
+        f6_ranks=f6_ranks,
+    )
 
 
 def verify_lambda_low_filtration() -> dict[tuple[int, int, int], LambdaE2Data]:
@@ -644,12 +1243,151 @@ def check_low_filtration_charts(charts, grades, lambda_e2):
         )
 
 
-def main():
+def _require_chart_map(
+    chart: dict[str, dict[str, str]],
+    page: int,
+    source: str,
+    column: str,
+    expected_targets: tuple[str, ...],
+    expected_bidegrees: dict[str, tuple[int, int, int]],
+    *,
+    mod2_sum: bool = False,
+) -> None:
+    """Verify source and every named target exist with exact bidegrees and matching map column."""
+    _require(source in chart, f"Page E{page}: missing source row {source}")
+    actual = targets(chart[source], column)
+    if mod2_sum:
+        _require(
+            sorted(actual) == sorted(expected_targets),
+            f"Page E{page}: {source}.{column} = {actual}, expected mod-2 sum {expected_targets}",
+        )
+    else:
+        _require(
+            actual == expected_targets,
+            f"Page E{page}: {source}.{column} = {actual}, expected {expected_targets}",
+        )
+    for tgt in expected_targets:
+        _require(tgt in chart, f"Page E{page}: missing named target row {tgt}")
+        _require(
+            bidegree(tgt) == expected_bidegrees[tgt],
+            f"Page E{page}: target {tgt} bidegree {bidegree(tgt)} != {expected_bidegrees[tgt]}",
+        )
+
+
+def check_stem33_doubling_charts(charts, stem33: Stem33DoublingResult) -> None:
+    """Compare the 10 full stem-33/18 E2 counts and page-by-page E2..E8 graded maps."""
+    e2_counts = Counter(bidegree(name) for name in charts[2])
+    for key in STEM_33_FULL_BIDEGREES:
+        _require(
+            e2_counts[key] == stem33.full[key].dim_e2,
+            f"E2 multiplicity at {key}: chart has {e2_counts[key]}, lambda computed {stem33.full[key].dim_e2}",
+        )
+
+    for page in range(2, 9):
+        chart = charts[page]
+        t_16_6 = "16_33_6_1" if page == 2 else "16_33_6"
+        t_31_4 = "31_18_4_1" if page == 2 else "31_18_4"
+        t_15_6 = "15_33_6_0" if page == 2 else "15_33_6"
+        t_16_5_susp = "16_33_5_3" if page == 2 else "16_33_5_2"
+
+        bidegs = {
+            "31_18_2": (31, 18, 2),
+            "31_18_3": (31, 18, 3),
+            t_31_4: (31, 18, 4),
+            "29_19_3": (29, 19, 3),
+            "14_33_4": (14, 33, 4),
+            "15_33_4_0": (15, 33, 4),
+            "15_33_4_1": (15, 33, 4),
+            "15_33_5_0": (15, 33, 5),
+            "15_33_5_1": (15, 33, 5),
+            t_15_6: (15, 33, 6),
+            "16_33_3": (16, 33, 3),
+            "16_33_4_0": (16, 33, 4),
+            "16_33_4_1": (16, 33, 4),
+            "16_33_4_2": (16, 33, 4),
+            "16_33_5_0": (16, 33, 5),
+            "16_33_5_1": (16, 33, 5),
+            t_16_5_susp: (16, 33, 5),
+            t_16_6: (16, 33, 6),
+        }
+        for name, expected_bd in bidegs.items():
+            _require(name in chart, f"Page E{page}: missing row {name}")
+            _require(bidegree(name) == expected_bd, f"Page E{page}: row {name} bidegree mismatch")
+
+        # Bullet 1: 16_33_3 Hopf target and branching h0 products into filtration 6.
+        _require_chart_map(chart, page, "16_33_3", "H", ("31_18_2",), bidegs)
+        _require_chart_map(
+            chart,
+            page,
+            "16_33_3",
+            "h0target",
+            ("16_33_4_0", "16_33_4_1"),
+            bidegs,
+            mod2_sum=True,
+        )
+        for i in (0, 1):
+            _require_chart_map(chart, page, f"16_33_4_{i}", "h0target", (f"16_33_5_{i}",), bidegs)
+            _require_chart_map(chart, page, f"16_33_5_{i}", "h0target", (t_16_6,), bidegs)
+
+        # Bullet 2: S^14 -> S^15 -> S^16 suspensions, H_15, and products (including empty 15_33_5_1).
+        _require_chart_map(chart, page, "14_33_4", "E", ("15_33_4_0",), bidegs)
+        _require_chart_map(chart, page, "15_33_4_1", "H", ("29_19_3",), bidegs)
+        for i in (0, 1):
+            _require_chart_map(chart, page, f"15_33_4_{i}", "h0target", (f"15_33_5_{i}",), bidegs)
+            _require_chart_map(chart, page, f"15_33_4_{i}", "E", (f"16_33_4_{i + 1}",), bidegs)
+        _require_chart_map(chart, page, "15_33_5_0", "h0target", (t_15_6,), bidegs)
+        _require_chart_map(chart, page, "15_33_5_1", "h0target", (), bidegs)
+        _require_chart_map(chart, page, "15_33_5_1", "E", (t_16_5_susp,), bidegs)
+        _require_chart_map(chart, page, "16_33_4_2", "h0target", (t_16_5_susp,), bidegs)
+
+        # Bullet 3: S^31 tower and H_16 images at filtrations 4 and 5.
+        _require_chart_map(chart, page, "31_18_2", "h0target", ("31_18_3",), bidegs)
+        _require_chart_map(chart, page, "31_18_3", "h0target", (t_31_4,), bidegs)
+        _require_chart_map(chart, page, "16_33_5_0", "H", (t_31_4,), bidegs)
+        _require_chart_map(chart, page, "16_33_4_0", "H", ("31_18_3",), bidegs)
+
+
+def format_stem33_witnesses(stem33: Stem33DoublingResult) -> str:
+    """Format deterministic primitives and functional witness summary for CLI inspection."""
+    lines = [
+        "Verified stem-33 mod-two lambda-algebra witnesses:",
+        f"  Y in C_31(19,4) with dY = R^3 eta ({len(stem33.primitive_y)} terms): {sorted(stem33.primitive_y)}",
+        f"  SY in C_16(34,5) with d(SY) = R^3 xi ({len(stem33.primitive_sy)} terms): {sorted(stem33.primitive_sy)}",
+        f"  W in C_15(34,5) with dW = R^2 B ({len(stem33.primitive_w)} terms): {sorted(stem33.primitive_w)}",
+        f"  Functional for xi in C_16(33,3) ({len(stem33.functionals[(16, 33, 3)][0])} terms): "
+        f"{sorted(stem33.functionals[(16, 33, 3)][0])}",
+        "  Verified functional witness counts (all checked against every original incoming column):",
+    ]
+    for key in sorted(stem33.functionals):
+        sizes = [len(f) for f in stem33.functionals[key]]
+        lines.append(f"    {key}: {len(sizes)} functional(s), support sizes {sizes}")
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None):
     if not __debug__:
         raise SystemExit("Chart verification needs assertions. Run Python without -O.")
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("directory", type=Path, help="directory containing E2_76.csv through E8_76.csv")
-    args = parser.parse_args()
+    parser.add_argument(
+        "directory",
+        type=Path,
+        nargs="?",
+        help="directory containing E2_76.csv through E8_76.csv",
+    )
+    parser.add_argument(
+        "--print-witnesses",
+        action="store_true",
+        help="deterministically regenerate and print the stem-33 primitives and witness summary",
+    )
+    args = parser.parse_args(argv)
+    if args.directory is None and not args.print_witnesses:
+        parser.error("directory is required unless --print-witnesses is given")
+
+    stem33 = verify_stem33_doubling()
+    if args.directory is None:
+        print(format_stem33_witnesses(stem33))
+        return
+
     lambda_e2 = verify_lambda_low_filtration()
     charts = {
         r: read_chart(args.directory / f"E{r}_76.csv", digest)
@@ -661,10 +1399,13 @@ def main():
 
     check_tails(charts)
     check_low_filtration_charts(charts, grades, lambda_e2)
+    check_stem33_doubling_charts(charts, stem33)
     check_stem_33(charts, grades)
     check_stem_34(charts, grades)
     check_s15_extension(charts, grades)
     check_s16_extension(charts, grades)
+    if args.print_witnesses:
+        print(format_stem33_witnesses(stem33))
     print("Verified chart inputs for:")
     print("  pi_43(S^10) at 2: Z/4 + (Z/2)^3")
     print("  pi_44(S^11) at 2: Z/8 + (Z/2)^4")
