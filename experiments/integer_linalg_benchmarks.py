@@ -1325,27 +1325,100 @@ def _validate_peaks(
         return "Invalid peaks.working (expected exact nonnegative integer)."
 
     if is_bit_stop and censored_at_init:
-        if routine == "column_hnf":
-            if left is not None or left_inv is not None:
-                return "column_hnf init bit-stop peaks must report left=None and left_inverse=None."
-        elif left is not None and not _is_nonneg_int(left):
-            return "Invalid peaks.left at init bit stop."
-        if right is not None and not _is_nonneg_int(right):
-            return "Invalid peaks.right at init bit stop."
-        if routine != "column_hnf":
-            if inverse_peak_observable:
-                if left_inv is not None and not _is_nonneg_int(left_inv):
-                    return "Invalid peaks.left_inverse at init bit stop."
+        if working != input_bits:
+            return (
+                f"Initialization bit stop peaks.working ({working}) must equal "
+                f"input max bit length ({input_bits})."
+            )
+        if max_bits is not None and max_bits > 0:
+            if input_bits <= max_bits:
+                return (
+                    f"Initialization bit stop with positive max_bits ({max_bits}) is "
+                    f"impossible when input max bit length ({input_bits}) fits within limit."
+                )
+            if exceeded_matrix != "work":
+                return (
+                    f"Initialization bit stop with positive max_bits must occur on "
+                    f"'work' (got {exceeded_matrix!r})."
+                )
+        if max_bits is not None and input_bits > max_bits:
+            if exceeded_matrix != "work":
+                return (
+                    f"Initialization bit stop when input ({input_bits} bits) exceeds "
+                    f"max_bits ({max_bits}) must occur on 'work' (got {exceeded_matrix!r})."
+                )
+            if left is not None or right is not None or left_inv is not None:
+                return (
+                    "Initialization input bit stop occurs before sampling any identity; "
+                    "peaks.left, peaks.right, and peaks.left_inverse must be None."
+                )
+            expected_ri = None if inverse_peak_observable else "unknown"
+            if right_inv != expected_ri:
+                return (
+                    f"Initialization input bit stop peaks.right_inverse must be "
+                    f"{expected_ri!r} (got {right_inv!r})."
+                )
+        elif max_bits == 0:
+            # input_bits == 0: work passed (0 <= 0), so only an identity in positive
+            # dimension sampled in order (left, then right) can exceed max_bits == 0.
+            expected_ri = None if inverse_peak_observable else "unknown"
+            if exceeded_matrix == "left":
+                if routine == "column_hnf" or m <= 0:
+                    return (
+                        f"Initialization bit stop on 'left' with max_bits=0 is invalid "
+                        f"for routine {routine!r} and row dimension {m}."
+                    )
+                if left != 1 or right is not None:
+                    return (
+                        "Initialization bit stop on 'left' with max_bits=0 requires "
+                        "peaks.left=1 and peaks.right=None."
+                    )
+                expected_li = None if inverse_peak_observable else "unknown"
+                if left_inv != expected_li or right_inv != expected_ri:
+                    return (
+                        f"Initialization bit stop on 'left' with max_bits=0 requires "
+                        f"left_inverse={expected_li!r} and right_inverse={expected_ri!r}."
+                    )
+            elif exceeded_matrix == "right":
+                if n <= 0 or right != 1:
+                    return (
+                        f"Initialization bit stop on 'right' with max_bits=0 requires "
+                        f"column dimension > 0 and peaks.right=1 (got n={n}, right={right!r})."
+                    )
+                if routine == "column_hnf":
+                    if left is not None or left_inv is not None:
+                        return "column_hnf init bit-stop peaks must report left=None and left_inverse=None."
+                elif routine == "smith_normal_form":
+                    if m != 0 or left != 0:
+                        return (
+                            "smith_normal_form init bit stop on 'right' with max_bits=0 "
+                            "requires m=0 and peaks.left=0."
+                        )
+                    expected_li = None if inverse_peak_observable else "unknown"
+                    if left_inv != expected_li:
+                        return f"Invalid peaks.left_inverse at init bit stop (expected {expected_li!r})."
+                else:
+                    if left is None:
+                        if left_inv is not None:
+                            return "integral_kernel init bit stop requires left_inverse=None when left is None."
+                    else:
+                        if m != 0 or left != 0:
+                            return (
+                                "Smith-based integral_kernel init bit stop on 'right' with "
+                                "max_bits=0 requires m=0 and peaks.left=0."
+                            )
+                        expected_li = None if inverse_peak_observable else "unknown"
+                        if left_inv != expected_li:
+                            return f"Invalid peaks.left_inverse at init bit stop (expected {expected_li!r})."
+                if right_inv != expected_ri:
+                    return f"Invalid peaks.right_inverse at init bit stop (expected {expected_ri!r})."
             else:
-                expected_li = "unknown" if left is not None else None
-                if left_inv != expected_li:
-                    return f"Invalid peaks.left_inverse at init bit stop (expected {expected_li!r})."
-        if inverse_peak_observable:
-            if right_inv is not None and not _is_nonneg_int(right_inv):
-                return "Invalid peaks.right_inverse at init bit stop."
+                return (
+                    f"Initialization bit stop on {exceeded_matrix!r} is impossible "
+                    f"for shape {list(shape)} with input_bits={input_bits} and max_bits=0."
+                )
         else:
-            if right_inv != "unknown":
-                return "Unobservable peaks.right_inverse must be 'unknown'."
+            return "censored_bits initialization stop requires an active max_bits limit."
     elif routine == "column_hnf":
         if left is not None:
             return "column_hnf peaks.left must be None."
@@ -1412,6 +1485,11 @@ def _validate_peaks(
                     return f"peaks.{peak_key} ({val}) must be 0 in dimension 0."
 
     if is_bit_stop:
+        if not censored_at_init and max_bits is not None and input_bits > max_bits:
+            return (
+                f"Operation bit stop is impossible when input max bit length "
+                f"({input_bits}) already exceeds max_bits ({max_bits})."
+            )
         if not isinstance(exceeded_matrix, str) or exceeded_matrix not in OBSERVER_MATRIX_TO_PEAK_KEY:
             return f"censored_bits exceeded_matrix {exceeded_matrix!r} is not a recognized observer matrix."
         peak_key = OBSERVER_MATRIX_TO_PEAK_KEY[exceeded_matrix]

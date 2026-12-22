@@ -1977,3 +1977,381 @@ def test_cli_peak_dominance_contradictions_siblings_and_probe(tmp_path: Path) ->
     assert rep_pr["overall_status"] == "failed"
     assert rep_pr["probes"][0]["status"] == "worker_error"
     assert rep_pr["probes"][0]["error_stage"] == "worker_reply_validation"
+
+
+def test_validate_init_bit_stop_sampling_order_and_zero_limit_edge_cases() -> None:
+    """Enforce exact input-stop invariants across all routines while preserving zero-limit and op stops."""
+    case_3 = bench.build_dense_cases((3,), (1,))[0]
+    assert case_3.rows == [[3]]
+
+    # Genuine positive-limit initialization stop on (3) with max_bits=1 for all three routines.
+    for routine in bench.DEFAULT_ROUTINES:
+        rec = bench.measure_growth(
+            case_3, routine, max_bits=1, check_observer_invariance=False
+        )
+        assert rec["status"] == "censored_bits"
+        assert rec["censored_at_init"] is True
+        assert rec["exceeded_phase"] == "initialization"
+        assert rec["exceeded_matrix"] == "work"
+        assert rec["last_completed_step"] == 0
+        assert rec["completed_operations"] == 0
+        assert rec["exceeded_at_step"] == 0
+        assert rec["observed_lower_bound_bits"] == 2
+        assert rec["verified"] is None
+        assert rec["verification_status"] == "skipped"
+        assert rec["peaks"] == {
+            "working": 2,
+            "left": None,
+            "right": None,
+            "left_inverse": None,
+            "right_inverse": None,
+        }
+        assert (
+            bench._validate_worker_record(
+                rec,
+                mode="growth",
+                case=case_3,
+                routine=routine,
+                expected_impl_rev=None,
+                check_observer_invariance=False,
+                max_bits=1,
+            )
+            is None
+        )
+
+        # Historical unobservable inverse peaks report right_inverse="unknown", left_inverse=None.
+        ctrl = copy.deepcopy(rec)
+        ctrl["inverse_peak_observable"] = False
+        ctrl["peaks"]["right_inverse"] = "unknown"
+        assert (
+            bench._validate_worker_record(
+                ctrl,
+                mode="growth",
+                case=case_3,
+                routine=routine,
+                expected_impl_rev=None,
+                check_observer_invariance=False,
+                max_bits=1,
+            )
+            is None
+        )
+
+        # Reject impossible samples before an input stop on both observable and historical control replies.
+        for base_rec in (rec, ctrl):
+            for label, mut in (
+                ("right_peak_1", lambda d: d["peaks"].__setitem__("right", 1)),
+                (
+                    "working_and_lb_7",
+                    lambda d: (
+                        d["peaks"].__setitem__("working", 7),
+                        d.__setitem__("observed_lower_bound_bits", 7),
+                    ),
+                ),
+                ("left_peak_1", lambda d: d["peaks"].__setitem__("left", 1)),
+                ("left_inv_peak_1", lambda d: d["peaks"].__setitem__("left_inverse", 1)),
+                ("right_inv_peak_1", lambda d: d["peaks"].__setitem__("right_inverse", 1)),
+                (
+                    "wrong_exceeded_matrix_right",
+                    lambda d: (
+                        d.__setitem__("exceeded_matrix", "right"),
+                        d["peaks"].__setitem__("right", 2),
+                    ),
+                ),
+            ):
+                bad = copy.deepcopy(base_rec)
+                mut(bad)
+                assert (
+                    bench._validate_worker_record(
+                        bad,
+                        mode="growth",
+                        case=case_3,
+                        routine=routine,
+                        expected_impl_rev=None,
+                        check_observer_invariance=False,
+                        max_bits=1,
+                    )
+                    is not None
+                ), (routine, label)
+
+        # Forged initialization stop when input already fits (max_bits=2 >= input_bits=2).
+        forged_fit = copy.deepcopy(rec)
+        forged_fit["peaks"]["working"] = 3
+        forged_fit["observed_lower_bound_bits"] = 3
+        assert (
+            bench._validate_worker_record(
+                forged_fit,
+                mode="growth",
+                case=case_3,
+                routine=routine,
+                expected_impl_rev=None,
+                check_observer_invariance=False,
+                max_bits=2,
+            )
+            is not None
+        ), routine
+
+        # Forged operation stop when input already exceeds max_bits.
+        forged_op = copy.deepcopy(rec)
+        forged_op["censored_at_init"] = False
+        forged_op["exceeded_phase"] = "operation"
+        forged_op["exceeded_at_step"] = 1
+        forged_op["peaks"]["right"] = 1
+        forged_op["peaks"]["right_inverse"] = 1
+        if routine == "smith_normal_form":
+            forged_op["peaks"]["left"] = 1
+            forged_op["peaks"]["left_inverse"] = 1
+        assert (
+            bench._validate_worker_record(
+                forged_op,
+                mode="growth",
+                case=case_3,
+                routine=routine,
+                expected_impl_rev=None,
+                check_observer_invariance=False,
+                max_bits=1,
+            )
+            is not None
+        ), routine
+
+    # Genuine later operation stop remains accepted.
+    case_op = bench.build_dense_cases((20261219,), (12,))[0]
+    op_stop = bench.measure_growth(
+        case_op, "column_hnf", max_bits=10, check_observer_invariance=False
+    )
+    assert op_stop["status"] == "censored_bits" and op_stop["censored_at_init"] is False
+    assert (
+        bench._validate_worker_record(
+            op_stop,
+            mode="growth",
+            case=case_op,
+            routine="column_hnf",
+            expected_impl_rev=None,
+            check_observer_invariance=False,
+            max_bits=10,
+        )
+        is None
+    )
+
+    # Zero limit (max_bits=0) via direct API on nonzero, zero, and empty shapes.
+    smoke = {c.name: c for c in bench.build_smoke_cases()}
+    for name in ("zero_0x0", "empty_0x3", "empty_3x0", "zero_3x4"):
+        scase = smoke[name]
+        for routine in bench.DEFAULT_ROUTINES:
+            zrec = bench.measure_growth(
+                scase, routine, max_bits=0, check_observer_invariance=False
+            )
+            assert (
+                bench._validate_worker_record(
+                    zrec,
+                    mode="growth",
+                    case=scase,
+                    routine=routine,
+                    expected_impl_rev=None,
+                    check_observer_invariance=False,
+                    max_bits=0,
+                )
+                is None
+            ), (name, routine, zrec["status"], zrec.get("peaks"))
+    for routine in bench.DEFAULT_ROUTINES:
+        zrec_3 = bench.measure_growth(
+            case_3, routine, max_bits=0, check_observer_invariance=False
+        )
+        assert zrec_3["status"] == "censored_bits" and zrec_3["exceeded_matrix"] == "work"
+        assert (
+            bench._validate_worker_record(
+                zrec_3,
+                mode="growth",
+                case=case_3,
+                routine=routine,
+                expected_impl_rev=None,
+                check_observer_invariance=False,
+                max_bits=0,
+            )
+            is None
+        )
+
+
+def test_cli_init_stop_genuine_and_fabricated_probe_and_growth(tmp_path: Path) -> None:
+    """CLI preserves genuine cap-1/cap-2 probes and rejects fabricated init stops (--no-write and saved)."""
+    # Genuine probe at cap 1 (censored at init, exit 0) and cap 2 (completed & verified, exit 0).
+    p_cap1 = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "experiments.integer_linalg_benchmarks",
+            "--suite",
+            "probe",
+            "--probe-seed",
+            "3",
+            "--probe-sizes",
+            "1",
+            "--max-bits",
+            "1",
+            "--probe-check-observer",
+            "--no-write",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert p_cap1.returncode == 0, p_cap1.stderr
+    rep_cap1 = json.loads(p_cap1.stdout)
+    assert rep_cap1["overall_status"] == "completed_with_censoring"
+    assert rep_cap1["summary"] == {"total_records": 1, "completed": 0, "censored": 1, "failed": 0}
+    pr1 = rep_cap1["probes"][0]
+    assert pr1["status"] == "censored_bits"
+    assert pr1["censored_at_init"] is True
+    assert pr1["exceeded_matrix"] == "work"
+    assert pr1["last_completed_step"] == 0 and pr1["completed_operations"] == 0
+    assert pr1["observed_lower_bound_bits"] == 2
+    assert pr1["peaks"] == {
+        "working": 2,
+        "left": None,
+        "right": None,
+        "left_inverse": None,
+        "right_inverse": None,
+    }
+    assert pr1["verified"] is None and pr1["verification_status"] == "skipped"
+
+    p_cap2 = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "experiments.integer_linalg_benchmarks",
+            "--suite",
+            "probe",
+            "--probe-seed",
+            "3",
+            "--probe-sizes",
+            "1",
+            "--max-bits",
+            "2",
+            "--probe-check-observer",
+            "--no-write",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert p_cap2.returncode == 0, p_cap2.stderr
+    rep_cap2 = json.loads(p_cap2.stdout)
+    assert rep_cap2["overall_status"] == "passed"
+    assert rep_cap2["probes"][0]["status"] == "completed"
+    assert rep_cap2["probes"][0]["verified"] is True
+    assert rep_cap2["probes"][0]["observer_comparison_status"] == "passed"
+
+    # Fabricated probe replies via disposable worker (both --no-write and saved JSON output).
+    probe_mutations = [
+        ("right_peak_1", 1, lambda d: d["peaks"].__setitem__("right", 1)),
+        (
+            "working_and_lb_7",
+            1,
+            lambda d: (
+                d["peaks"].__setitem__("working", 7),
+                d.__setitem__("observed_lower_bound_bits", 7),
+            ),
+        ),
+        (
+            "forged_init_cap2",
+            2,
+            lambda d: (
+                d["peaks"].__setitem__("working", 3),
+                d.__setitem__("observed_lower_bound_bits", 3),
+            ),
+        ),
+    ]
+    out_dir = tmp_path / "init_stop_runs"
+    for label, cap, mut in probe_mutations:
+        bad = copy.deepcopy(pr1)
+        mut(bad)
+        jf = tmp_path / f"probe_{label}.json"
+        jf.write_text(json.dumps(bad), encoding="utf-8")
+        w = tmp_path / f"w_probe_{label}.sh"
+        w.write_text(f"#!/bin/sh\ncat >/dev/null\ncat '{jf}'\n", encoding="utf-8")
+        w.chmod(w.stat().st_mode | stat.S_IXUSR)
+        for extra_args, use_file in (
+            (["--no-write"], False),
+            (["--output-dir", str(out_dir), "--tag", label], True),
+        ):
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "experiments.integer_linalg_benchmarks",
+                    "--suite",
+                    "probe",
+                    "--probe-seed",
+                    "3",
+                    "--probe-sizes",
+                    "1",
+                    "--max-bits",
+                    str(cap),
+                    "--probe-check-observer",
+                    "--impl-python",
+                    str(w),
+                    *extra_args,
+                ],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+            assert proc.returncode == 1, (label, cap, proc.stderr)
+            if use_file:
+                files = list(out_dir.glob(f"run_*_probe_{label}.json"))
+                assert len(files) == 1
+                rep = json.loads(files[0].read_text(encoding="utf-8"))
+            else:
+                rep = json.loads(proc.stdout)
+            assert rep["overall_status"] == "failed", label
+            assert rep["summary"] == {"total_records": 1, "completed": 0, "censored": 0, "failed": 1}
+            rec = rep["probes"][0]
+            assert rec["status"] == "worker_error"
+            assert rec["error_stage"] == "worker_reply_validation"
+            assert rec["verified"] is None
+            assert rec["verification_status"] == "unknown"
+            assert rec["observer_comparison_status"] == "unknown"
+
+    # Direct growth CLI also rejects forged init stop for smith_normal_form and integral_kernel.
+    case_3 = bench.build_dense_cases((3,), (1,))[0]
+    for routine in ("smith_normal_form", "integral_kernel"):
+        forged_g = bench.measure_growth(
+            case_3, routine, max_bits=1, check_observer_invariance=False
+        )
+        forged_g["peaks"]["right"] = 1
+        jf = tmp_path / f"growth_{routine}_bad_init.json"
+        jf.write_text(json.dumps(forged_g), encoding="utf-8")
+        w = tmp_path / f"w_growth_{routine}.sh"
+        w.write_text(f"#!/bin/sh\ncat >/dev/null\ncat '{jf}'\n", encoding="utf-8")
+        w.chmod(w.stat().st_mode | stat.S_IXUSR)
+        pg = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "experiments.integer_linalg_benchmarks",
+                "--suite",
+                "dense",
+                "--seeds",
+                "3",
+                "--sizes",
+                "1",
+                "--routines",
+                routine,
+                "--skip-timing",
+                "--impl-python",
+                str(w),
+                "--no-write",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        assert pg.returncode == 1, (routine, pg.stderr)
+        rg = json.loads(pg.stdout)
+        assert rg["overall_status"] == "failed"
+        assert rg["growth"][0]["status"] == "worker_error"
+        assert rg["growth"][0]["error_stage"] == "worker_reply_validation"
+        assert rg["growth"][0]["verified"] is None
