@@ -13,20 +13,22 @@ normal-form algorithm.
 
 Core runtime dependencies only (`numpy`, `sympy`, `scipy`).
 
-## Independent verification and mathematical sufficiency
+## Verification and mathematical sufficiency
 
-Verification runs outside the timed interval and is independent of
-`simplicial_tensors.integer_linalg`:
+Verification runs outside the timed interval. Input rank and integral kernel
+primitivity are recomputed independently with SymPy, whereas Hermite and Smith
+certificate checks additionally invoke the library's own `verify()` methods:
 
-- **Input rank:** For $A \in \mathbb{Z}^{m \times n}$, the exact rational rank
-  $r = \operatorname{rank}_{\mathbb{Q}} A$ is computed via SymPy's
-  `DomainMatrix.from_Matrix(A).to_field().rank()`, independently of the
+- **Input rank (independent):** For $A \in \mathbb{Z}^{m \times n}$, the exact
+  rational rank $r = \operatorname{rank}_{\mathbb{Q}} A$ is computed via
+  SymPy's `DomainMatrix.from_Matrix(A).to_field().rank()`, independently of the
   candidate output's dimensions.
-- **Hermite and Smith certificates:** Require a valid `HermiteResult` or
-  `SmithResult` whose stored `original` matrix equals the actual supplied input
-  $A$, whose `verify()` method passes, and whose `rank` equals $r$.
-- **Full integral kernel (`integral_kernel`):** Set $z = n - r$. A candidate
-  $K$ passes precisely when:
+- **Hermite and Smith certificates (library `verify()` plus independent rank):**
+  Require a valid `HermiteResult` or `SmithResult` whose stored `original`
+  matrix equals the actual supplied input $A$, whose library `verify()` method
+  passes, and whose `rank` equals the independently computed $r$.
+- **Full integral kernel (`integral_kernel`, independent):** Set $z = n - r$. A
+  candidate $K$ passes precisely when:
   1. $K$ is an exact SymPy integer matrix (every entry is `sp.Integer`,
      rejecting floats, Booleans, fractions, and malformed objects before
      coercion) of shape $n \times z$;
@@ -100,15 +102,19 @@ zero-dimensional shapes such as `0x0`, `0x3`, and `3x0`.
   uninstrumented timing medians.
 - **Separate labels for kernels and transforms:** `finals.kernel` records the
   final bit length of the returned kernel basis $K$, while `finals.right_transform`
-  and `finals.left_transform` record actual returned transforms and are marked
-  `"unknown"` when a routine (such as `integral_kernel`) does not return them.
+  and `finals.left_transform` record actual returned transforms. An unused left
+  transform (for `column_hnf` and HNF-based `integral_kernel`) is `null`; an
+  actually used transform not returned by the routine (such as
+  `right_transform` on `integral_kernel`, or `left_transform` on the historical
+  Smith-based `integral_kernel`) is marked `"unknown"`.
 - **Worker reply validation and error diagnostics:** Growth, timing, and probe
   subprocesses share one worker execution and validation path. Subprocess
   output is captured as raw bytes and decoded as strict UTF-8 so non-UTF-8
-  bytes, invalid JSON, or non-object replies become `worker_error` records
-  with `error_stage: "worker_reply_parse"` without aborting the parent. Valid
-  JSON containing a huge decimal integer (such as `10**400` in `wall_times_s`
-  or `peak_rss_kib`) decodes as JSON and is then rejected during validation
+  bytes, invalid JSON (including literal `10**400`), or non-object replies
+  become `worker_error` records with `error_stage: "worker_reply_parse"`
+  without aborting the parent. By contrast, valid JSON containing the 401-digit
+  decimal expansion of $10^{400}$ (in `wall_times_s` or `peak_rss_kib`) parses
+  as JSON and is then rejected during validation
   (`error_stage: "worker_reply_validation"`) when conversion to a finite
   IEEE-754 float overflows. Every field is type-checked before membership,
   arithmetic, or float conversion—rejecting lists/objects as statuses,
@@ -122,8 +128,9 @@ zero-dimensional shapes such as `0x0`, `0x3`, and `3x0`.
   measured dominance inequalities below (respecting inapplicable `null`,
   unobserved `"unknown"`, control unobservable inverse peaks, Smith- vs
   HNF-based `integral_kernel` transform fields, empty `nullity == 0` kernels
-  with `finals.kernel == 0`, and bit-stop peak consistency), exact RSS
-  KiB/MiB rounding agreement (`round(peak_rss_kib / 1024.0, 3)`), `rss_scope`,
+  with `finals.kernel == 0`, and bit-stop peak consistency), RSS KiB/MiB
+  rounding agreement against `round(peak_rss_kib / 1024.0, 3)` within absolute
+  tolerance $10^{-9}$ (`rel_tol=0.0, abs_tol=1e-9`), `rss_scope`,
   `retained_results_during_rss_sample: true`, and all eight `timing_scope`
   boolean flags (`includes_import`, `includes_generator`,
   `includes_input_assembly`, `includes_warmup`, `includes_verification`,
@@ -158,7 +165,16 @@ zero-dimensional shapes such as `0x0`, `0x3`, and `3x0`.
      `max_bits`; at a bit stop (`censored_bits`), the exceeded matrix peak
      equals `observed_lower_bound_bits > max_bits` while all other sampled
      observed peaks stay $\le \text{max\_bits}$ and satisfy the input/identity
-     lower bounds (preserving partial observations at a step-0 input stop).
+     lower bounds. For positive `max_bits`, an initialization stop
+     (`exceeded_at_step == 0`, `censored_at_init == true`) can occur only when
+     $b(A) > \text{max\_bits}$ on `exceeded_matrix == "work"`, with
+     `peaks.working == observed_lower_bound_bits == b(A)` and no numeric
+     transform or inverse sampled before the stop (`left`, `right`, and
+     `left_inverse` are `null`, and `right_inverse` is `null` when observable
+     or `"unknown"` on historical unobservable implementations). Conversely,
+     when $b(A) > \text{max\_bits}$, a later operation stop is rejected. Direct
+     API calls with `max_bits == 0` preserve `on_init` sampling order on zero
+     and empty shapes.
 - **Source identity and `--expected-impl-rev`:** Driver and implementation
   provenance are recorded separately (paths, SHA-256 digests, Git revisions,
   dirty flags, tracked status, blob match, and `*_source_identity_status`),
