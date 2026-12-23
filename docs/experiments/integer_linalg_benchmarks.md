@@ -145,22 +145,36 @@ zero-dimensional shapes such as `0x0`, `0x3`, and `3x0`.
   booleans or floats in integer dimensions, counts, or indices (including
   nested `input_id.shape`, `repetition`, and `failed_repetitions`), and
   nonfinite or nonnumeric timing/RSS values.
-  A reply counts as completed only when it supplies consistent identity
-  (`case`, `family`, `routine`, `shape`, `digest`, `input_id`), rank/nullity
-  consistency, verification flags, expected observer comparison status,
-  provenance, exact nonnegative integer peak/final bit lengths satisfying the
-  measured dominance inequalities below (respecting inapplicable `null`,
-  unobserved `"unknown"`, control unobservable inverse peaks, Smith- vs
-  HNF-based `integral_kernel` transform fields, empty `nullity == 0` kernels
-  with `finals.kernel == 0`, and bit-stop peak consistency), RSS KiB/MiB
-  rounding agreement against `round(peak_rss_kib / 1024.0, 3)` within absolute
-  tolerance $10^{-9}$ (`rel_tol=0.0, abs_tol=1e-9`), `rss_scope`,
-  `retained_results_during_rss_sample: true`, and all eight `timing_scope`
-  boolean flags (`includes_import`, `includes_generator`,
-  `includes_input_assembly`, `includes_warmup`, `includes_verification`,
-  `includes_observer_comparison`, and `instrumented` all `false`;
-  `includes_input_validation` `true`), plus matching timing sample counts,
-  median, and per-repetition verdicts. Launch, execution, revision, parse, and
+  Completion validation separates checks common to all modes from mode-specific
+  fields:
+  - *Common to all completed records (growth, probes, and timings):*
+    consistent identity (`case`, `family`, `routine`, `shape`, `digest`,
+    `input_id`), rank/nullity consistency, verification flags (`verified`,
+    `verification_status`), expected observer comparison status
+    (`observer_comparison_status`), and provenance.
+  - *Growth and probe measurements:* exact nonnegative integer peak and final
+    bit lengths satisfying the measured dominance inequalities below
+    (respecting absent/inapplicable `null`, unobserved `null` or `"unknown"`,
+    control unobservable inverse peaks, Smith- vs HNF-based `integral_kernel`
+    transform fields, empty `nullity == 0` kernels with `finals.kernel == 0`,
+    and bit-stop peak consistency). Verified growth records do not require
+    timing or RSS fields.
+  - *Probe limits and RSS:* Hermite-only routine (`column_hnf`), active limit
+    flags (`max_bits_applied`, `timeout_s_applied`, `mem_limit_applied`),
+    `probe_elapsed_s`, and RSS KiB/MiB rounding agreement against
+    `round(peak_rss_kib / 1024.0, 3)` within absolute tolerance $10^{-9}$
+    (`rel_tol=0.0, abs_tol=1e-9`).
+  - *Timing samples, scope, and repetition verdicts:* RSS KiB/MiB rounding
+    agreement within $10^{-9}$, `rss_scope`
+    (`"sampled_after_timed_loop_before_verification"`),
+    `retained_results_during_rss_sample: true`, all eight `timing_scope`
+    boolean flags (`includes_import`, `includes_generator`,
+    `includes_input_assembly`, `includes_warmup`, `includes_verification`,
+    `includes_observer_comparison`, and `instrumented` all `false`;
+    `includes_input_validation` `true`), plus matching timing sample counts
+    (`measured_count`, `verified_count`, `repeats`), `median_s`, and ordered
+    per-repetition verdicts (`repetition_verifications`, `failed_repetitions`).
+  Launch, execution, revision, parse, and
   validation errors emit `status: "worker_error"` preserving requested
   identity, `error_stage` (`worker_launch`, `worker_execution`,
   `worker_revision_check`, `worker_reply_parse`, `worker_reply_validation`),
@@ -197,12 +211,32 @@ zero-dimensional shapes such as `0x0`, `0x3`, and `3x0`.
      `left_inverse` are `null`, and `right_inverse` is `null` when observable
      or `"unknown"` on historical unobservable implementations). Conversely,
      when $b(A) > \text{max\_bits}$, a later operation stop is rejected. Direct
-     API calls with `max_bits == 0` preserve `on_init` sampling order on zero
-     and empty shapes and require exact nonnegative integers (rejecting
-     Booleans such as `False` and floats such as `0.0`) for every sampled peak,
-     including a present `peaks.left == 0` on `smith_normal_form` and
-     Smith-based `integral_kernel`, while preserving `peaks.left == null` on
-     `column_hnf` and HNF-based `integral_kernel`.
+     API calls with `max_bits == 0` preserve `on_init` sampling order (`work`,
+     then `left` when used, then `right`) on zero and empty shapes and require
+     exact nonnegative integers (rejecting Booleans such as `False` and floats
+     such as `0.0`) for every sampled peak:
+     - On the empty $0 \times 3$ input (`empty_0x3`), `smith_normal_form` (and
+       historical Smith-based `integral_kernel`) observes `peaks.working == 0`
+       and the empty $0 \times 0$ left identity `peaks.left == 0` (sampled
+       zero, which requires zero rows $m = 0$), then stops on the $3 \times 3$
+       right identity with `peaks.right == 1` (`exceeded_matrix == "right"`,
+       `observed_lower_bound_bits == 1`); `column_hnf` and HNF-based
+       `integral_kernel` do not use a left transform (`peaks.left == null`,
+       absent) and stop at `peaks.right == 1`.
+     - On the zero $3 \times 4$ input (`zero_3x4`), `smith_normal_form`
+       observes `peaks.working == 0` and stops on the $3 \times 3$ left
+       identity with `peaks.left == 1` (`exceeded_matrix == "left"`,
+       `observed_lower_bound_bits == 1`) and `peaks.right == null`
+       (unobserved, because initialization stopped before sampling the right
+       identity).
+     Validation preserves the three-way distinction between **absent**
+     (`null` for an unused transform such as `left` on `column_hnf` or
+     HNF-based `integral_kernel`), **unobserved** (`null` for a transform not
+     reached before an earlier stop, or `"unknown"` when a historical
+     implementation does not expose an inverse peak or return a used
+     transform), and **sampled zero** (`0`, an exact `int` recorded when an
+     empty $0 \times 0$ transform or zero/empty working matrix was actually
+     observed).
 - **Source identity and `--expected-impl-rev`:** Driver and implementation
   provenance are recorded separately (paths, SHA-256 digests, Git revisions,
   dirty flags, tracked status, blob match, and `*_source_identity_status`),
