@@ -10,12 +10,18 @@ import pytest
 
 from experiments.baer_integral_lambda import d1, reduce_word
 from experiments.sphere_adams_comparison import (
+    DETECTOR_G,
+    DETECTOR_H14_P,
+    EXPECTED_Z14,
     REP_A,
     REP_B,
     REP_ETA,
+    REP_G27,
+    REP_L29,
     REP_S14_A,
     REP_S15_B,
     REP_T,
+    REP_T29,
     REP_U,
     REP_V,
     REP_X,
@@ -25,6 +31,7 @@ from experiments.sphere_adams_comparison import (
     bidegree,
     check_hopf_chain_map,
     check_low_filtration_charts,
+    check_s15_lifting_charts,
     check_s16_extension,
     check_stem33_doubling_charts,
     compute_functional_witnesses,
@@ -36,17 +43,30 @@ from experiments.sphere_adams_comparison import (
     hopf_section,
     lambda_basis,
     lambda_differential,
+    left_h0,
     rank_with_extra_cycles,
     read_chart,
     right_h0,
     suspend_chain,
     verify_functional_witnesses,
+    verify_hopf_left_h0_identity,
     verify_hopf_section_criterion,
     verify_lambda_low_filtration,
     verify_primitive_witness,
+    verify_s15_lifting_obstruction,
     verify_stem33_chain_identities,
     verify_stem33_doubling,
 )
+
+
+@pytest.fixture(scope="module")
+def stem33_result():
+    return verify_stem33_doubling()
+
+
+@pytest.fixture(scope="module")
+def lifting_result(stem33_result):
+    return verify_s15_lifting_obstruction(stem33=stem33_result)
 
 
 def example_chart():
@@ -189,7 +209,15 @@ def test_lambda_representatives_negative_controls_and_hopf_kernel() -> None:
 def _synthetic_low_filtration_charts():
     """Minimal synthetic E2..E8 tables matching low-filtration E2 counts, maps, and E8 minima."""
     def make_row(name, *, E="", H=""):
-        return {"name": name, "E": E, "H": H}
+        n_val, s_val, f_val = bidegree(name)
+        return {
+            "name": name,
+            "n": str(n_val),
+            "stem": str(s_val),
+            "Adams filtration": str(f_val),
+            "E": E,
+            "H": H,
+        }
 
     base_page = {
         "29_19_3": make_row("29_19_3", E="30_19_3"),
@@ -244,7 +272,14 @@ def test_synthetic_low_filtration_charts_and_regressions() -> None:
 
     # 4. Change an E8 stem-34 minimum (e.g., S^10 to 5, or S^15 to 5).
     c, g = _synthetic_low_filtration_charts()
-    c[8]["10_34_5"] = {"name": "10_34_5", "E": "", "H": ""}
+    c[8]["10_34_5"] = {
+        "name": "10_34_5",
+        "n": "10",
+        "stem": "34",
+        "Adams filtration": "5",
+        "E": "",
+        "H": "",
+    }
     g[(10, 34)].append("10_34_5")
     with pytest.raises(AssertionError):
         check_low_filtration_charts(c, g, lambda_e2)
@@ -303,7 +338,7 @@ def test_hopf_section_criterion_and_stem33_chain_identities() -> None:
         hopf_section(16, [(2, 5), (2, 5)])
 
 
-def test_stem33_doubling_ranks_primitives_and_functionals() -> None:
+def test_stem33_doubling_ranks_primitives_and_functionals(stem33_result) -> None:
     expected_full = {
         (31, 18, 2): (1, 13, 65, 1, 11, 1),
         (31, 18, 3): (13, 73, 233, 12, 60, 1),
@@ -320,7 +355,7 @@ def test_stem33_doubling_ranks_primitives_and_functionals() -> None:
         (15, 33, 6): (5952, 23315, 5007, 5008, 5008),
         (16, 33, 6): (6265, 24091, 5246, 5247, 5247),
     }
-    res = verify_stem33_doubling()
+    res = stem33_result
 
     for key, expected in expected_full.items():
         d = res.full[key]
@@ -444,7 +479,16 @@ def _synthetic_stem33_doubling_charts():
         rows: dict[str, dict[str, str]] = {}
 
         def row(name: str, *, E: str = "", H: str = "", h0target: str = "") -> None:
-            rows[name] = {"name": name, "E": E, "H": H, "h0target": h0target}
+            n_val, s_val, f_val = bidegree(name)
+            rows[name] = {
+                "name": name,
+                "n": str(n_val),
+                "stem": str(s_val),
+                "Adams filtration": str(f_val),
+                "E": E,
+                "H": H,
+                "h0target": h0target,
+            }
 
         row("31_18_2", h0target="31_18_3")
         row("31_18_3", h0target=t_31_4)
@@ -474,8 +518,8 @@ def _synthetic_stem33_doubling_charts():
     return {page: make_page(page) for page in range(2, 9)}
 
 
-def test_synthetic_stem33_doubling_charts_and_regressions() -> None:
-    stem33 = verify_stem33_doubling()
+def test_synthetic_stem33_doubling_charts_and_regressions(stem33_result) -> None:
+    stem33 = stem33_result
     charts = _synthetic_stem33_doubling_charts()
     check_stem33_doubling_charts(charts, stem33)
 
@@ -562,4 +606,331 @@ def test_print_witnesses_cli_and_optimize_rejection() -> None:
     )
     assert proc_opt.returncode != 0
     assert "Verified stem-33" not in proc_opt.stdout
+    assert "assertions" in (proc_opt.stderr + proc_opt.stdout).lower()
+
+
+def test_hopf_left_h0_identity_and_right_product_failure() -> None:
+    small_count, c27_count = verify_hopf_left_h0_identity()
+    assert (small_count, c27_count) == (1355, 362)
+
+    # Replacing L_0 by right multiplication R in the chain identity fails on G.
+    g29 = suspend_chain(REP_G27, 29)
+    p = lambda_differential(hopf_section(15, g29))
+    assert hopf_map(14, p) == left_h0(REP_G27)
+    assert hopf_map(14, p) != right_h0(REP_G27, 1)
+
+
+def test_s15_lifting_obstruction_ranks_witnesses_and_exponents(
+    stem33_result, lifting_result
+) -> None:
+    expected_full = {
+        (27, 20, 4): (97, 362, 937, 82, 279, 1),
+        (27, 20, 5): (414, 1124, 2305, 324, 799, 1),
+        (29, 19, 3): (14, 80, 272, 13, 66, 1),
+        (29, 19, 4): (88, 313, 776, 74, 239, 0),
+        (29, 20, 4): (97, 362, 937, 82, 279, 1),
+        (14, 33, 5): (902, 5138, 19788, 818, 4318, 2),
+    }
+    for key, expected in expected_full.items():
+        d = lifting_result.full[key]
+        assert (
+            d.source_dim,
+            d.middle_dim,
+            d.target_dim,
+            d.rank_in,
+            d.rank_out,
+            d.dim_e2,
+        ) == expected, key
+
+    inc14 = lifting_result.incoming_f6[(14, 33, 6)]
+    inc15 = lifting_result.incoming_f6[(15, 33, 6)]
+    assert (inc14.source_dim, inc14.middle_dim, *lifting_result.f6_ranks[(14, 33, 6)]) == (
+        5590,
+        22378,
+        4727,
+        4728,
+        4729,
+        4729,
+    )
+    assert (inc15.source_dim, inc15.middle_dim, *lifting_result.f6_ranks[(15, 33, 6)]) == (
+        5952,
+        23315,
+        5007,
+        5007,
+        5008,
+        5008,
+    )
+
+    # Check primitives and chains independently.
+    assert lifting_result.z_chain == EXPECTED_Z14 and len(lifting_result.z_chain) == 6
+    assert len(lifting_result.primitive_z_diff) == 8
+    assert len(lifting_result.v_chain) == 59 and lambda_differential(lifting_result.v_chain) == right_h0(EXPECTED_Z14, 1)
+    assert len(lifting_result.w_prime) == 62 and lambda_differential(lifting_result.w_prime) == right_h0(REP_S15_B, 2)
+    assert len(lifting_result.p_chain) == 13 and hopf_map(14, lifting_result.p_chain) == left_h0(REP_G27)
+    assert len(lifting_result.primitive_q) == 16 and lambda_differential(lifting_result.primitive_q) == (left_h0(REP_G27) ^ right_h0(REP_G27, 1))
+    assert len(lifting_result.pullback_detector_p) == 8
+    assert lifting_result.functionals[(27, 20, 4)] == (DETECTOR_G,)
+    assert lifting_result.functionals[(29, 20, 4)] == (DETECTOR_G,)
+    assert lifting_result.functionals[(27, 20, 5)] == (DETECTOR_H14_P,)
+
+    # Distinguish both lifts ([B] vs [B+A]) and both exponents (R^1 vs R^2):
+    # R^2 kills [B] (so partial_2([u]) = 0) while leaving [B+A] nonzero,
+    # YET R^1 kills NEITHER lift (so partial_1([u]) != 0 and no section exists).
+    d15_5 = stem33_result.full[(15, 33, 5)]
+    a15 = suspend_chain(REP_S14_A, 15)
+    b15 = REP_S15_B
+    both_lifts = (b15, b15 ^ a15)
+    for lift in both_lifts:
+        assert hopf_map(15, lift) == REP_U
+        # First product is nonzero modulo <[RA]> for BOTH lifts:
+        verify_functional_witnesses(
+            d15_5, [lifting_result.obstruction_functional_rb], [right_h0(lift, 1)]
+        )
+    # Second product vanishes ONLY for [B], NOT for [B + A]:
+    assert equal_mod_boundaries(inc15, right_h0(b15, 2), ())
+    assert not equal_mod_boundaries(inc15, right_h0(b15 ^ a15, 2), ())
+
+
+def test_strict_word_validation_and_lifting_negative_controls(
+    stem33_result, lifting_result
+) -> None:
+    d16_3 = stem33_result.full[(16, 33, 3)]
+    d14_4 = stem33_result.full[(14, 33, 4)]
+    d14_5 = lifting_result.full[(14, 33, 5)]
+    d27_4 = lifting_result.full[(27, 20, 4)]
+    d27_5 = lifting_result.full[(27, 20, 5)]
+    d29_4 = lifting_result.full[(29, 19, 4)]
+    d31_3 = stem33_result.full[(31, 18, 3)]
+
+    # 1. Raw coordinate type & nonnegativity validation BEFORE lookup or XOR cancellation.
+    with pytest.raises(ValueError, match="invalid coordinate"):
+        hopf_section(16, [(-1,)])
+    with pytest.raises(ValueError, match="invalid coordinate"):
+        hopf_section(16, [(-1,), (-1,)])
+    with pytest.raises(ValueError, match="invalid coordinate"):
+        encode_chain([(11, 7, False), (11, 7, False)], d31_3.middle_index)
+    with pytest.raises(ValueError, match="invalid coordinate"):
+        verify_functional_witnesses(d16_3, [[(15.0, 11, 7), (15, 15, 3)]], [REP_XI])
+    with pytest.raises(ValueError, match="invalid coordinate"):
+        verify_primitive_witness(d29_4, list(REP_T29) + [(5, 8, False), (5, 8, False)], right_h0(REP_U, 1))
+    with pytest.raises(ValueError, match="not admissible"):
+        hopf_section(16, [(2, 5), (2, 5)])
+    # Wrong sphere word (first index 14 >= 14 on S^14) rejected even when duplicated.
+    with pytest.raises(ValueError, match="not in the stated basis"):
+        rank_with_extra_cycles(d14_4, [[(14, 5, 7, 7), (14, 5, 7, 7), (12, 7, 7, 7), (8, 7, 11, 7)]])
+
+    # Legitimate repeated words, zeros, and the empty word are preserved in their proper spaces.
+    assert encode_chain([(15, 11, 7), (15, 11, 7)], d16_3.middle_index) == 0
+    assert encode_chain([(0,)], {(0,): 0}) == 1
+    assert encode_chain([()], {(): 0}) == 1
+    assert hopf_section(16, [()]) == frozenset({(15,)})
+
+    # 2. Changed primitives rejected.
+    with pytest.raises(AssertionError, match="Primitive witness failed"):
+        verify_primitive_witness(d29_4, set(REP_T29) - {(6, 7, 7)}, right_h0(REP_U, 1))
+    with pytest.raises(AssertionError, match="Primitive witness failed"):
+        verify_primitive_witness(
+            lifting_result.full[(29, 20, 4)],
+            set(REP_L29) - {(5, 7, 9)},
+            hopf_map(15, stem33_result.primitive_w) ^ right_h0(REP_T29, 1),
+        )
+    with pytest.raises(AssertionError, match="Primitive witness failed"):
+        verify_primitive_witness(
+            d27_5,
+            set(lifting_result.primitive_q) - {next(iter(lifting_result.primitive_q))},
+            left_h0(REP_G27) ^ right_h0(REP_G27, 1),
+        )
+
+    # 3. Detectors pairing correctly on the target class but failing on an incoming boundary.
+    # Lone coordinate (15, 11, 7) pairs 1 with xi but fails on d(15, 19) = (15, 11, 7) + (15, 15, 3).
+    with pytest.raises(AssertionError, match="l_i D_- = 0"):
+        verify_functional_witnesses(d16_3, [[(15, 11, 7)]], [REP_XI])
+    # Lone coordinate (3, 5, 9, 3) pairs 1 with G but fails on d(4, 6, 11).
+    with pytest.raises(AssertionError, match="l_i D_- = 0"):
+        verify_functional_witnesses(d27_4, [[(3, 5, 9, 3)]], [REP_G27])
+    # Corrupted 7-term detector for H_14(p) fails on an incoming boundary in C_27(20,5).
+    with pytest.raises(AssertionError, match="l_i D_- = 0"):
+        verify_functional_witnesses(
+            d27_5, [set(DETECTOR_H14_P) - {(1, 2, 3, 5, 9)}], [right_h0(REP_G27, 1)]
+        )
+
+    # 4. Dependent pair and noncycle rejected.
+    ra14 = right_h0(REP_S14_A, 1)
+    with pytest.raises(AssertionError, match="dependent modulo"):
+        compute_functional_witnesses(d14_5, [ra14, lifting_result.z_chain, ra14 ^ lifting_result.z_chain])
+    assert lambda_differential({(3, 5, 9, 3)}) != frozenset()
+    with pytest.raises(AssertionError, match="not a cycle"):
+        compute_functional_witnesses(d27_4, [[(3, 5, 9, 3)]])
+
+
+def _synthetic_s15_lifting_charts():
+    """Minimal synthetic E2..E8 tables matching the 6 full Batch 10 E2 counts and 13 map rows."""
+    def make_page(page: int) -> dict[str, dict[str, str]]:
+        t_15_6 = "15_33_6_0" if page == 2 else "15_33_6"
+        rows: dict[str, dict[str, str]] = {}
+
+        def row(name: str, *, E: str = "", H: str = "", h0target: str = "", P: str = "") -> None:
+            n_val, s_val, f_val = bidegree(name)
+            rows[name] = {
+                "name": name,
+                "n": str(n_val),
+                "stem": str(s_val),
+                "Adams filtration": str(f_val),
+                "E": E,
+                "H": H,
+                "h0target": h0target,
+                "P": P,
+            }
+
+        row("27_20_4", E="28_20_4", h0target="27_20_5")
+        row("28_20_4", E="29_20_4")
+        row("29_20_4", P="14_33_6_0")
+        row("27_20_5")
+        row("29_19_3", h0target="")
+        row("14_33_4", h0target="14_33_5_0")
+        row("14_33_5_0", E="15_33_5_0", h0target="14_33_6_1")
+        row("14_33_5_1", E="15_33_5_1", h0target="")
+        row("14_33_6_0", E="", H="27_20_5")
+        row("14_33_6_1", E=t_15_6)
+        row("15_33_5_0")
+        row("15_33_5_1")
+        row(t_15_6)
+        return rows
+
+    return {page: make_page(page) for page in range(2, 9)}
+
+
+def test_read_chart_strict_parsing_and_s15_lifting_chart_regressions(
+    tmp_path: Path, lifting_result
+) -> None:
+    def _write_and_hash(filename: str, text: str) -> tuple[Path, str]:
+        p = tmp_path / filename
+        raw = text.encode("utf-8")
+        p.write_bytes(raw)
+        blob = sha1(f"blob {len(raw)}\0".encode() + raw, usedforsecurity=False).hexdigest()
+        return p, blob
+
+    # 1. read_chart with valid matching blob hash accepts clean CSV, rejects duplicate names
+    #    and rejects mismatched numeric n / stem / Adams filtration EVEN when moving outside filter.
+    good_csv = (
+        "name,n,stem,Adams filtration,E,H,h0target,P\n"
+        "27_20_4,27,20,4,28_20_4,,27_20_5,\n"
+        "10_99_1,10,99,1,,,,\n"
+    )
+    p_ok, b_ok = _write_and_hash("good.csv", good_csv)
+    parsed = read_chart(p_ok, b_ok)
+    assert list(parsed.keys()) == ["27_20_4"]
+
+    for tag, bad_row in (
+        ("bad_n_in_filter", "27_20_4,28,20,4,28_20_4,,27_20_5,\n"),
+        ("bad_n_hides_filter", "27_20_4,99,20,4,28_20_4,,27_20_5,\n"),
+        ("bad_stem_hides_filter", "27_20_4,27,99,4,28_20_4,,27_20_5,\n"),
+        ("bad_af", "27_20_4,27,20,99,28_20_4,,27_20_5,\n"),
+        ("bad_outside_filter_row", "10_99_1,10,98,1,,,,\n"),
+    ):
+        p_bad, b_bad = _write_and_hash(
+            f"{tag}.csv", "name,n,stem,Adams filtration,E,H,h0target,P\n" + bad_row
+        )
+        with pytest.raises(ValueError, match="disagrees with numeric columns"):
+            read_chart(p_bad, b_bad)
+
+    dup_csv = (
+        "name,n,stem,Adams filtration,E,H,h0target,P\n"
+        "27_20_4,27,20,4,28_20_4,,27_20_5,\n"
+        "27_20_4,27,20,4,28_20_4,,27_20_5,\n"
+    )
+    p_dup, b_dup = _write_and_hash("dup.csv", dup_csv)
+    with pytest.raises(ValueError, match="duplicate row name"):
+        read_chart(p_dup, b_dup)
+
+    # 2. check_s15_lifting_charts passes on clean tables and rejects all required mutations.
+    charts = _synthetic_s15_lifting_charts()
+    check_s15_lifting_charts(charts, lifting_result)
+
+    # Change each numeric coordinate individually in memory with name fixed (page E5).
+    for col, bad_val in (("n", "15"), ("stem", "34"), ("Adams filtration", "7")):
+        c = _synthetic_s15_lifting_charts()
+        c[5]["14_33_6_0"][col] = bad_val
+        with pytest.raises(ValueError, match="disagrees with numeric columns"):
+            check_s15_lifting_charts(c, lifting_result)
+
+    # Omit a named target row.
+    for page, omitted in ((5, "27_20_5"), (6, "14_33_6_0"), (4, "15_33_6")):
+        c = _synthetic_s15_lifting_charts()
+        del c[page][omitted]
+        with pytest.raises(AssertionError):
+            check_s15_lifting_charts(c, lifting_result)
+
+    # Interchange targets.
+    c_swap = _synthetic_s15_lifting_charts()
+    c_swap[5]["14_33_5_0"]["E"], c_swap[5]["14_33_5_1"]["E"] = "15_33_5_1", "15_33_5_0"
+    with pytest.raises(AssertionError):
+        check_s15_lifting_charts(c_swap, lifting_result)
+
+    # Fill a blank exported field.
+    for src, col, filled in (
+        ("29_19_3", "h0target", "29_19_4"),
+        ("14_33_5_1", "h0target", "14_33_6_0"),
+        ("14_33_6_0", "E", "15_33_6"),
+    ):
+        c = _synthetic_s15_lifting_charts()
+        c[5][src][col] = filled
+        with pytest.raises(AssertionError):
+            check_s15_lifting_charts(c, lifting_result)
+
+    # Reuse the page-two suffix 15_33_6_0 on page E4 (updating both row and target).
+    c_suf = _synthetic_s15_lifting_charts()
+    c_suf[4]["15_33_6_0"] = c_suf[4].pop("15_33_6")
+    c_suf[4]["15_33_6_0"]["name"] = "15_33_6_0"
+    c_suf[4]["14_33_6_1"]["E"] = "15_33_6_0"
+    with pytest.raises(AssertionError):
+        check_s15_lifting_charts(c_suf, lifting_result)
+
+    # Nonzero count in E2 for the zero group (29, 19, 4).
+    c_z = _synthetic_s15_lifting_charts()
+    c_z[2]["29_19_4"] = {
+        "name": "29_19_4",
+        "n": "29",
+        "stem": "19",
+        "Adams filtration": "4",
+        "E": "",
+        "H": "",
+        "h0target": "",
+        "P": "",
+    }
+    with pytest.raises(AssertionError):
+        check_s15_lifting_charts(c_z, lifting_result)
+
+
+def test_print_lifting_witnesses_cli_and_optimize_rejection() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    for cmd in (
+        [sys.executable, str(repo_root / "experiments" / "sphere_adams_comparison.py"), "--print-lifting-witnesses"],
+        [sys.executable, "-m", "experiments.sphere_adams_comparison", "--print-lifting-witnesses"],
+    ):
+        proc = subprocess.run(
+            cmd,
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            timeout=180,
+            check=False,
+        )
+        assert proc.returncode == 0, proc.stderr
+        assert "Z = RB + d(ST) in C_14(33,5) (6 terms)" in proc.stdout
+        assert "V = W + S(RT) + d(SL) in C_14(34,5) with dV = RZ (59 terms)" in proc.stdout
+        assert "p = d(S_15 E^2 G) in C_14(33,6) (13 terms)" in proc.stdout
+        assert "Q in C_27(21,4) with dQ = L_0 G + RG (16 terms)" in proc.stdout
+        assert "Pullback detector S_14(DETECTOR_H14_P) in C_14(33,6) (8 terms)" in proc.stdout
+
+    proc_opt = subprocess.run(
+        [sys.executable, "-O", "-m", "experiments.sphere_adams_comparison", "--print-lifting-witnesses"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert proc_opt.returncode != 0
+    assert "Verified S^15" not in proc_opt.stdout
     assert "assertions" in (proc_opt.stderr + proc_opt.stdout).lower()

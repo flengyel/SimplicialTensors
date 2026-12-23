@@ -7,6 +7,7 @@ import csv
 from dataclasses import dataclass
 from functools import cache
 from hashlib import sha1
+import io
 from math import comb
 from pathlib import Path
 
@@ -66,6 +67,45 @@ REP_X = frozenset({(15, 11, 7, 0)})
 REP_S14_A = frozenset({(12, 7, 7, 7), (8, 7, 11, 7)})
 REP_S15_B = frozenset({(6, 9, 11, 7), (10, 9, 7, 7), (14, 5, 7, 7)})
 WITNESS_Y = frozenset({(15, 1, 1, 2), (15, 2, 2, 0), (15, 4, 0, 0), (19, 0, 0, 0)})
+
+S15_LIFTING_FULL_BIDEGREES = (
+    (27, 20, 4),
+    (27, 20, 5),
+    (29, 19, 3),
+    (29, 19, 4),
+    (29, 20, 4),
+    (14, 33, 5),
+)
+S15_LIFTING_INCOMING_ONLY_BIDEGREES = (
+    (14, 33, 6),
+    (15, 33, 6),
+)
+REP_T29 = frozenset({(5, 8, 7), (5, 7, 8), (6, 7, 7)})
+REP_L29 = frozenset({(5, 7, 9), (5, 8, 8), (6, 7, 8), (6, 8, 7)})
+REP_G27 = frozenset({(3, 5, 9, 3), (5, 3, 5, 7), (5, 9, 3, 3), (6, 6, 5, 3)})
+EXPECTED_Z14 = frozenset(
+    {
+        (6, 9, 11, 7, 0),
+        (7, 6, 5, 7, 8),
+        (7, 6, 5, 8, 7),
+        (7, 6, 6, 7, 7),
+        (10, 9, 7, 7, 0),
+        (11, 3, 5, 7, 7),
+    }
+)
+DETECTOR_G = frozenset({(2, 3, 6, 9), (3, 5, 9, 3)})
+DETECTOR_H14_P = frozenset(
+    {
+        (1, 2, 3, 5, 9),
+        (2, 3, 5, 7, 3),
+        (2, 3, 5, 8, 2),
+        (2, 3, 6, 9, 0),
+        (3, 4, 7, 3, 3),
+        (3, 4, 7, 4, 2),
+        (3, 5, 9, 2, 1),
+        (3, 5, 9, 3, 0),
+    }
+)
 
 
 def _require(condition: bool, message: str = "") -> None:
@@ -135,6 +175,24 @@ class Stem33DoublingResult:
     f6_ranks: dict[tuple[int, int, int], tuple[int, int, int]]
 
 
+@dataclass(frozen=True)
+class S15LiftingResult:
+    """Computed obstruction, desuspension, connecting-map, and second-Hopf witnesses on S^14/S^15."""
+
+    full: dict[tuple[int, int, int], LambdaE2Data]
+    incoming_f6: dict[tuple[int, int, int], LambdaIncomingData]
+    f6_ranks: dict[tuple[int, int, int], tuple[int, int, int, int]]
+    z_chain: frozenset[tuple[int, ...]]
+    primitive_z_diff: frozenset[tuple[int, ...]]
+    v_chain: frozenset[tuple[int, ...]]
+    w_prime: frozenset[tuple[int, ...]]
+    p_chain: frozenset[tuple[int, ...]]
+    primitive_q: frozenset[tuple[int, ...]]
+    pullback_detector_p: frozenset[tuple[int, ...]]
+    obstruction_functional_rb: frozenset[tuple[int, ...]]
+    functionals: dict[tuple[int, int, int], tuple[frozenset[tuple[int, ...]], ...]]
+
+
 @cache
 def lambda_basis(n: int, stem: int, filtration: int) -> tuple[tuple[int, ...], ...]:
     """Full mod-two unstable lambda basis for C_n(stem, filtration), including even/zero endings."""
@@ -143,6 +201,19 @@ def lambda_basis(n: int, stem: int, filtration: int) -> tuple[tuple[int, ...], .
     if filtration == 0:
         return ((),) if stem == 0 else ()
     return tuple(admissible(stem, filtration, n - 1))
+
+
+def _validate_raw_word(word: object, label: str = "Word") -> tuple[int, ...]:
+    """Require a tuple of exact nonnegative Python ints (rejecting bools, floats, negatives)."""
+    if not isinstance(word, tuple):
+        raise ValueError(f"{label} {word!r} must be a tuple of nonnegative ints.")
+    for coord in word:
+        if type(coord) is not int or coord < 0:
+            raise ValueError(
+                f"{label} {word!r} contains invalid coordinate {coord!r}; "
+                "expected exact nonnegative int."
+            )
+    return word
 
 
 def xor_terms(words: Iterable[tuple[int, ...]]) -> frozenset[tuple[int, ...]]:
@@ -161,8 +232,8 @@ def _validate_words_in_space(
     index: dict[tuple[int, ...], int],
     label: str = "Word",
 ) -> frozenset[tuple[int, ...]]:
-    """Check membership of every raw word BEFORE XOR cancellation can hide malformed inputs."""
-    raw = list(words)
+    """Validate raw coordinate types and basis membership BEFORE XOR cancellation."""
+    raw = [_validate_raw_word(word, label) for word in words]
     for word in raw:
         if word not in index:
             raise ValueError(f"{label} {word} is not in the stated basis.")
@@ -184,8 +255,9 @@ def lambda_differential(
     chain: Iterable[tuple[int, ...]],
 ) -> frozenset[tuple[int, ...]]:
     """Evaluate the mod-two lambda differential on a chain of admissible words."""
+    raw = [_validate_raw_word(word, "Word") for word in chain]
     out: set[tuple[int, ...]] = set()
-    for word in xor_terms(chain):
+    for word in xor_terms(raw):
         reduced_word = reduce_word(word)
         for adm in reduced_word:
             out ^= d1(adm)
@@ -334,23 +406,33 @@ def right_h0(
     chain: Iterable[tuple[int, ...]], power: int = 1
 ) -> frozenset[tuple[int, ...]]:
     """Right multiplication R^power by lambda_0 (append ``power`` zeros on the right)."""
-    if power < 0:
-        raise ValueError(f"power must be nonnegative, got {power}")
+    if type(power) is not int or power < 0:
+        raise ValueError(f"power must be a nonnegative int, got {power!r}")
+    raw = [_validate_raw_word(word, "Word") for word in chain]
     if power == 0:
-        return xor_terms(chain)
+        return xor_terms(raw)
     suffix = (0,) * power
-    return xor_terms(word + suffix for word in xor_terms(chain))
+    return xor_terms(word + suffix for word in xor_terms(raw))
+
+
+def left_h0(chain: Iterable[tuple[int, ...]]) -> frozenset[tuple[int, ...]]:
+    """Left multiplication L_0 by lambda_0 followed by lambda-Adem straightening."""
+    raw = [_validate_raw_word(word, "Word") for word in chain]
+    out: set[tuple[int, ...]] = set()
+    for word in xor_terms(raw):
+        out ^= reduce_word((0,) + word)
+    return frozenset(out)
 
 
 def hopf_section(
     n: int, chain: Iterable[tuple[int, ...]]
 ) -> frozenset[tuple[int, ...]]:
     """Linear section S of H_n: prefix m = n - 1 to words in C_{2n-1}."""
-    if n < 2:
-        raise ValueError(f"hopf_section requires n >= 2, got {n}")
+    if type(n) is not int or n < 2:
+        raise ValueError(f"hopf_section requires int n >= 2, got {n!r}")
     lead = n - 1
     max_tail_first = 2 * lead
-    raw = list(chain)
+    raw = [_validate_raw_word(word, "Tail word") for word in chain]
     for word in raw:
         if word and word[0] > max_tail_first:
             raise ValueError(
@@ -366,7 +448,9 @@ def suspend_chain(
     chain: Iterable[tuple[int, ...]], target_n: int
 ) -> frozenset[tuple[int, ...]]:
     """Include admissible words into C_{target_n} by raising the first-index bound."""
-    raw = list(chain)
+    if type(target_n) is not int or target_n < 1:
+        raise ValueError(f"suspend_chain requires int target_n >= 1, got {target_n!r}")
+    raw = [_validate_raw_word(word, "Word") for word in chain]
     for word in raw:
         if word and word[0] > target_n - 1:
             raise ValueError(f"Word {word} exceeds first-index bound {target_n - 1}.")
@@ -377,9 +461,12 @@ def hopf_map(
     n: int, chain: Iterable[tuple[int, ...]]
 ) -> frozenset[tuple[int, ...]]:
     """Algebraic Hopf map H_n: drop leading (n - 1) and annihilate other admissible words."""
+    if type(n) is not int or n < 1:
+        raise ValueError(f"hopf_map requires int n >= 1, got {n!r}")
     lead = n - 1
+    raw = [_validate_raw_word(word, "Word") for word in chain]
     out: set[tuple[int, ...]] = set()
-    for word in xor_terms(chain):
+    for word in xor_terms(raw):
         if word and word[0] == lead:
             tail = word[1:]
             if tail in out:
@@ -977,9 +1064,259 @@ def verify_lambda_low_filtration() -> dict[tuple[int, int, int], LambdaE2Data]:
     return computed
 
 
+def verify_hopf_left_h0_identity() -> tuple[int, int]:
+    """Verify H_{n-1}((d S_n + S_n d) E^2 g) = ((n - 2) mod 2) L_0 g on 1,355 + 362 words."""
+    small_count = 0
+    for n in range(3, 17):
+        m = n - 1
+        coeff = (m - 1) % 2
+        for stem in range(0, 9):
+            for filt in range(0, 4):
+                c_src = lambda_basis(2 * n - 3, stem, filt)
+                c_prev = set(lambda_basis(n - 1, stem + m - 1, filt + 2))
+                for word in c_src:
+                    small_count += 1
+                    e2w = suspend_chain((word,), 2 * n - 1)
+                    comm = lambda_differential(hopf_section(n, e2w)) ^ hopf_section(
+                        n, lambda_differential(e2w)
+                    )
+                    _require(
+                        comm.issubset(c_prev),
+                        f"(d S_{n} + S_{n} d) E^2({word}) landed outside C_{n - 1}({stem + m - 1},{filt + 2})",
+                    )
+                    lhs = hopf_map(n - 1, comm)
+                    rhs = left_h0((word,)) if coeff else frozenset()
+                    _require(lhs == rhs, f"Chain identity failed at n={n}, word={word}")
+
+    _require(small_count == 1355, f"Expected 1355 small words, got {small_count}")
+
+    c27_20_4 = lambda_basis(27, 20, 4)
+    _require(len(c27_20_4) == 362, f"Expected 362 words in C_27(20,4), got {len(c27_20_4)}")
+    c14_33_6 = set(lambda_basis(14, 33, 6))
+    for word in c27_20_4:
+        e2w = suspend_chain((word,), 29)
+        comm = lambda_differential(hopf_section(15, e2w)) ^ hopf_section(
+            15, lambda_differential(e2w)
+        )
+        _require(comm.issubset(c14_33_6), f"(d S_15 + S_15 d) E^2({word}) outside C_14(33,6)")
+        _require(hopf_map(14, comm) == left_h0((word,)), f"Chain identity failed on C_27(20,4) word {word}")
+
+    return small_count, len(c27_20_4)
+
+
+def verify_s15_lifting_obstruction(
+    stem33: Stem33DoublingResult | None = None,
+) -> S15LiftingResult:
+    """Certify the h_0-torsion lifting obstruction on S^15, desuspension to S^14, and connecting map P."""
+    verify_hopf_left_h0_identity()
+    s33 = stem33 if stem33 is not None else verify_stem33_doubling()
+
+    # Compute the 6 full bidegrees (reusing S^29(19,3) or computing fresh) and S^14(33,6) incoming.
+    full: dict[tuple[int, int, int], LambdaE2Data] = {}
+    for n, s, f in S15_LIFTING_FULL_BIDEGREES:
+        full[(n, s, f)] = compute_lambda_e2(n, s, f)
+
+    inc14_6 = compute_lambda_incoming(14, 33, 6, verify_d_squared=False)
+    inc15_6 = s33.incoming_f6[(15, 33, 6)]
+    incoming_f6 = {(14, 33, 6): inc14_6, (15, 33, 6): inc15_6}
+
+    # Section 2: cyclic obstruction partial_1([u]) != 0 vs partial_2([u]) = 0.
+    a15 = suspend_chain(REP_S14_A, 15)
+    b15 = REP_S15_B
+    _require(hopf_map(15, a15) == frozenset(), "H_15(A) != 0")
+    _require(hopf_map(15, b15) == REP_U, "H_15(B) != u")
+
+    d29_19_3 = full[(29, 19, 3)]
+    d29_19_4 = full[(29, 19, 4)]
+    _require(rank_with_extra_cycles(d29_19_3, [REP_U]) == d29_19_3.rank_in + 1)
+    ru = right_h0(REP_U, 1)
+    _require(rank_with_extra_cycles(d29_19_4, [ru]) == d29_19_4.rank_in)
+    verify_primitive_witness(d29_19_4, REP_T29, ru)
+
+    # Functional on C_15(33,5) killing all incoming boundaries and RA, taking value 1 on RB and R(B+A).
+    d15_5 = s33.full[(15, 33, 5)]
+    ra15 = right_h0(a15, 1)
+    rb15 = right_h0(b15, 1)
+    f15_5_ra, f15_5_rb = s33.functionals[(15, 33, 5)]
+    verify_functional_witnesses(d15_5, [f15_5_ra, f15_5_rb], [ra15, rb15])
+    # Both homogeneous lifts [B] and [B+A] have nonzero R-product modulo <[RA]>:
+    verify_functional_witnesses(d15_5, [f15_5_rb], [rb15])
+    verify_functional_witnesses(d15_5, [f15_5_rb], [right_h0(b15 ^ a15, 1)])
+
+    # Check partial_2([u]) = 0 via exact 69-term W with dW = R^2 B and [R^2 A] != 0.
+    w69 = s33.primitive_w
+    _require(len(w69) == 69, f"Expected 69-term W, got {len(w69)}")
+    r2a = right_h0(REP_S14_A, 2)
+    r2b = right_h0(REP_S15_B, 2)
+    verify_primitive_witness(inc15_6, w69, r2b)
+    verify_functional_witnesses(inc15_6, s33.functionals[(15, 33, 6)], [r2a])
+
+    # Section 3.1: Z = RB + d(ST) in C_14(33,5), basis [RA], [Z], and independence of T.
+    z_chain = rb15 ^ lambda_differential(hopf_section(15, REP_T29))
+    _require(hopf_map(15, z_chain) == frozenset(), "H_15(Z) != 0")
+    _require(z_chain == EXPECTED_Z14 and len(z_chain) == 6, f"Unexpected Z: {sorted(z_chain)}")
+    _require(not lambda_differential(z_chain), "dZ != 0")
+
+    d14_5 = full[(14, 33, 5)]
+    ra14 = right_h0(REP_S14_A, 1)
+    _require(rank_with_extra_cycles(d14_5, [ra14]) == d14_5.rank_in + 1)
+    _require(rank_with_extra_cycles(d14_5, [ra14, z_chain]) == d14_5.rank_in + 2)
+    _require(d14_5.dim_e2 == 2 and d15_5.dim_e2 == 2)
+    _require(equal_mod_boundaries(d15_5, suspend_chain(z_chain, 15), rb15), "E[Z] != [RB]")
+    f14_5_pair = compute_functional_witnesses(d14_5, [ra14, z_chain])
+
+    # Changing T -> T' = T + d(15, 6) changes Z by a boundary in C_14(33, 5).
+    t_prime = REP_T29 ^ lambda_differential({(15, 6)})
+    verify_primitive_witness(d29_19_4, t_prime, ru)
+    z_prime = rb15 ^ lambda_differential(hopf_section(15, t_prime))
+    _require(hopf_map(15, z_prime) == frozenset(), "H_15(Z') != 0")
+    primitive_z_diff = find_boundary_primitive(d14_5, z_prime ^ z_chain)
+    _require(primitive_z_diff is not None, "Z' + Z failed to be a boundary on S^14")
+
+    # Replacing B by B + A shifts Z by RA in C_14(33, 5).
+    z_alt = right_h0(b15 ^ a15, 1) ^ lambda_differential(hopf_section(15, REP_T29))
+    _require(z_alt == (z_chain ^ ra14), "Replacing B by B+A did not shift Z by RA")
+
+    # Section 3.2: dL = HW + RT, 59-term V in C_14(34,5) with dV = RZ, and 62-term W' = W + d(SL).
+    d29_20_4 = full[(29, 20, 4)]
+    hw_plus_rt = hopf_map(15, w69) ^ right_h0(REP_T29, 1)
+    _require(not lambda_differential(hw_plus_rt), "HW + RT is not a cycle")
+    verify_primitive_witness(d29_20_4, REP_L29, hw_plus_rt)
+    _require(rank_with_extra_cycles(d29_20_4, [hw_plus_rt]) == d29_20_4.rank_in)
+
+    d_sl = lambda_differential(hopf_section(15, REP_L29))
+    v_chain = w69 ^ hopf_section(15, right_h0(REP_T29, 1)) ^ d_sl
+    _require(hopf_map(15, v_chain) == frozenset(), "H_15(V) != 0")
+    _require(len(v_chain) == 59, f"Expected 59-term V, got {len(v_chain)}")
+    rz = right_h0(z_chain, 1)
+    _require(not lambda_differential(rz), "d(RZ) != 0")
+    verify_primitive_witness(inc14_6, v_chain, rz)
+
+    w_prime = w69 ^ d_sl
+    _require(len(w_prime) == 62, f"Expected 62-term W', got {len(w_prime)}")
+    _require(
+        (hopf_map(15, w_prime) ^ right_h0(REP_T29, 1)) == frozenset(),
+        "H_15(W') + RT != 0 as a chain",
+    )
+    verify_primitive_witness(inc15_6, w_prime, r2b)
+
+    # Section 3.3: G in C_27(20,4) -> C_29(20,4), p = d(S_15 E^2 G) (13 terms), ker E = <[p]>.
+    _require(not lambda_differential(REP_G27), "dG != 0")
+    d27_20_4 = full[(27, 20, 4)]
+    d27_20_5 = full[(27, 20, 5)]
+    _require(rank_with_extra_cycles(d27_20_4, [REP_G27]) == d27_20_4.rank_in + 1)
+    g29 = suspend_chain(REP_G27, 29)
+    _require(rank_with_extra_cycles(d29_20_4, [hw_plus_rt, g29]) == d29_20_4.rank_in + 1)
+
+    # Verify DETECTOR_G detects G in both S^27(20,4) and S^29(20,4), each term hit only by d((4,6,11)).
+    for space_data, g_rep in ((d27_20_4, REP_G27), (d29_20_4, g29)):
+        verify_functional_witnesses(space_data, [DETECTOR_G], [g_rep])
+        for coord in DETECTOR_G:
+            hits = [w for w in space_data.source_basis if coord in d1(w)]
+            _require(hits == [(4, 6, 11)], f"Expected sole hit (4,6,11) for {coord}, got {hits}")
+
+    p_chain = lambda_differential(hopf_section(15, g29))
+    _require(len(p_chain) == 13, f"Expected 13-term p, got {len(p_chain)}")
+    _require(p_chain.issubset(inc14_6.middle_index), "p landed outside C_14(33,6)")
+    _require(not lambda_differential(p_chain), "dp != 0")
+
+    # Ep is a boundary on S^15 with explicit primitive S_15(E^2 G).
+    p15 = suspend_chain(p_chain, 15)
+    verify_primitive_witness(inc15_6, hopf_section(15, g29), p15)
+
+    # Second Hopf map H_14 detects [p]: H_14(p) = L_0 G != RG, [H_14(p)] = [RG] != 0.
+    h14_p = hopf_map(14, p_chain)
+    l0_g = left_h0(REP_G27)
+    rg = right_h0(REP_G27, 1)
+    _require(h14_p == l0_g, "H_14(p) != L_0 G")
+    _require(h14_p != rg, "Expected L_0 G != RG as chains")
+    _require(rank_with_extra_cycles(d27_20_5, [rg]) == d27_20_5.rank_in + 1)
+    _require(rank_with_extra_cycles(d27_20_5, [rg, h14_p]) == d27_20_5.rank_in + 1)
+
+    primitive_q = find_boundary_primitive(d27_20_5, l0_g ^ rg)
+    _require(primitive_q is not None, "Failed to find primitive Q for L_0 G + RG in C_27(21,4)")
+
+    # Verify explicit 8-coordinate detector kills all 414 incoming columns and detects both L_0 G and RG.
+    verify_functional_witnesses(d27_20_5, [DETECTOR_H14_P], [l0_g])
+    verify_functional_witnesses(d27_20_5, [DETECTOR_H14_P], [rg])
+
+    # Pull back DETECTOR_H14_P along H_14 to separate p from R^2 A on S^14(33,6).
+    pullback_detector_p = hopf_section(14, DETECTOR_H14_P)
+    _require(hopf_map(14, r2a) == frozenset(), "H_14(R^2 A) != 0")
+    verify_functional_witnesses(inc14_6, [pullback_detector_p], [p_chain])
+    pb_mask = encode_chain(pullback_detector_p, inc14_6.middle_index)
+    _require((pb_mask & encode_chain(r2a, inc14_6.middle_index)).bit_count() % 2 == 0)
+
+    # Check successive filtration-6 incoming ranks on S^14 and S^15.
+    r14_p = rank_with_extra_cycles(inc14_6, [p_chain])
+    r14_pa = rank_with_extra_cycles(inc14_6, [p_chain, r2a])
+    r14_paz = rank_with_extra_cycles(inc14_6, [p_chain, r2a, rz])
+    _require((r14_p, r14_pa, r14_paz) == (inc14_6.rank_in + 1, inc14_6.rank_in + 2, inc14_6.rank_in + 2))
+
+    r15_p = rank_with_extra_cycles(inc15_6, [p15])
+    r15_pa = rank_with_extra_cycles(inc15_6, [p15, r2a])
+    r15_paz = rank_with_extra_cycles(inc15_6, [p15, r2a, rz])
+    _require((r15_p, r15_pa, r15_paz) == (inc15_6.rank_in, inc15_6.rank_in + 1, inc15_6.rank_in + 1))
+
+    # Build verified dual functional pair for (p, R^2 A) on S^14(33, 6).
+    f14_6_pair = compute_functional_witnesses(inc14_6, [p_chain, r2a])
+
+    functionals: dict[tuple[int, int, int], tuple[frozenset[tuple[int, ...]], ...]] = {
+        (29, 19, 3): s33.functionals[(29, 19, 3)],
+        (27, 20, 4): (DETECTOR_G,),
+        (29, 20, 4): (DETECTOR_G,),
+        (27, 20, 5): (DETECTOR_H14_P,),
+        (14, 33, 5): f14_5_pair,
+        (14, 33, 6): f14_6_pair,
+        (15, 33, 4): s33.functionals[(15, 33, 4)],
+        (15, 33, 5): s33.functionals[(15, 33, 5)],
+        (15, 33, 6): s33.functionals[(15, 33, 6)],
+    }
+    f6_ranks = {
+        (14, 33, 6): (inc14_6.rank_in, r14_p, r14_pa, r14_paz),
+        (15, 33, 6): (inc15_6.rank_in, r15_p, r15_pa, r15_paz),
+    }
+    return S15LiftingResult(
+        full=full,
+        incoming_f6=incoming_f6,
+        f6_ranks=f6_ranks,
+        z_chain=z_chain,
+        primitive_z_diff=primitive_z_diff,
+        v_chain=v_chain,
+        w_prime=w_prime,
+        p_chain=p_chain,
+        primitive_q=primitive_q,
+        pullback_detector_p=pullback_detector_p,
+        obstruction_functional_rb=f15_5_rb,
+        functionals=functionals,
+    )
+
+
 def bidegree(name):
-    sphere, stem, filtration, *_ = name.split("_")
-    return int(sphere), int(stem), int(filtration)
+    parts = name.split("_")
+    if len(parts) < 3:
+        raise ValueError(f"Malformed chart row name {name!r}")
+    return int(parts[0]), int(parts[1]), int(parts[2])
+
+
+def _row_bidegree(
+    row: dict[str, str], expected_name: str | None = None
+) -> tuple[int, int, int]:
+    """Parse numeric (n, stem, Adams filtration) columns and verify consistency with row name."""
+    name = row.get("name", "")
+    if not isinstance(name, str) or not name:
+        raise ValueError(f"Chart row is missing a valid name: {row!r}")
+    if expected_name is not None and name != expected_name:
+        raise ValueError(f"Chart row key {expected_name!r} disagrees with row['name'] {name!r}")
+    try:
+        numeric = (int(row["n"]), int(row["stem"]), int(row["Adams filtration"]))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError(f"Chart row {name!r} has invalid numeric degree columns: {row!r}") from exc
+    if bidegree(name) != numeric:
+        raise ValueError(
+            f"Chart row {name!r} name bidegree {bidegree(name)} disagrees with numeric columns {numeric}"
+        )
+    return numeric
 
 
 def read_chart(path, expected_blob):
@@ -989,13 +1326,21 @@ def read_chart(path, expected_blob):
     if actual_blob != expected_blob:
         raise ValueError(f"{path}: expected Git blob {expected_blob}, got {actual_blob}")
 
-    with path.open(newline="", encoding="utf-8") as source:
-        return {
-            row["name"]: row
-            for row in csv.DictReader(source)
-            if row["stem"] in {"18", "19", "20", "21", "24", "25", "26", "31", "32", "33", "34", "35"}
-            and 10 <= int(row["n"]) <= 37
-        }
+    kept: dict[str, dict[str, str]] = {}
+    seen_names: set[str] = set()
+    kept_stems = {18, 19, 20, 21, 24, 25, 26, 31, 32, 33, 34, 35}
+    text = data.decode("utf-8")
+    for row in csv.DictReader(io.StringIO(text, newline="")):
+        name = row.get("name", "")
+        if not name:
+            raise ValueError(f"{path}: encountered row with empty name")
+        if name in seen_names:
+            raise ValueError(f"{path}: duplicate row name {name!r}")
+        seen_names.add(name)
+        n_val, stem_val, _ = _row_bidegree(row, expected_name=name)
+        if stem_val in kept_stems and 10 <= n_val <= 37:
+            kept[name] = row
+    return kept
 
 
 def targets(row, column):
@@ -1192,7 +1537,7 @@ def check_s16_extension(charts, grades):
 def check_low_filtration_charts(charts, grades, lambda_e2):
     """Compare computed mod-two lambda E2 dimensions against E2..E8 chart entries and maps."""
     e2_chart = charts[2]
-    e2_counts = Counter(bidegree(name) for name in e2_chart)
+    e2_counts = Counter(_row_bidegree(row, expected_name=name) for name, row in e2_chart.items())
     for key in LAMBDA_LOW_FILTRATION_BIDEGREES:
         _require(
             e2_counts[key] == lambda_e2[key].dim_e2,
@@ -1209,6 +1554,7 @@ def check_low_filtration_charts(charts, grades, lambda_e2):
         chart = charts[page]
         for req_name in ("14_34_4", "15_34_4", "16_34_4_0", "16_34_4_1", "27_21_3", "31_19_3"):
             _require(req_name in chart, f"Missing {req_name} on page E{page}")
+            _row_bidegree(chart[req_name], expected_name=req_name)
         _require(
             targets(chart["14_34_4"], "E") == ("15_34_4",),
             f"Page E{page}: 14_34_4 E != ('15_34_4',)",
@@ -1236,7 +1582,10 @@ def check_low_filtration_charts(charts, grades, lambda_e2):
 
     expected_e8_minima = {10: 6, 11: 6, 15: 4, 16: 4}
     for sphere, expected_min in expected_e8_minima.items():
-        filtrations = [bidegree(name)[2] for name in grades[sphere, 34]]
+        filtrations = [
+            _row_bidegree(charts[8][name], expected_name=name)[2]
+            for name in grades[sphere, 34]
+        ]
         _require(
             bool(filtrations) and min(filtrations) == expected_min,
             f"E8 stem-34 minimum on S^{sphere}: expected {expected_min}, got {filtrations}",
@@ -1253,8 +1602,12 @@ def _require_chart_map(
     *,
     mod2_sum: bool = False,
 ) -> None:
-    """Verify source and every named target exist with exact bidegrees and matching map column."""
+    """Verify source and every named target exist with exact numeric bidegrees and matching map column."""
     _require(source in chart, f"Page E{page}: missing source row {source}")
+    _require(
+        _row_bidegree(chart[source], expected_name=source) == expected_bidegrees[source],
+        f"Page E{page}: source {source} numeric bidegree mismatch",
+    )
     actual = targets(chart[source], column)
     if mod2_sum:
         _require(
@@ -1269,14 +1622,14 @@ def _require_chart_map(
     for tgt in expected_targets:
         _require(tgt in chart, f"Page E{page}: missing named target row {tgt}")
         _require(
-            bidegree(tgt) == expected_bidegrees[tgt],
-            f"Page E{page}: target {tgt} bidegree {bidegree(tgt)} != {expected_bidegrees[tgt]}",
+            _row_bidegree(chart[tgt], expected_name=tgt) == expected_bidegrees[tgt],
+            f"Page E{page}: target {tgt} numeric bidegree mismatch",
         )
 
 
 def check_stem33_doubling_charts(charts, stem33: Stem33DoublingResult) -> None:
     """Compare the 10 full stem-33/18 E2 counts and page-by-page E2..E8 graded maps."""
-    e2_counts = Counter(bidegree(name) for name in charts[2])
+    e2_counts = Counter(_row_bidegree(row, expected_name=name) for name, row in charts[2].items())
     for key in STEM_33_FULL_BIDEGREES:
         _require(
             e2_counts[key] == stem33.full[key].dim_e2,
@@ -1312,7 +1665,10 @@ def check_stem33_doubling_charts(charts, stem33: Stem33DoublingResult) -> None:
         }
         for name, expected_bd in bidegs.items():
             _require(name in chart, f"Page E{page}: missing row {name}")
-            _require(bidegree(name) == expected_bd, f"Page E{page}: row {name} bidegree mismatch")
+            _require(
+                _row_bidegree(chart[name], expected_name=name) == expected_bd,
+                f"Page E{page}: row {name} numeric bidegree mismatch",
+            )
 
         # Bullet 1: 16_33_3 Hopf target and branching h0 products into filtration 6.
         _require_chart_map(chart, page, "16_33_3", "H", ("31_18_2",), bidegs)
@@ -1347,6 +1703,55 @@ def check_stem33_doubling_charts(charts, stem33: Stem33DoublingResult) -> None:
         _require_chart_map(chart, page, "16_33_4_0", "H", ("31_18_3",), bidegs)
 
 
+def check_s15_lifting_charts(charts, lifting: S15LiftingResult) -> None:
+    """Compare the 6 full Batch 10 E2 counts (from numeric columns) and all 13 E2..E8 map rows."""
+    e2_counts = Counter(_row_bidegree(row, expected_name=name) for name, row in charts[2].items())
+    for key in S15_LIFTING_FULL_BIDEGREES:
+        _require(
+            e2_counts[key] == lifting.full[key].dim_e2,
+            f"E2 numeric multiplicity at {key}: chart has {e2_counts[key]}, lambda computed {lifting.full[key].dim_e2}",
+        )
+
+    for page in range(2, 9):
+        chart = charts[page]
+        t_15_6 = "15_33_6_0" if page == 2 else "15_33_6"
+        bidegs = {
+            "27_20_4": (27, 20, 4),
+            "28_20_4": (28, 20, 4),
+            "29_20_4": (29, 20, 4),
+            "27_20_5": (27, 20, 5),
+            "29_19_3": (29, 19, 3),
+            "14_33_4": (14, 33, 4),
+            "14_33_5_0": (14, 33, 5),
+            "14_33_5_1": (14, 33, 5),
+            "14_33_6_0": (14, 33, 6),
+            "14_33_6_1": (14, 33, 6),
+            "15_33_5_0": (15, 33, 5),
+            "15_33_5_1": (15, 33, 5),
+            t_15_6: (15, 33, 6),
+        }
+        for name, expected_bd in bidegs.items():
+            _require(name in chart, f"Page E{page}: missing row {name}")
+            _require(
+                _row_bidegree(chart[name], expected_name=name) == expected_bd,
+                f"Page E{page}: row {name} numeric bidegree mismatch",
+            )
+
+        _require_chart_map(chart, page, "27_20_4", "E", ("28_20_4",), bidegs)
+        _require_chart_map(chart, page, "28_20_4", "E", ("29_20_4",), bidegs)
+        _require_chart_map(chart, page, "27_20_4", "h0target", ("27_20_5",), bidegs)
+        _require_chart_map(chart, page, "14_33_6_0", "H", ("27_20_5",), bidegs)
+        _require_chart_map(chart, page, "29_19_3", "h0target", (), bidegs)
+        _require_chart_map(chart, page, "14_33_4", "h0target", ("14_33_5_0",), bidegs)
+        _require_chart_map(chart, page, "14_33_5_0", "h0target", ("14_33_6_1",), bidegs)
+        _require_chart_map(chart, page, "14_33_5_1", "h0target", (), bidegs)
+        _require_chart_map(chart, page, "14_33_5_0", "E", ("15_33_5_0",), bidegs)
+        _require_chart_map(chart, page, "14_33_5_1", "E", ("15_33_5_1",), bidegs)
+        _require_chart_map(chart, page, "29_20_4", "P", ("14_33_6_0",), bidegs)
+        _require_chart_map(chart, page, "14_33_6_0", "E", (), bidegs)
+        _require_chart_map(chart, page, "14_33_6_1", "E", (t_15_6,), bidegs)
+
+
 def format_stem33_witnesses(stem33: Stem33DoublingResult) -> str:
     """Format deterministic primitives and functional witness summary for CLI inspection."""
     lines = [
@@ -1361,6 +1766,31 @@ def format_stem33_witnesses(stem33: Stem33DoublingResult) -> str:
     for key in sorted(stem33.functionals):
         sizes = [len(f) for f in stem33.functionals[key]]
         lines.append(f"    {key}: {len(sizes)} functional(s), support sizes {sizes}")
+    return "\n".join(lines)
+
+
+def format_s15_lifting_witnesses(lifting: S15LiftingResult) -> str:
+    """Format deterministic Batch 10 primitives and requested functional supports."""
+    lines = [
+        "Verified S^15 h_0-lifting obstruction and connecting-map witnesses:",
+        f"  T in C_29(20,3) with dT = Ru ({len(REP_T29)} terms): {sorted(REP_T29)}",
+        f"  Z = RB + d(ST) in C_14(33,5) ({len(lifting.z_chain)} terms): {sorted(lifting.z_chain)}",
+        f"  Primitive for Z'+Z (T'=T+d(15,6)) in C_14(34,4) ({len(lifting.primitive_z_diff)} terms): {sorted(lifting.primitive_z_diff)}",
+        f"  L in C_29(21,3) with dL = HW + RT ({len(REP_L29)} terms): {sorted(REP_L29)}",
+        f"  V = W + S(RT) + d(SL) in C_14(34,5) with dV = RZ ({len(lifting.v_chain)} terms): {sorted(lifting.v_chain)}",
+        f"  W' = W + d(SL) in C_15(34,5) with HW'+RT = 0 ({len(lifting.w_prime)} terms): {sorted(lifting.w_prime)}",
+        f"  p = d(S_15 E^2 G) in C_14(33,6) ({len(lifting.p_chain)} terms): {sorted(lifting.p_chain)}",
+        f"  Q in C_27(21,4) with dQ = L_0 G + RG ({len(lifting.primitive_q)} terms): {sorted(lifting.primitive_q)}",
+        f"  Detector for G in C_27(20,4) and C_29(20,4) ({len(DETECTOR_G)} terms): {sorted(DETECTOR_G)}",
+        f"  Detector for H_14(p) and RG in C_27(20,5) ({len(DETECTOR_H14_P)} terms): {sorted(DETECTOR_H14_P)}",
+        f"  Pullback detector S_14(DETECTOR_H14_P) in C_14(33,6) ({len(lifting.pullback_detector_p)} terms): {sorted(lifting.pullback_detector_p)}",
+        "  Verified functional supports (all checked against every original incoming column):",
+    ]
+    for key in sorted(lifting.functionals):
+        funcs = lifting.functionals[key]
+        lines.append(f"    {key}: {len(funcs)} functional(s), support sizes {[len(f) for f in funcs]}")
+        for idx, func in enumerate(funcs):
+            lines.append(f"      [{idx}] ({len(func)} terms): {sorted(func)}")
     return "\n".join(lines)
 
 
@@ -1379,33 +1809,50 @@ def main(argv: list[str] | None = None):
         action="store_true",
         help="deterministically regenerate and print the stem-33 primitives and witness summary",
     )
+    parser.add_argument(
+        "--print-lifting-witnesses",
+        action="store_true",
+        help="deterministically regenerate and print the S^15 h_0-lifting obstruction primitives and functional supports",
+    )
     args = parser.parse_args(argv)
-    if args.directory is None and not args.print_witnesses:
-        parser.error("directory is required unless --print-witnesses is given")
+    if args.directory is None and not args.print_witnesses and not args.print_lifting_witnesses:
+        parser.error("directory is required unless --print-witnesses or --print-lifting-witnesses is given")
 
     stem33 = verify_stem33_doubling()
+    lifting: S15LiftingResult | None = None
+    if args.directory is not None or args.print_lifting_witnesses:
+        lifting = verify_s15_lifting_obstruction(stem33=stem33)
+
     if args.directory is None:
-        print(format_stem33_witnesses(stem33))
+        if args.print_witnesses:
+            print(format_stem33_witnesses(stem33))
+        if args.print_lifting_witnesses:
+            assert lifting is not None
+            print(format_s15_lifting_witnesses(lifting))
         return
 
+    assert lifting is not None
     lambda_e2 = verify_lambda_low_filtration()
     charts = {
         r: read_chart(args.directory / f"E{r}_76.csv", digest)
         for r, digest in enumerate(CHART_BLOBS, start=2)
     }
     grades = defaultdict(list)
-    for name in charts[8]:
-        grades[bidegree(name)[:2]].append(name)
+    for name, row in charts[8].items():
+        grades[_row_bidegree(row, expected_name=name)[:2]].append(name)
 
     check_tails(charts)
     check_low_filtration_charts(charts, grades, lambda_e2)
     check_stem33_doubling_charts(charts, stem33)
+    check_s15_lifting_charts(charts, lifting)
     check_stem_33(charts, grades)
     check_stem_34(charts, grades)
     check_s15_extension(charts, grades)
     check_s16_extension(charts, grades)
     if args.print_witnesses:
         print(format_stem33_witnesses(stem33))
+    if args.print_lifting_witnesses:
+        print(format_s15_lifting_witnesses(lifting))
     print("Verified chart inputs for:")
     print("  pi_43(S^10) at 2: Z/4 + (Z/2)^3")
     print("  pi_44(S^11) at 2: Z/8 + (Z/2)^4")
