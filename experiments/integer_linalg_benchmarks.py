@@ -1368,10 +1368,10 @@ def _validate_peaks(
                         f"Initialization bit stop on 'left' with max_bits=0 is invalid "
                         f"for routine {routine!r} and row dimension {m}."
                     )
-                if left != 1 or right is not None:
+                if not _is_nonneg_int(left) or left != 1 or right is not None:
                     return (
                         "Initialization bit stop on 'left' with max_bits=0 requires "
-                        "peaks.left=1 and peaks.right=None."
+                        "exact integer peaks.left=1 and peaks.right=None."
                     )
                 expected_li = None if inverse_peak_observable else "unknown"
                 if left_inv != expected_li or right_inv != expected_ri:
@@ -1380,19 +1380,19 @@ def _validate_peaks(
                         f"left_inverse={expected_li!r} and right_inverse={expected_ri!r}."
                     )
             elif exceeded_matrix == "right":
-                if n <= 0 or right != 1:
+                if n <= 0 or not _is_nonneg_int(right) or right != 1:
                     return (
                         f"Initialization bit stop on 'right' with max_bits=0 requires "
-                        f"column dimension > 0 and peaks.right=1 (got n={n}, right={right!r})."
+                        f"column dimension > 0 and exact integer peaks.right=1 (got n={n}, right={right!r})."
                     )
                 if routine == "column_hnf":
                     if left is not None or left_inv is not None:
                         return "column_hnf init bit-stop peaks must report left=None and left_inverse=None."
                 elif routine == "smith_normal_form":
-                    if m != 0 or left != 0:
+                    if not _is_nonneg_int(left) or m != 0 or left != 0:
                         return (
                             "smith_normal_form init bit stop on 'right' with max_bits=0 "
-                            "requires m=0 and peaks.left=0."
+                            "requires m=0 and exact integer peaks.left=0."
                         )
                     expected_li = None if inverse_peak_observable else "unknown"
                     if left_inv != expected_li:
@@ -1402,10 +1402,10 @@ def _validate_peaks(
                         if left_inv is not None:
                             return "integral_kernel init bit stop requires left_inverse=None when left is None."
                     else:
-                        if m != 0 or left != 0:
+                        if not _is_nonneg_int(left) or m != 0 or left != 0:
                             return (
                                 "Smith-based integral_kernel init bit stop on 'right' with "
-                                "max_bits=0 requires m=0 and peaks.left=0."
+                                "max_bits=0 requires m=0 and exact integer peaks.left=0."
                             )
                         expected_li = None if inverse_peak_observable else "unknown"
                         if left_inv != expected_li:

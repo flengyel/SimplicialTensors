@@ -2314,7 +2314,7 @@ def test_cli_init_stop_genuine_and_fabricated_probe_and_growth(tmp_path: Path) -
             assert rec["verification_status"] == "unknown"
             assert rec["observer_comparison_status"] == "unknown"
 
-    # Direct growth CLI also rejects forged init stop for smith_normal_form and integral_kernel.
+    # Uncapped dense CLI rejects any censored_bits reply via its no-limit diagnostic.
     case_3 = bench.build_dense_cases((3,), (1,))[0]
     for routine in ("smith_normal_form", "integral_kernel"):
         forged_g = bench.measure_growth(
@@ -2354,4 +2354,127 @@ def test_cli_init_stop_genuine_and_fabricated_probe_and_growth(tmp_path: Path) -
         assert rg["overall_status"] == "failed"
         assert rg["growth"][0]["status"] == "worker_error"
         assert rg["growth"][0]["error_stage"] == "worker_reply_validation"
+        assert "no max_bits limit was requested" in rg["growth"][0]["error"]
         assert rg["growth"][0]["verified"] is None
+
+
+def test_measure_growth_subprocess_capped_init_stop_and_zero_bit_impostors(
+    tmp_path: Path,
+) -> None:
+    """Test capped positive-limit input stops and reject False/0.0/nonzero left peaks at max_bits=0."""
+    def _replay_worker(tag: str, payload: dict) -> str:
+        jf = tmp_path / f"reply_{tag}.json"
+        jf.write_text(json.dumps(payload), encoding="utf-8")
+        w = tmp_path / f"w_{tag}.sh"
+        w.write_text(f"#!/bin/sh\ncat >/dev/null\ncat '{jf}'\n", encoding="utf-8")
+        w.chmod(w.stat().st_mode | stat.S_IXUSR)
+        return str(w)
+
+    # 1. Capped growth subprocess regression (max_bits=1) for Smith and integral_kernel on (3).
+    case_3 = bench.build_dense_cases((3,), (1,))[0]
+    for routine in ("smith_normal_form", "integral_kernel"):
+        genuine = bench.measure_growth_subprocess(
+            case_3, routine, max_bits=1, check_observer_invariance=True
+        )
+        assert genuine["status"] == "censored_bits"
+        assert genuine["verified"] is None
+        assert genuine["verification_status"] == "skipped"
+        assert genuine["peaks"] == {
+            "working": 2,
+            "left": None,
+            "right": None,
+            "left_inverse": None,
+            "right_inverse": None,
+        }
+
+        w_ok = _replay_worker(f"cap1_ok_{routine}", genuine)
+        got_ok = bench.measure_growth_subprocess(
+            case_3,
+            routine,
+            max_bits=1,
+            check_observer_invariance=True,
+            impl_python=w_ok,
+        )
+        assert got_ok["status"] == "censored_bits"
+        assert got_ok["verified"] is None
+
+        bad = copy.deepcopy(genuine)
+        bad["peaks"]["right"] = 1
+        w_bad = _replay_worker(f"cap1_bad_{routine}", bad)
+        got_bad = bench.measure_growth_subprocess(
+            case_3,
+            routine,
+            max_bits=1,
+            check_observer_invariance=True,
+            impl_python=w_bad,
+        )
+        assert got_bad["status"] == "worker_error"
+        assert got_bad["error_stage"] == "worker_reply_validation"
+        assert "before sampling any identity" in got_bad["error"]
+        assert got_bad["verified"] is None
+        assert got_bad["verification_status"] == "unknown"
+
+    # 2. Zero-bit (max_bits=0) right-identity stop on empty_0x3: reject False, 0.0, and nonzero left.
+    smoke = {c.name: c for c in bench.build_smoke_cases()}
+    case_0x3 = smoke["empty_0x3"]
+
+    smith_0x3 = bench.measure_growth_subprocess(
+        case_0x3, "smith_normal_form", max_bits=0, check_observer_invariance=True
+    )
+    assert smith_0x3["status"] == "censored_bits"
+    assert smith_0x3["peaks"]["working"] == 0 and type(smith_0x3["peaks"]["working"]) is int
+    assert smith_0x3["peaks"]["left"] == 0 and type(smith_0x3["peaks"]["left"]) is int
+    assert smith_0x3["peaks"]["right"] == 1 and type(smith_0x3["peaks"]["right"]) is int
+
+    hnf_kern_0x3 = bench.measure_growth_subprocess(
+        case_0x3, "integral_kernel", max_bits=0, check_observer_invariance=True
+    )
+    assert hnf_kern_0x3["status"] == "censored_bits"
+    assert hnf_kern_0x3["peaks"]["left"] is None and hnf_kern_0x3["peaks"]["right"] == 1
+
+    # Also test the alternative Smith-based kernel layout (left=0, unobservable or observable inverses).
+    smith_kern_0x3 = copy.deepcopy(hnf_kern_0x3)
+    smith_kern_0x3["peaks"]["left"] = 0
+    smith_kern_0x3_ctrl = copy.deepcopy(smith_kern_0x3)
+    smith_kern_0x3_ctrl["inverse_peak_observable"] = False
+    smith_kern_0x3_ctrl["peaks"]["left_inverse"] = "unknown"
+    smith_kern_0x3_ctrl["peaks"]["right_inverse"] = "unknown"
+
+    hnf_0x3 = bench.measure_growth_subprocess(
+        case_0x3, "column_hnf", max_bits=0, check_observer_invariance=True
+    )
+    assert hnf_0x3["status"] == "censored_bits" and hnf_0x3["peaks"]["left"] is None
+
+    for tag, routine, base_rec in (
+        ("smith", "smith_normal_form", smith_0x3),
+        ("kern_hnf", "integral_kernel", hnf_kern_0x3),
+        ("kern_smith_obs", "integral_kernel", smith_kern_0x3),
+        ("kern_smith_ctrl", "integral_kernel", smith_kern_0x3_ctrl),
+        ("hnf", "column_hnf", hnf_0x3),
+    ):
+        w_gen = _replay_worker(f"z0_gen_{tag}", base_rec)
+        got_gen = bench.measure_growth_subprocess(
+            case_0x3,
+            routine,
+            max_bits=0,
+            check_observer_invariance=True,
+            impl_python=w_gen,
+        )
+        assert got_gen["status"] == "censored_bits", tag
+        assert got_gen["verified"] is None and got_gen["verification_status"] == "skipped"
+
+        for bad_label, bad_val in (("false", False), ("float0", 0.0), ("nonzero1", 1)):
+            mut = copy.deepcopy(base_rec)
+            mut["peaks"]["left"] = bad_val
+            w_mut = _replay_worker(f"z0_bad_{tag}_{bad_label}", mut)
+            got_mut = bench.measure_growth_subprocess(
+                case_0x3,
+                routine,
+                max_bits=0,
+                check_observer_invariance=True,
+                impl_python=w_mut,
+            )
+            assert got_mut["status"] == "worker_error", (tag, bad_label, got_mut)
+            assert got_mut["error_stage"] == "worker_reply_validation", (tag, bad_label)
+            assert got_mut["verified"] is None
+            assert got_mut["verification_status"] == "unknown"
