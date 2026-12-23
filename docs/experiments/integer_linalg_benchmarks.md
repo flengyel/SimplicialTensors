@@ -50,6 +50,30 @@ is a free abelian group, $\ker_{\mathbb{Z}} A$ is a direct summand of
 $\mathbb{Z}^n$, so any integral basis $K$ of $\ker_{\mathbb{Z}} A$ admits an
 integral left inverse $B$ with $B K = I_z$.
 
+## Measurement modes: growth, probes, and timings
+
+Each worker subprocess runs one of three distinct modes:
+
+- **Growth (`measure_growth_subprocess`, `growth` array in `smoke`/`nullity`/`dense`):**
+  Runs an instrumented call (`BitLengthObserver`) across the requested routines
+  (`column_hnf`, `smith_normal_form`, `integral_kernel`), checks output
+  verification and observer invariance against an uninstrumented call, and
+  records operation counts, peak bit lengths, and final bit lengths. Regular
+  CLI suites (`smoke`, `nullity`, `dense`) run growth **uncapped** (no
+  `max_bits` limit, so any `censored_bits` reply fails validation as an
+  unexpected stop); the direct Python helpers `measure_growth` and
+  `measure_growth_subprocess` additionally accept an explicit `max_bits`
+  (including `0` for zero-bit initialization tests).
+- **Probes (`run_bounded_probe_subprocess`, `probes` array in `--suite probe` / `all`):**
+  Runs bounded, instrumented `column_hnf`-only subprocesses with positive
+  `--max-bits` ($\ge 1$), wall-time `--timeout`, and address-space `--mem-mb`
+  limits, optional observer invariance (`--probe-check-observer`), and
+  process-level `probe_elapsed_s` / `peak_rss_kib`.
+- **Timings (`measure_timing_subprocess`, `timings` array in `smoke`/`nullity`/`dense`):**
+  Runs uninstrumented warm-up and timed repetitions without any observer or
+  bit-length cap, sampling `ru_maxrss` before post-run per-repetition
+  verification.
+
 ## Suites and inputs
 
 Each input is identified by both its explicit `shape` and the SHA-256 `digest`
@@ -174,7 +198,11 @@ zero-dimensional shapes such as `0x0`, `0x3`, and `3x0`.
      or `"unknown"` on historical unobservable implementations). Conversely,
      when $b(A) > \text{max\_bits}$, a later operation stop is rejected. Direct
      API calls with `max_bits == 0` preserve `on_init` sampling order on zero
-     and empty shapes.
+     and empty shapes and require exact nonnegative integers (rejecting
+     Booleans such as `False` and floats such as `0.0`) for every sampled peak,
+     including a present `peaks.left == 0` on `smith_normal_form` and
+     Smith-based `integral_kernel`, while preserving `peaks.left == null` on
+     `column_hnf` and HNF-based `integral_kernel`.
 - **Source identity and `--expected-impl-rev`:** Driver and implementation
   provenance are recorded separately (paths, SHA-256 digests, Git revisions,
   dirty flags, tracked status, blob match, and `*_source_identity_status`),
