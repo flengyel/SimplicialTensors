@@ -2,10 +2,10 @@
 
 import argparse
 from collections import Counter, defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 import csv
 from dataclasses import dataclass
-from functools import cache
+from functools import lru_cache
 from hashlib import sha1
 import io
 from math import comb
@@ -106,6 +106,36 @@ DETECTOR_H14_P = frozenset(
         (3, 5, 9, 3, 0),
     }
 )
+BATCH10_PRIMITIVE_Q = frozenset(
+    {
+        (3, 5, 9, 4),
+        (3, 5, 10, 3),
+        (3, 6, 5, 7),
+        (3, 6, 9, 3),
+        (4, 5, 9, 3),
+        (5, 3, 5, 8),
+        (5, 3, 6, 7),
+        (5, 4, 5, 7),
+        (5, 8, 5, 3),
+        (5, 9, 3, 4),
+        (5, 9, 4, 3),
+        (5, 10, 3, 3),
+        (6, 3, 5, 7),
+        (6, 6, 5, 4),
+        (6, 6, 6, 3),
+        (6, 9, 3, 3),
+    }
+)
+S14_PRODUCTS_ACCEPTANCE_BIDEGREES = (
+    (27, 21, 4),
+    (27, 20, 6),
+    (27, 20, 7),
+    (14, 33, 6),
+    (14, 33, 7),
+    (14, 33, 8),
+)
+_MAX_D1_CACHE = 131_072
+_MAX_REDUCE_CACHE = 262_144
 
 
 def _require(condition: bool, message: str = "") -> None:
@@ -193,14 +223,77 @@ class S15LiftingResult:
     functionals: dict[tuple[int, int, int], tuple[frozenset[tuple[int, ...]], ...]]
 
 
-@cache
+@dataclass(frozen=True)
+class SparseLambdaE2Summary:
+    """Exact sparse F_2 dimensions, ranks, and augmented ranks at one (n, s, f)."""
+
+    n: int
+    stem: int
+    filtration: int
+    source_dim: int
+    middle_dim: int
+    target_dim: int
+    rank_in: int
+    rank_out: int
+    dim_e2: int
+    augmented_ranks: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class S14DirectProductWitnesses:
+    """Direct small-space Batch 11 witnesses for D, J_15, R^k G, R^k p, Y, and K."""
+
+    small_rows: dict[tuple[int, int, int], SparseLambdaE2Summary]
+    dg_chain: frozenset[tuple[int, ...]]
+    dg_plus_q: frozenset[tuple[int, ...]]
+    dg_plus_q_primitive: frozenset[tuple[int, ...]]
+    dp_chain: frozenset[tuple[int, ...]]
+    j15_g_chain: frozenset[tuple[int, ...]]
+    l0_p_chain: frozenset[tuple[int, ...]]
+    primitive_y_r3g: frozenset[tuple[int, ...]]
+    primitive_h14_r2p: frozenset[tuple[int, ...]]
+    primitive_k_r3p: frozenset[tuple[int, ...]]
+    detector_r2g: frozenset[tuple[int, ...]]
+    pullback_detector_rp: frozenset[tuple[int, ...]]
+
+
+@dataclass(frozen=True)
+class S14ProductsResult:
+    """Full sparse Batch 11 calculation for [p] in filtrations 6 through 8 on S^14."""
+
+    rows: dict[tuple[int, int, int], SparseLambdaE2Summary]
+    direct: S14DirectProductWitnesses
+    detector_rp_direct: frozenset[tuple[int, ...]]
+    detector_r2p: frozenset[tuple[int, ...]]
+    derivation_counts: tuple[int, int, int, int, int]
+    homotopy_counts: tuple[int, int]
+
+
+def _bound_lambda_caches(
+    max_d1: int = _MAX_D1_CACHE, max_reduce: int = _MAX_REDUCE_CACHE
+) -> None:
+    """Keep baer_integral_lambda caches bounded during long sparse runs."""
+    if d1.cache_info().currsize > max_d1:
+        d1.cache_clear()
+    if reduce_word.cache_info().currsize > max_reduce:
+        reduce_word.cache_clear()
+
+
+def _iter_lambda_basis(n: int, stem: int, filtration: int) -> Iterator[tuple[int, ...]]:
+    """Yield admissible words in C_n(stem, filtration) in increasing lexicographic order."""
+    if n < 1 or stem < 0 or filtration < 0:
+        return
+    if filtration == 0:
+        if stem == 0:
+            yield ()
+        return
+    yield from admissible(stem, filtration, n - 1)
+
+
+@lru_cache(maxsize=64)
 def lambda_basis(n: int, stem: int, filtration: int) -> tuple[tuple[int, ...], ...]:
     """Full mod-two unstable lambda basis for C_n(stem, filtration), including even/zero endings."""
-    if n < 1 or stem < 0 or filtration < 0:
-        return ()
-    if filtration == 0:
-        return ((),) if stem == 0 else ()
-    return tuple(admissible(stem, filtration, n - 1))
+    return tuple(_iter_lambda_basis(n, stem, filtration))
 
 
 def _validate_raw_word(word: object, label: str = "Word") -> tuple[int, ...]:
@@ -214,6 +307,35 @@ def _validate_raw_word(word: object, label: str = "Word") -> tuple[int, ...]:
                 "expected exact nonnegative int."
             )
     return word
+
+
+def _validate_admissible_word(
+    word: object, *, max_first: int | None = None, label: str = "Word"
+) -> tuple[int, ...]:
+    """Require raw nonnegative ints, admissibility (i_{k+1} <= 2 i_k), and optional first bound."""
+    checked = _validate_raw_word(word, label)
+    if max_first is not None and checked and checked[0] > max_first:
+        raise ValueError(
+            f"{label} {checked} exceeds first-index bound {max_first}."
+        )
+    for a, b in zip(checked, checked[1:]):
+        if b > 2 * a:
+            raise ValueError(f"{label} {checked} is not admissible.")
+    return checked
+
+
+def _validate_admissible_chain(
+    words: Iterable[tuple[int, ...]],
+    *,
+    max_first: int | None = None,
+    label: str = "Word",
+) -> frozenset[tuple[int, ...]]:
+    """Validate raw coordinate types, admissibility, and optional first bound BEFORE XOR."""
+    raw = [
+        _validate_admissible_word(word, max_first=max_first, label=label)
+        for word in words
+    ]
+    return xor_terms(raw)
 
 
 def xor_terms(words: Iterable[tuple[int, ...]]) -> frozenset[tuple[int, ...]]:
@@ -427,46 +549,39 @@ def left_h0(chain: Iterable[tuple[int, ...]]) -> frozenset[tuple[int, ...]]:
 def hopf_section(
     n: int, chain: Iterable[tuple[int, ...]]
 ) -> frozenset[tuple[int, ...]]:
-    """Linear section S of H_n: prefix m = n - 1 to words in C_{2n-1}."""
+    """Linear section S of H_n: prefix m = n - 1 to admissible words in C_{2n-1}."""
     if type(n) is not int or n < 2:
         raise ValueError(f"hopf_section requires int n >= 2, got {n!r}")
     lead = n - 1
-    max_tail_first = 2 * lead
-    raw = [_validate_raw_word(word, "Tail word") for word in chain]
-    for word in raw:
-        if word and word[0] > max_tail_first:
-            raise ValueError(
-                f"Tail word {word} exceeds C_{2 * n - 1} first-index bound {max_tail_first}."
-            )
-        for a, b in zip(word, word[1:]):
-            if b > 2 * a:
-                raise ValueError(f"Tail word {word} is not admissible.")
-    return xor_terms((lead,) + word for word in xor_terms(raw))
+    reduced = _validate_admissible_chain(
+        chain, max_first=2 * lead, label=f"Tail word in C_{2 * n - 1}"
+    )
+    return xor_terms((lead,) + word for word in reduced)
 
 
 def suspend_chain(
     chain: Iterable[tuple[int, ...]], target_n: int
 ) -> frozenset[tuple[int, ...]]:
-    """Include admissible words into C_{target_n} by raising the first-index bound."""
+    """Include admissible words into C_{target_n} after validating admissibility and first bound."""
     if type(target_n) is not int or target_n < 1:
         raise ValueError(f"suspend_chain requires int target_n >= 1, got {target_n!r}")
-    raw = [_validate_raw_word(word, "Word") for word in chain]
-    for word in raw:
-        if word and word[0] > target_n - 1:
-            raise ValueError(f"Word {word} exceeds first-index bound {target_n - 1}.")
-    return xor_terms(raw)
+    return _validate_admissible_chain(
+        chain, max_first=target_n - 1, label=f"Word in C_{target_n}"
+    )
 
 
 def hopf_map(
     n: int, chain: Iterable[tuple[int, ...]]
 ) -> frozenset[tuple[int, ...]]:
-    """Algebraic Hopf map H_n: drop leading (n - 1) and annihilate other admissible words."""
+    """Algebraic Hopf map H_n on C_n: drop leading (n - 1) and annihilate other admissible words."""
     if type(n) is not int or n < 1:
         raise ValueError(f"hopf_map requires int n >= 1, got {n!r}")
     lead = n - 1
-    raw = [_validate_raw_word(word, "Word") for word in chain]
+    reduced = _validate_admissible_chain(
+        chain, max_first=lead, label=f"Word in C_{n}"
+    )
     out: set[tuple[int, ...]] = set()
-    for word in xor_terms(raw):
+    for word in reduced:
         if word and word[0] == lead:
             tail = word[1:]
             if tail in out:
@@ -474,6 +589,118 @@ def hopf_map(
             else:
                 out.add(tail)
     return frozenset(out)
+
+
+def straightening_relation_free(a: int, e: int) -> frozenset[tuple[int, ...]]:
+    """Free-algebra straightening relation rho_{a,e} before any reduction."""
+    if type(a) is not int or a < 0:
+        raise ValueError(f"a must be a nonnegative int, got {a!r}")
+    if type(e) is not int or e < 0:
+        raise ValueError(f"e must be a nonnegative int, got {e!r}")
+    terms: set[tuple[int, ...]] = {(a, 2 * a + 1 + e)}
+    for j in range((e + 1) // 2):
+        if comb(e - 1 - j, j) % 2:
+            word = (a + e - j, 2 * a + 1 + j)
+            if word in terms:
+                terms.remove(word)
+            else:
+                terms.add(word)
+    return frozenset(terms)
+
+
+def derivation_D_free(
+    chain: Iterable[tuple[int, ...]],
+) -> frozenset[tuple[int, ...]]:
+    """Free associative F_2-derivation D(1)=0, D(lambda_i)=lambda_{i+1} before straightening."""
+    raw = [_validate_raw_word(word, "Free word") for word in chain]
+    out: set[tuple[int, ...]] = set()
+    for word in xor_terms(raw):
+        for k in range(len(word)):
+            bumped = word[:k] + (word[k] + 1,) + word[k + 1 :]
+            if bumped in out:
+                out.remove(bumped)
+            else:
+                out.add(bumped)
+    return frozenset(out)
+
+
+def derivation_D(
+    chain: Iterable[tuple[int, ...]], *, sphere: int | None = None
+) -> frozenset[tuple[int, ...]]:
+    """Induced derivation D on the lambda algebra, optionally validating domain C_sphere before XOR."""
+    if sphere is not None:
+        if type(sphere) is not int or sphere < 1:
+            raise ValueError(f"sphere must be an int >= 1, got {sphere!r}")
+        reduced = _validate_admissible_chain(
+            chain, max_first=sphere - 1, label=f"Word in C_{sphere}"
+        )
+    else:
+        raw = [_validate_raw_word(word, "Word") for word in chain]
+        reduced = xor_terms(raw)
+    out: set[tuple[int, ...]] = set()
+    for word in derivation_D_free(reduced):
+        out ^= reduce_word(word)
+    return frozenset(out)
+
+
+def theta_map(
+    n: int, chain: Iterable[tuple[int, ...]]
+) -> frozenset[tuple[int, ...]]:
+    """Chain map Theta_n = (d S_n + S_n d) E^2 : C_{2n-3}(s,f) -> C_{n-1}(s+n-2,f+2) for n >= 3."""
+    if type(n) is not int or n < 3:
+        raise ValueError(f"theta_map requires int n >= 3, got {n!r}")
+    reduced = _validate_admissible_chain(
+        chain, max_first=2 * n - 4, label=f"Word in C_{2 * n - 3}"
+    )
+    e2 = suspend_chain(reduced, 2 * n - 1)
+    return lambda_differential(hopf_section(n, e2)) ^ hopf_section(
+        n, lambda_differential(e2)
+    )
+
+
+def operator_A(
+    n: int, chain: Iterable[tuple[int, ...]]
+) -> frozenset[tuple[int, ...]]:
+    """Linear map A_n = S_n E^2 : C_{2n-3}(s,f) -> C_n(s+n-1,f+1) for n >= 3."""
+    if type(n) is not int or n < 3:
+        raise ValueError(f"operator_A requires int n >= 3, got {n!r}")
+    reduced = _validate_admissible_chain(
+        chain, max_first=2 * n - 4, label=f"Word in C_{2 * n - 3}"
+    )
+    return hopf_section(n, suspend_chain(reduced, 2 * n - 1))
+
+
+def operator_B(
+    n: int, chain: Iterable[tuple[int, ...]]
+) -> frozenset[tuple[int, ...]]:
+    """Linear map B_n = S_n E D : C_{2n-3}(s,f) -> C_n(s+n,f+1) for n >= 3."""
+    if type(n) is not int or n < 3:
+        raise ValueError(f"operator_B requires int n >= 3, got {n!r}")
+    reduced = _validate_admissible_chain(
+        chain, max_first=2 * n - 4, label=f"Word in C_{2 * n - 3}"
+    )
+    dg = derivation_D(reduced, sphere=2 * n - 3)
+    return hopf_section(n, suspend_chain(dg, 2 * n - 1))
+
+
+def homotopy_J(
+    n: int, chain: Iterable[tuple[int, ...]], *, include_bd: bool = True
+) -> frozenset[tuple[int, ...]]:
+    """Homotopy J_n = D Theta_n + eps (R A_n + d B_n + B_n d) on C_{2n-3} for n >= 3."""
+    if type(n) is not int or n < 3:
+        raise ValueError(f"homotopy_J requires int n >= 3, got {n!r}")
+    reduced = _validate_admissible_chain(
+        chain, max_first=2 * n - 4, label=f"Word in C_{2 * n - 3}"
+    )
+    eps = (n - 2) % 2
+    th = theta_map(n, reduced)
+    res = set(derivation_D(th, sphere=n - 1))
+    if eps:
+        res ^= right_h0(operator_A(n, reduced), 1)
+        res ^= lambda_differential(operator_B(n, reduced))
+        if include_bd:
+            res ^= operator_B(n, lambda_differential(reduced))
+    return frozenset(res)
 
 
 def verify_hopf_section_criterion(min_n: int = 2, max_n: int = 65) -> None:
@@ -1200,6 +1427,25 @@ def verify_s15_lifting_obstruction(
     )
     verify_primitive_witness(inc15_6, w_prime, r2b)
 
+    # Batch 11 §2.1 regression: for both W (69 terms) and W' (62 terms), U = W + S(RT)
+    # satisfies dU = RZ with H_15(dU) = 0, while the erroneous extra dW inside the bracket
+    # produces H_15(dU + dW) = R^2 u = (5, 7, 7, 0, 0) != 0 as a chain.
+    r2u = right_h0(REP_U, 2)
+    s15_rt = hopf_section(15, right_h0(REP_T29, 1))
+    for w_label, w_cand in (("W", w69), ("W'", w_prime)):
+        u_lift = w_cand ^ s15_rt
+        du_chain = lambda_differential(u_lift)
+        dw_chain = lambda_differential(w_cand)
+        _require(du_chain == rz, f"{w_label}: expected d(W + S(RT)) == RZ")
+        _require(
+            hopf_map(15, du_chain) == frozenset(),
+            f"{w_label}: expected H_15(dU) == 0 as a chain",
+        )
+        _require(
+            hopf_map(15, du_chain ^ dw_chain) == r2u and r2u != frozenset(),
+            f"{w_label}: expected H_15(dU + dW) == R^2 u != 0 as a chain",
+        )
+
     # Section 3.3: G in C_27(20,4) -> C_29(20,4), p = d(S_15 E^2 G) (13 terms), ker E = <[p]>.
     _require(not lambda_differential(REP_G27), "dG != 0")
     d27_20_4 = full[(27, 20, 4)]
@@ -1292,6 +1538,662 @@ def verify_s15_lifting_obstruction(
     )
 
 
+def verify_derivation_identities(
+    *, include_c14_33_6: bool = False
+) -> tuple[int, int, int, int, int]:
+    """Verify free descent, generator commutator, unstable domains, and suspension necessity for D."""
+    # 1. Free descent before any reduction: 0 <= a <= 20, 0 <= e <= 40 (861 pairs).
+    pair_count = 0
+    _require(derivation_D_free([()]) == frozenset(), "D(1) != 0")
+    _require(derivation_D([()], sphere=1) == frozenset(), "D(1) != 0 on S^1")
+    for a in range(21):
+        _require(reduce_word((a, 2 * a + 1)) == frozenset(), f"Zero relation ({a},{2*a+1}) != 0")
+        for e in range(41):
+            pair_count += 1
+            lhs = derivation_D_free(straightening_relation_free(a, e))
+            rhs = straightening_relation_free(a, e + 1)
+            if e >= 2:
+                rhs = rhs ^ straightening_relation_free(a + 1, e - 2)
+            _require(lhs == rhs, f"Free descent failed at a={a}, e={e}")
+    _require(pair_count == 861, f"Expected 861 pairs, got {pair_count}")
+
+    # 2. Generator commutator dD + Dd = L_0 + R through i = 100 (including i = 0 separately).
+    _require(
+        lambda_differential(derivation_D([(0,)]))
+        ^ derivation_D(lambda_differential([(0,)]))
+        == frozenset(),
+        "Commutator failed at i=0",
+    )
+    _require(
+        (left_h0([(0,)]) ^ right_h0([(0,)], 1)) == frozenset(),
+        "L_0(0) + R(0) != 0 at i=0",
+    )
+    gen_count = 1
+    for i in range(1, 101):
+        gen_count += 1
+        comm = lambda_differential(derivation_D([(i,)])) ^ derivation_D(
+            lambda_differential([(i,)])
+        )
+        expected_l0_r = left_h0([(i,)]) ^ right_h0([(i,)], 1)
+        _require(comm == expected_l0_r, f"Generator commutator failed at i={i}")
+        _require((i, 0) in comm, f"Expected ({i}, 0) in (dD+Dd)({i})")
+        residual = comm ^ frozenset({(i, 0)})
+        expected_residual: set[tuple[int, ...]] = set()
+        for k in range(1, i + 1):
+            top = i - 1 - k
+            bot = k - 1
+            if top >= bot >= 0 and (comb(top, bot) % 2 == 1):
+                expected_residual.add((i - k, k))
+        _require(
+            residual == frozenset(expected_residual) == reduce_word((0, i)),
+            f"Generator residual binomial match failed at i={i}",
+        )
+    _require(gen_count == 101, f"Expected 101 generators, got {gen_count}")
+
+    def _check_unstable_space(sphere: int, words: Iterable[tuple[int, ...]]) -> int:
+        count = 0
+        for step, word in enumerate(words):
+            if (step & 8191) == 0:
+                _bound_lambda_caches()
+            count += 1
+            dw = derivation_D((word,), sphere=sphere)
+            # D: C_N(s, f) -> C_{N+1}(s+1, f)
+            for term in dw:
+                _validate_admissible_word(term, max_first=sphere, label="D(word)")
+            # H_{N+1} D = E^2 H_N for N >= 2
+            lhs_h = hopf_map(sphere + 1, dw)
+            rhs_h = suspend_chain(hopf_map(sphere, (word,)), 2 * sphere + 1)
+            _require(lhs_h == rhs_h, f"H_{sphere + 1} D != E^2 H_{sphere} on {word}")
+            # L_0 preserves the sphere bound C_N
+            l0w = left_h0((word,))
+            for term in l0w:
+                _validate_admissible_word(term, max_first=sphere - 1, label="L_0(word)")
+            # dD + Dd = E(L_0 + R) in C_{N+1}
+            comm = lambda_differential(dw) ^ derivation_D(d1(word), sphere=sphere)
+            rhs_comm = suspend_chain(l0w ^ right_h0((word,), 1), sphere + 1)
+            _require(comm == rhs_comm, f"dD + Dd != E(L_0 + R) on C_{sphere} word {word}")
+        return count
+
+    # 3. Unstable domains on 2 <= N <= 15, 0 <= s <= 8, 0 <= f <= 3 (1,205 words),
+    #    C_27(20, 4) (362 words), and optionally C_14(33, 6) (22,378 words).
+    small_unstable = 0
+    for sphere in range(2, 16):
+        for stem in range(0, 9):
+            for filt in range(0, 4):
+                small_unstable += _check_unstable_space(
+                    sphere, _iter_lambda_basis(sphere, stem, filt)
+                )
+    _require(small_unstable == 1205, f"Expected 1205 unstable small words, got {small_unstable}")
+
+    c27_count = _check_unstable_space(27, _iter_lambda_basis(27, 20, 4))
+    _require(c27_count == 362, f"Expected 362 words in C_27(20, 4), got {c27_count}")
+
+    c14_count = 0
+    if include_c14_33_6:
+        c14_count = _check_unstable_space(14, _iter_lambda_basis(14, 33, 6))
+        _require(c14_count == 22378, f"Expected 22378 words in C_14(33, 6), got {c14_count}")
+        _bound_lambda_caches(0, 0)
+
+    # 4. Necessity of one suspension at x = (1) on S^2:
+    x = frozenset({(1,)})
+    _require(lambda_differential(x) == frozenset(), "d(1) != 0")
+    _require(left_h0(x) == frozenset(), "L_0(1) != 0")
+    rx = right_h0(x, 1)
+    _require(rx == frozenset({(1, 0)}), "R(1) != (1, 0)")
+    _require(lambda_basis(2, 2, 1) == (), "Expected empty incoming basis C_2(2, 1)")
+    dx = derivation_D(x, sphere=2)
+    _require(dx == frozenset({(2,)}), "D(1) != (2,)")
+    _require(lambda_differential(dx) == suspend_chain(rx, 3), "d(2) != E(R(1)) on S^3")
+
+    return pair_count, gen_count, small_unstable, c27_count, c14_count
+
+
+def verify_homotopy_J_identities() -> tuple[int, int]:
+    """Verify H_n J_n = 0 and d J_n + J_n d = L_0 Theta_n + (1 + eps) R Theta_n on 1,355 + 362 words."""
+    def _check_word(n: int, word: tuple[int, ...]) -> None:
+        eps = (n - 2) % 2
+        jg = homotopy_J(n, (word,))
+        _require(hopf_map(n, jg) == frozenset(), f"H_{n}(J_{n}({word})) != 0")
+        for term in jg:
+            _validate_admissible_word(term, max_first=n - 2, label=f"J_{n}({word})")
+        lhs = lambda_differential(jg) ^ homotopy_J(n, d1(word))
+        th = theta_map(n, (word,))
+        rhs = left_h0(th)
+        if not eps:
+            rhs = rhs ^ right_h0(th, 1)
+        _require(lhs == rhs, f"Homotopy identity failed at n={n}, word={word}")
+
+    small_count = 0
+    for n in range(3, 17):
+        for stem in range(0, 9):
+            for filt in range(0, 4):
+                for word in _iter_lambda_basis(2 * n - 3, stem, filt):
+                    small_count += 1
+                    _check_word(n, word)
+    _require(small_count == 1355, f"Expected 1355 small words, got {small_count}")
+
+    c27_count = 0
+    for word in _iter_lambda_basis(27, 20, 4):
+        c27_count += 1
+        _check_word(15, word)
+    _require(c27_count == 362, f"Expected 362 words in C_27(20, 4), got {c27_count}")
+
+    # Negative check from §4: omitting B_n d fails H_3(J_3(2)) = 0 since D d(2) = (1,1)+(2,0).
+    d2 = lambda_differential({(2,)})
+    _require(d2 == frozenset({(1, 0)}), f"Expected d(2) == (1, 0), got {d2}")
+    dd2 = derivation_D(d2, sphere=3)
+    _require(dd2 == frozenset({(1, 1), (2, 0)}), f"Expected Dd(2) == (1,1)+(2,0), got {dd2}")
+    j3_no_bd = homotopy_J(3, [(2,)], include_bd=False)
+    _require(
+        hopf_map(3, j3_no_bd) == dd2 and dd2 != frozenset(),
+        "Expected omitting B_3 d to fail H_3(J_3(2)) == 0",
+    )
+
+    return small_count, c27_count
+
+
+def sparse_gf2_echelon(
+    columns: Iterable[set[int]],
+    *,
+    initial_pivots: dict[int, set[int]] | None = None,
+) -> dict[int, set[int]]:
+    """Sparse column echelon over F_2 keyed by largest row index, retaining one set per pivot."""
+    pivots = dict(initial_pivots) if initial_pivots is not None else {}
+    for col in columns:
+        work = set(col)
+        while work:
+            pivot = max(work)
+            existing = pivots.get(pivot)
+            if existing is None:
+                pivots[pivot] = work
+                break
+            work ^= existing
+    return pivots
+
+
+def verify_sparse_detector(
+    n: int,
+    stem: int,
+    filtration: int,
+    raw_detector: Iterable[tuple[int, ...]],
+    raw_cycle: Iterable[tuple[int, ...]],
+    *,
+    expected_value: int = 1,
+) -> frozenset[tuple[int, ...]]:
+    """Validate words before XOR and check detector against cycle and EVERY unreduced incoming column."""
+    if expected_value not in (0, 1):
+        raise ValueError(f"expected_value must be 0 or 1, got {expected_value!r}")
+    detector = _validate_admissible_chain(
+        raw_detector, max_first=n - 1, label=f"Detector word in C_{n}({stem},{filtration})"
+    )
+    cycle = _validate_admissible_chain(
+        raw_cycle, max_first=n - 1, label=f"Cycle word in C_{n}({stem},{filtration})"
+    )
+    for word in detector:
+        if len(word) != filtration or sum(word) != stem:
+            raise ValueError(
+                f"Detector word {word} is not in C_{n}({stem},{filtration})."
+            )
+    for word in cycle:
+        if len(word) != filtration or sum(word) != stem:
+            raise ValueError(
+                f"Cycle word {word} is not in C_{n}({stem},{filtration})."
+            )
+    diff = lambda_differential(cycle)
+    _require(not diff, f"Candidate {sorted(cycle)} is not a cycle: d = {sorted(diff)}")
+    actual_value = len(detector & cycle) % 2
+    _require(
+        actual_value == expected_value,
+        f"Sparse detector pairing with cycle was {actual_value}, expected {expected_value}.",
+    )
+    for step, word in enumerate(_iter_lambda_basis(n, stem + 1, filtration - 1)):
+        if (step & 16383) == 0:
+            _bound_lambda_caches()
+        terms = d1(word)
+        if len(detector & terms) % 2 != 0:
+            raise AssertionError(
+                f"Sparse detector failed l D_- = 0 on incoming word {word} "
+                f"in C_{n}({stem},{filtration})."
+            )
+    return detector
+
+
+def construct_sparse_detector(
+    pivots: dict[int, set[int]],
+    middle_basis: list[tuple[int, ...]],
+    middle_index: dict[tuple[int, ...], int],
+    raw_cycle: Iterable[tuple[int, ...]],
+    n: int,
+    stem: int,
+    filtration: int,
+) -> frozenset[tuple[int, ...]]:
+    """Construct a detector by setting the largest free coordinate of the remainder to 1 and solving pivots."""
+    cycle = _validate_words_in_space(raw_cycle, middle_index, label="Cycle word")
+    diff = lambda_differential(cycle)
+    _require(not diff, f"Candidate {sorted(cycle)} is not a cycle: d = {sorted(diff)}")
+    rem = {middle_index[w] for w in cycle}
+    while rem:
+        pivot = max(rem)
+        existing = pivots.get(pivot)
+        if existing is None:
+            break
+        rem ^= existing
+    _require(
+        bool(rem),
+        f"Cycle is in im(D_-) in C_{n}({stem},{filtration}); no detector exists.",
+    )
+    free_q = max(rem)
+    support: set[int] = {free_q}
+    for pivot in sorted(pivots):
+        if pivot < free_q:
+            continue
+        piv_col = pivots[pivot]
+        parity = 0
+        for idx in piv_col:
+            if idx in support:
+                parity ^= 1
+        if parity:
+            support.add(pivot)
+    detector = frozenset(middle_basis[idx] for idx in support)
+    return verify_sparse_detector(n, stem, filtration, detector, cycle, expected_value=1)
+
+
+def compute_lambda_e2_sparse(
+    n: int,
+    stem: int,
+    filtration: int,
+    *,
+    extra_cycles: Iterable[Iterable[tuple[int, ...]]] = (),
+    build_detector_for: Iterable[tuple[int, ...]] | None = None,
+    find_primitive_for: Iterable[tuple[int, ...]] | None = None,
+    verify_d_squared: bool = True,
+) -> tuple[
+    SparseLambdaE2Summary,
+    frozenset[tuple[int, ...]] | None,
+    frozenset[tuple[int, ...]] | None,
+]:
+    """Compute exact C_n(s+1,f-1) -> C_n(s,f) -> C_n(s-1,f+1) sparsely, discarding pivots after each map."""
+    source = list(_iter_lambda_basis(n, stem + 1, filtration - 1))
+    middle = list(_iter_lambda_basis(n, stem, filtration))
+    source_dim = len(source)
+    middle_dim = len(middle)
+    middle_index = {word: i for i, word in enumerate(middle)}
+
+    pivots_in: dict[int, set[int]] = {}
+    pivots_comb: dict[int, set[int]] | None = {} if find_primitive_for is not None else None
+    for col_idx, word in enumerate(source):
+        if (col_idx & 16383) == 0:
+            _bound_lambda_caches()
+        terms = d1(word)
+        col: set[int] = set()
+        for term in terms:
+            idx = middle_index.get(term)
+            if idx is None:
+                raise AssertionError(
+                    f"d1({word}) landed outside C_{n}({stem},{filtration}): {term}"
+                )
+            col.add(idx)
+        if verify_d_squared:
+            twice: set[tuple[int, ...]] = set()
+            for term in terms:
+                twice ^= d1(term)
+            _require(
+                not twice,
+                f"D_+ D_-({word}) != 0 in C_{n}({stem},{filtration}): {twice}",
+            )
+        comb_col = {col_idx} if pivots_comb is not None else None
+        while col:
+            pivot = max(col)
+            existing = pivots_in.get(pivot)
+            if existing is None:
+                pivots_in[pivot] = col
+                if pivots_comb is not None and comb_col is not None:
+                    pivots_comb[pivot] = comb_col
+                break
+            col ^= existing
+            if pivots_comb is not None and comb_col is not None:
+                comb_col ^= pivots_comb[pivot]
+
+    rank_in = len(pivots_in)
+
+    # Compute successive augmented ranks for extra_cycles (validating membership BEFORE XOR).
+    aug_pivots = dict(pivots_in)
+    augmented_ranks: list[int] = []
+    for raw_cyc in extra_cycles:
+        cyc = _validate_words_in_space(
+            raw_cyc,
+            middle_index,
+            label=f"Candidate word in C_{n}({stem},{filtration})",
+        )
+        diff = lambda_differential(cyc)
+        _require(not diff, f"Candidate {sorted(cyc)} is not a cycle: d = {sorted(diff)}")
+        work = {middle_index[w] for w in cyc}
+        while work:
+            pivot = max(work)
+            existing = aug_pivots.get(pivot)
+            if existing is None:
+                aug_pivots[pivot] = work
+                break
+            work ^= existing
+        augmented_ranks.append(len(aug_pivots))
+    del aug_pivots
+
+    detector: frozenset[tuple[int, ...]] | None = None
+    if build_detector_for is not None:
+        detector = construct_sparse_detector(
+            pivots_in, middle, middle_index, build_detector_for, n, stem, filtration
+        )
+
+    primitive: frozenset[tuple[int, ...]] | None = None
+    if find_primitive_for is not None:
+        assert pivots_comb is not None
+        target_chain = _validate_words_in_space(
+            find_primitive_for, middle_index, label="Target word"
+        )
+        work = {middle_index[w] for w in target_chain}
+        used: set[int] = set()
+        in_image = True
+        while work:
+            pivot = max(work)
+            existing = pivots_in.get(pivot)
+            if existing is None:
+                in_image = False
+                break
+            work ^= existing
+            used ^= pivots_comb[pivot]
+        if in_image:
+            cand = frozenset(source[i] for i in used)
+            _require(
+                lambda_differential(cand) == target_chain,
+                f"Sparse primitive check failed in C_{n}({stem},{filtration})",
+            )
+            primitive = cand
+
+    # Discard incoming pivots, source basis, and middle_index before the outgoing map.
+    del pivots_in, pivots_comb, source, middle_index
+    _bound_lambda_caches(0, 0)
+
+    target = list(_iter_lambda_basis(n, stem - 1, filtration + 1))
+    target_dim = len(target)
+    target_index = {word: i for i, word in enumerate(target)}
+    pivots_out: dict[int, set[int]] = {}
+    for step, word in enumerate(middle):
+        if (step & 16383) == 0:
+            _bound_lambda_caches()
+        terms = d1(word)
+        col = set()
+        for term in terms:
+            idx = target_index.get(term)
+            if idx is None:
+                raise AssertionError(
+                    f"d1({word}) landed outside C_{n}({stem - 1},{filtration + 1}): {term}"
+                )
+            col.add(idx)
+        while col:
+            pivot = max(col)
+            existing = pivots_out.get(pivot)
+            if existing is None:
+                pivots_out[pivot] = col
+                break
+            col ^= existing
+    rank_out = len(pivots_out)
+    del pivots_out, target, target_index, middle
+    _bound_lambda_caches(0, 0)
+
+    dim_e2 = middle_dim - rank_out - rank_in
+    summary = SparseLambdaE2Summary(
+        n=n,
+        stem=stem,
+        filtration=filtration,
+        source_dim=source_dim,
+        middle_dim=middle_dim,
+        target_dim=target_dim,
+        rank_in=rank_in,
+        rank_out=rank_out,
+        dim_e2=dim_e2,
+        augmented_ranks=tuple(augmented_ranks),
+    )
+    return summary, detector, primitive
+
+
+def verify_s14_direct_product_identities() -> S14DirectProductWitnesses:
+    """Verify fast direct Batch 11 identities on G, p, D, J_15, R^k G, R^k p, Y, K, and S^27 rows."""
+    g = REP_G27
+    p = theta_map(15, g)
+    _require(len(p) == 13 and not lambda_differential(p), "Unexpected p = Theta_15(G)")
+
+    # 1. DG (16 terms on S^27), d(DG) = L_0 G + RG, and DG + Q = d((6,9,7) + (14,5,3)) (4 terms).
+    dg = derivation_D(g, sphere=27)
+    _require(len(dg) == 16, f"Expected 16-term DG, got {len(dg)}")
+    for term in dg:
+        _validate_admissible_word(term, max_first=26, label="DG term")
+    l0_g = left_h0(g)
+    rg = right_h0(g, 1)
+    _require(lambda_differential(dg) == (l0_g ^ rg), "d(DG) != L_0 G + RG")
+    _require(lambda_differential(BATCH10_PRIMITIVE_Q) == (l0_g ^ rg), "d(Q) != L_0 G + RG")
+    _require(dg != BATCH10_PRIMITIVE_Q, "DG and Batch 10 Q must differ as chains")
+    dg_plus_q = dg ^ BATCH10_PRIMITIVE_Q
+    dg_plus_q_prim = frozenset({(6, 9, 7), (14, 5, 3)})
+    _require(len(dg_plus_q) == 4, f"Expected 4 terms in DG + Q, got {len(dg_plus_q)}")
+    _require(
+        lambda_differential(dg_plus_q_prim) == dg_plus_q,
+        "DG + Q != d((6,9,7) + (14,5,3))",
+    )
+
+    # 2. Dp (71 terms on S^15), J_15 G (18 terms on S^14), d(J_15 G) = L_0 p (29 terms), and L_0 R^k p = R^k L_0 p.
+    dp = derivation_D(p, sphere=14)
+    _require(len(dp) == 71, f"Expected 71-term Dp, got {len(dp)}")
+    for term in dp:
+        _validate_admissible_word(term, max_first=14, label="Dp term")
+    j15_g = homotopy_J(15, g)
+    _require(len(j15_g) == 18, f"Expected 18-term J_15 G, got {len(j15_g)}")
+    _require(hopf_map(15, j15_g) == frozenset(), "H_15(J_15 G) != 0")
+    for term in j15_g:
+        _validate_admissible_word(term, max_first=13, label="J_15 G term")
+    l0_p = left_h0(p)
+    _require(len(l0_p) == 29, f"Expected 29-term L_0 p, got {len(l0_p)}")
+    _require(lambda_differential(j15_g) == l0_p, "d(J_15 G) != L_0 p")
+
+    rp = right_h0(p, 1)
+    r2p = right_h0(p, 2)
+    r3p = right_h0(p, 3)
+    _require(left_h0(rp) == right_h0(l0_p, 1), "L_0(Rp) != R(L_0 p)")
+    _require(left_h0(r2p) == right_h0(l0_p, 2), "L_0(R^2 p) != R^2(L_0 p)")
+    _require(
+        lambda_differential(right_h0(j15_g, 1)) == left_h0(rp),
+        "d(R J_15 G) != L_0(Rp)",
+    )
+    _require(
+        lambda_differential(right_h0(j15_g, 2)) == left_h0(r2p),
+        "d(R^2 J_15 G) != L_0(R^2 p)",
+    )
+
+    # 3. Three small S^27 rows sparsely: (27,21,4), (27,20,6) with R^2 G detector, (27,20,7) with Y for R^3 G.
+    r2g = right_h0(g, 2)
+    r3g = right_h0(g, 3)
+    row_27_21_4, _, _ = compute_lambda_e2_sparse(
+        27, 21, 4, extra_cycles=[dg_plus_q]
+    )
+    _require(
+        (
+            row_27_21_4.source_dim,
+            row_27_21_4.middle_dim,
+            row_27_21_4.target_dim,
+            row_27_21_4.rank_in,
+            row_27_21_4.rank_out,
+            row_27_21_4.dim_e2,
+            row_27_21_4.augmented_ranks,
+        )
+        == (105, 414, 1124, 90, 324, 0, (90,)),
+        f"Unexpected (27,21,4) summary: {row_27_21_4}",
+    )
+
+    row_27_20_6, det_r2g, _ = compute_lambda_e2_sparse(
+        27, 20, 6, extra_cycles=[r2g], build_detector_for=r2g
+    )
+    _require(det_r2g is not None, "Failed to construct detector for R^2 G")
+    _require(
+        (
+            row_27_20_6.source_dim,
+            row_27_20_6.middle_dim,
+            row_27_20_6.target_dim,
+            row_27_20_6.rank_in,
+            row_27_20_6.rank_out,
+            row_27_20_6.dim_e2,
+            row_27_20_6.augmented_ranks,
+        )
+        == (1338, 2879, 4885, 968, 1910, 1, (969,)),
+        f"Unexpected (27,20,6) summary: {row_27_20_6}",
+    )
+
+    # H_14(Rp) = R L_0 G, d(R DG) = R L_0 G + R^2 G, and detector pullback detects Rp.
+    h14_rp = hopf_map(14, rp)
+    r_l0g = right_h0(l0_g, 1)
+    _require(h14_rp == r_l0g, "H_14(Rp) != R L_0 G")
+    _require(lambda_differential(right_h0(dg, 1)) == (r_l0g ^ r2g), "d(R DG) != R L_0 G + R^2 G")
+    verify_sparse_detector(27, 20, 6, det_r2g, r_l0g, expected_value=1)
+    pullback_det_rp = hopf_section(14, det_r2g)
+    _require(len(pullback_det_rp & rp) % 2 == 1, "Pullback detector failed on Rp")
+
+    row_27_20_7, _, prim_y = compute_lambda_e2_sparse(
+        27, 20, 7, extra_cycles=[r3g], find_primitive_for=r3g
+    )
+    _require(prim_y is not None, "Failed to find primitive Y in C_27(21,6) for R^3 G")
+    _require(
+        (
+            row_27_20_7.source_dim,
+            row_27_20_7.middle_dim,
+            row_27_20_7.target_dim,
+            row_27_20_7.rank_in,
+            row_27_20_7.rank_out,
+            row_27_20_7.dim_e2,
+            row_27_20_7.augmented_ranks,
+        )
+        == (3557, 6337, 9097, 2400, 3937, 0, (2400,)),
+        f"Unexpected (27,20,7) summary: {row_27_20_7}",
+    )
+    for term in prim_y:
+        _validate_admissible_word(term, max_first=26, label="Y term")
+        _require(len(term) == 6 and sum(term) == 21, f"Y term {term} outside C_27(21,6)")
+    _require(lambda_differential(prim_y) == r3g, "dY != R^3 G")
+
+    # H_14(R^2 p) = R^2 L_0 G is a boundary with primitive R^2 DG + Y (does NOT decide [R^2 p]).
+    h14_r2p = hopf_map(14, r2p)
+    _require(h14_r2p == right_h0(l0_g, 2), "H_14(R^2 p) != R^2 L_0 G")
+    prim_h14_r2p = right_h0(dg, 2) ^ prim_y
+    _require(lambda_differential(prim_h14_r2p) == h14_r2p, "d(R^2 DG + Y) != H_14(R^2 p)")
+
+    # K = A_15(R^3 G) + d(A_15 Y) in C_14(34, 8): H_15(K) = 0 and dK = R^3 p.
+    prim_k = operator_A(15, r3g) ^ lambda_differential(operator_A(15, prim_y))
+    _require(hopf_map(15, prim_k) == frozenset(), "H_15(K) != 0")
+    for term in prim_k:
+        _validate_admissible_word(term, max_first=13, label="K term")
+        _require(len(term) == 8 and sum(term) == 34, f"K term {term} outside C_14(34,8)")
+    _require(lambda_differential(prim_k) == r3p, "dK != R^3 p")
+
+    small_rows = {
+        (27, 21, 4): row_27_21_4,
+        (27, 20, 6): row_27_20_6,
+        (27, 20, 7): row_27_20_7,
+    }
+    return S14DirectProductWitnesses(
+        small_rows=small_rows,
+        dg_chain=dg,
+        dg_plus_q=dg_plus_q,
+        dg_plus_q_primitive=dg_plus_q_prim,
+        dp_chain=dp,
+        j15_g_chain=j15_g,
+        l0_p_chain=l0_p,
+        primitive_y_r3g=prim_y,
+        primitive_h14_r2p=prim_h14_r2p,
+        primitive_k_r3p=prim_k,
+        detector_r2g=det_r2g,
+        pullback_detector_rp=pullback_det_rp,
+    )
+
+
+def verify_s14_products_full() -> S14ProductsResult:
+    """Run the full offline Batch 11 computation including C_14(33, 6..8) and detectors."""
+    deriv_counts = verify_derivation_identities(include_c14_33_6=True)
+    homotopy_counts = verify_homotopy_J_identities()
+    direct = verify_s14_direct_product_identities()
+
+    p = theta_map(15, REP_G27)
+    r2a = right_h0(REP_S14_A, 2)
+    rp = right_h0(p, 1)
+    r2p = right_h0(p, 2)
+
+    row_14_33_6, _, _ = compute_lambda_e2_sparse(
+        14, 33, 6, extra_cycles=[p, r2a]
+    )
+    _require(
+        (
+            row_14_33_6.source_dim,
+            row_14_33_6.middle_dim,
+            row_14_33_6.target_dim,
+            row_14_33_6.rank_in,
+            row_14_33_6.rank_out,
+            row_14_33_6.dim_e2,
+            row_14_33_6.augmented_ranks,
+        )
+        == (5590, 22378, 67513, 4727, 17648, 3, (4728, 4729)),
+        f"Unexpected (14,33,6) summary: {row_14_33_6}",
+    )
+
+    row_14_33_7, det_rp_direct, _ = compute_lambda_e2_sparse(
+        14, 33, 7, extra_cycles=[rp], build_detector_for=rp
+    )
+    _require(det_rp_direct is not None, "Failed to construct sparse detector for Rp")
+    _require(
+        (
+            row_14_33_7.source_dim,
+            row_14_33_7.middle_dim,
+            row_14_33_7.target_dim,
+            row_14_33_7.rank_in,
+            row_14_33_7.rank_out,
+            row_14_33_7.dim_e2,
+            row_14_33_7.augmented_ranks,
+        )
+        == (25193, 78774, 197074, 20031, 58740, 3, (20032,)),
+        f"Unexpected (14,33,7) summary: {row_14_33_7}",
+    )
+    # Also verify the pulled-back detector S_14(det_r2g) directly against all 25,193 incoming columns.
+    verify_sparse_detector(
+        14, 33, 7, direct.pullback_detector_rp, rp, expected_value=1
+    )
+
+    row_14_33_8, det_r2p, _ = compute_lambda_e2_sparse(
+        14, 33, 8, extra_cycles=[r2p], build_detector_for=r2p
+    )
+    _require(det_r2p is not None, "Failed to construct sparse detector for R^2 p")
+    _require(
+        (
+            row_14_33_8.source_dim,
+            row_14_33_8.middle_dim,
+            row_14_33_8.target_dim,
+            row_14_33_8.rank_in,
+            row_14_33_8.rank_out,
+            row_14_33_8.dim_e2,
+            row_14_33_8.augmented_ranks,
+        )
+        == (91441, 236584, 507692, 68798, 167785, 1, (68799,)),
+        f"Unexpected (14,33,8) summary: {row_14_33_8}",
+    )
+
+    rows = dict(direct.small_rows)
+    rows[(14, 33, 6)] = row_14_33_6
+    rows[(14, 33, 7)] = row_14_33_7
+    rows[(14, 33, 8)] = row_14_33_8
+    return S14ProductsResult(
+        rows=rows,
+        direct=direct,
+        detector_rp_direct=det_rp_direct,
+        detector_r2p=det_r2p,
+        derivation_counts=deriv_counts,
+        homotopy_counts=homotopy_counts,
+    )
+
+
 def bidegree(name):
     parts = name.split("_")
     if len(parts) < 3:
@@ -1319,7 +2221,10 @@ def _row_bidegree(
     return numeric
 
 
-def read_chart(path, expected_blob):
+def read_chart_with_counts(
+    path: Path, expected_blob: str
+) -> tuple[dict[str, dict[str, str]], int]:
+    """Hash raw CSV bytes, validate every parsed row's unique name and numeric degree, and return (kept, parsed_count)."""
     data = path.read_bytes()
     prefix = f"blob {len(data)}\0".encode()
     actual_blob = sha1(prefix + data, usedforsecurity=False).hexdigest()
@@ -1340,11 +2245,42 @@ def read_chart(path, expected_blob):
         n_val, stem_val, _ = _row_bidegree(row, expected_name=name)
         if stem_val in kept_stems and 10 <= n_val <= 37:
             kept[name] = row
+    return kept, len(seen_names)
+
+
+def read_chart(path, expected_blob):
+    kept, _ = read_chart_with_counts(path, expected_blob)
     return kept
 
 
+def validate_retained_charts(
+    charts: dict[int, dict[str, dict[str, str]]],
+) -> dict[int, int]:
+    """Revalidate EVERY retained row on every page against its key and three numeric columns."""
+    counts: dict[int, int] = {}
+    for page, chart in charts.items():
+        seen_keys: set[str] = set()
+        for key, row in chart.items():
+            if not isinstance(key, str) or not key:
+                raise ValueError(f"Page E{page}: invalid chart key {key!r}")
+            _row_bidegree(row, expected_name=key)
+            seen_keys.add(key)
+        counts[page] = len(seen_keys)
+    return counts
+
+
 def targets(row, column):
-    return tuple(name for name in row[column].split(";") if name)
+    raw = row[column]
+    if not isinstance(raw, str):
+        raise ValueError(f"Column {column!r} must be a string, got {raw!r}")
+    if raw == "":
+        return ()
+    parts = raw.split(";")
+    if any(part == "" for part in parts):
+        raise ValueError(
+            f"Column {column!r} contains an empty target component in {raw!r}"
+        )
+    return tuple(parts)
 
 
 def incident_differentials(chart, sphere, stems, column):
@@ -1536,6 +2472,7 @@ def check_s16_extension(charts, grades):
 
 def check_low_filtration_charts(charts, grades, lambda_e2):
     """Compare computed mod-two lambda E2 dimensions against E2..E8 chart entries and maps."""
+    validate_retained_charts(charts)
     e2_chart = charts[2]
     e2_counts = Counter(_row_bidegree(row, expected_name=name) for name, row in e2_chart.items())
     for key in LAMBDA_LOW_FILTRATION_BIDEGREES:
@@ -1629,6 +2566,7 @@ def _require_chart_map(
 
 def check_stem33_doubling_charts(charts, stem33: Stem33DoublingResult) -> None:
     """Compare the 10 full stem-33/18 E2 counts and page-by-page E2..E8 graded maps."""
+    validate_retained_charts(charts)
     e2_counts = Counter(_row_bidegree(row, expected_name=name) for name, row in charts[2].items())
     for key in STEM_33_FULL_BIDEGREES:
         _require(
@@ -1705,6 +2643,7 @@ def check_stem33_doubling_charts(charts, stem33: Stem33DoublingResult) -> None:
 
 def check_s15_lifting_charts(charts, lifting: S15LiftingResult) -> None:
     """Compare the 6 full Batch 10 E2 counts (from numeric columns) and all 13 E2..E8 map rows."""
+    validate_retained_charts(charts)
     e2_counts = Counter(_row_bidegree(row, expected_name=name) for name, row in charts[2].items())
     for key in S15_LIFTING_FULL_BIDEGREES:
         _require(
@@ -1750,6 +2689,144 @@ def check_s15_lifting_charts(charts, lifting: S15LiftingResult) -> None:
         _require_chart_map(chart, page, "29_20_4", "P", ("14_33_6_0",), bidegs)
         _require_chart_map(chart, page, "14_33_6_0", "E", (), bidegs)
         _require_chart_map(chart, page, "14_33_6_1", "E", (t_15_6,), bidegs)
+
+
+def check_s14_products_charts(
+    charts: dict[int, dict[str, dict[str, str]]],
+    products: S14ProductsResult | None = None,
+) -> None:
+    """Check the 11 Batch 11 E2..E8 map/differential entries, page 3..8 absences, and optional E2 counts."""
+    validate_retained_charts(charts)
+    if products is not None:
+        e2_counts = Counter(
+            _row_bidegree(row, expected_name=name) for name, row in charts[2].items()
+        )
+        for key in S14_PRODUCTS_ACCEPTANCE_BIDEGREES:
+            _require(
+                e2_counts[key] == products.rows[key].dim_e2,
+                f"E2 numeric multiplicity at {key}: chart has {e2_counts[key]}, "
+                f"lambda computed {products.rows[key].dim_e2}",
+            )
+
+    for page in range(2, 9):
+        chart = charts[page]
+        bidegs = {
+            "27_20_5": (27, 20, 5),
+            "27_20_6": (27, 20, 6),
+            "28_20_5": (28, 20, 5),
+            "28_20_6": (28, 20, 6),
+            "29_20_5": (29, 20, 5),
+            "29_20_6": (29, 20, 6),
+            "14_33_6_0": (14, 33, 6),
+            "14_33_7_0": (14, 33, 7),
+        }
+        if page == 2:
+            bidegs["14_33_8"] = (14, 33, 8)
+            bidegs["14_34_6_0"] = (14, 34, 6)
+        for name, expected_bd in bidegs.items():
+            _require(name in chart, f"Page E{page}: missing row {name}")
+            _require(
+                _row_bidegree(chart[name], expected_name=name) == expected_bd,
+                f"Page E{page}: row {name} numeric bidegree mismatch",
+            )
+
+        _require_chart_map(chart, page, "27_20_5", "h0target", ("27_20_6",), bidegs)
+        _require_chart_map(chart, page, "27_20_6", "h0target", (), bidegs)
+        _require_chart_map(chart, page, "27_20_5", "E", ("28_20_5",), bidegs)
+        _require_chart_map(chart, page, "27_20_6", "E", ("28_20_6",), bidegs)
+        _require_chart_map(chart, page, "28_20_5", "E", ("29_20_5",), bidegs)
+        _require_chart_map(chart, page, "28_20_6", "E", ("29_20_6",), bidegs)
+        _require_chart_map(chart, page, "29_20_5", "P", ("14_33_7_0",), bidegs)
+        _require_chart_map(chart, page, "14_33_6_0", "h0target", ("14_33_7_0",), bidegs)
+        _require_chart_map(chart, page, "14_33_7_0", "H", ("27_20_6",), bidegs)
+        _require_chart_map(chart, page, "14_33_7_0", "E", (), bidegs)
+
+        if page == 2:
+            _require_chart_map(chart, page, "14_33_7_0", "h0target", ("14_33_8",), bidegs)
+            _require_chart_map(chart, page, "29_20_6", "P", ("14_33_8",), bidegs)
+            _require(
+                chart["14_34_6_0"]["drinfo"] == "2",
+                f"Page E2: expected 14_34_6_0.drinfo == '2', got {chart['14_34_6_0']['drinfo']!r}",
+            )
+            _require_chart_map(chart, page, "14_34_6_0", "drtarget", ("14_33_8",), bidegs)
+        else:
+            _require_chart_map(chart, page, "14_33_7_0", "h0target", (), bidegs)
+            _require_chart_map(chart, page, "29_20_6", "P", (), bidegs)
+            _require(
+                "14_34_6_0" not in chart,
+                f"Page E{page}: expected 14_34_6_0 to be absent after d2",
+            )
+            _require(
+                "14_33_8" not in chart,
+                f"Page E{page}: expected 14_33_8 to be absent after d2",
+            )
+
+
+def verify_all_charts(
+    charts: dict[int, dict[str, dict[str, str]]],
+    lambda_e2: dict[tuple[int, int, int], LambdaE2Data],
+    stem33: Stem33DoublingResult,
+    lifting: S15LiftingResult,
+    *,
+    products: S14ProductsResult | None = None,
+) -> dict[int, int]:
+    """Revalidate all retained chart rows at entry and execute every E2..E8 chart comparison."""
+    retained_counts = validate_retained_charts(charts)
+    grades = defaultdict(list)
+    for name, row in charts[8].items():
+        grades[_row_bidegree(row, expected_name=name)[:2]].append(name)
+
+    check_tails(charts)
+    check_low_filtration_charts(charts, grades, lambda_e2)
+    check_stem33_doubling_charts(charts, stem33)
+    check_s15_lifting_charts(charts, lifting)
+    check_s14_products_charts(charts, products=products)
+    check_stem_33(charts, grades)
+    check_stem_34(charts, grades)
+    check_s15_extension(charts, grades)
+    check_s16_extension(charts, grades)
+    return retained_counts
+
+
+def format_s14_products_report(products: S14ProductsResult) -> str:
+    """Format the full offline Batch 11 sparse rank table, witnesses, and detector supports."""
+    d = products.direct
+    p_chain = theta_map(15, REP_G27)
+    lines = [
+        "Verified Batch 11 left and right h_0 products on [p] in E_2^{33,*}(S^14):",
+        f"  Derivation D checks: free pairs={products.derivation_counts[0]}, "
+        f"generators={products.derivation_counts[1]}, small unstable={products.derivation_counts[2]}, "
+        f"C_27(20,4)={products.derivation_counts[3]}, C_14(33,6)={products.derivation_counts[4]}",
+        f"  Homotopy J_n checks: small={products.homotopy_counts[0]}, C_27(20,4)={products.homotopy_counts[1]}",
+        "  Sparse E_2 rank table (verified D_+ D_- = 0 on every source word):",
+    ]
+    for key in S14_PRODUCTS_ACCEPTANCE_BIDEGREES:
+        row = products.rows[key]
+        lines.append(
+            f"    {key}: dims=({row.source_dim}, {row.middle_dim}, {row.target_dim}) "
+            f"ranks=({row.rank_in}, {row.rank_out}) dim_E2={row.dim_e2} "
+            f"augmented={list(row.augmented_ranks)}"
+        )
+    lines.extend(
+        [
+            f"  p = Theta_15(G) in C_14(33,6) ({len(p_chain)} terms): {sorted(p_chain)}",
+            f"  DG in C_27(21,4) with d(DG) = L_0 G + RG ({len(d.dg_chain)} terms): {sorted(d.dg_chain)}",
+            f"  DG + Q in C_27(21,4) ({len(d.dg_plus_q)} terms): {sorted(d.dg_plus_q)}",
+            f"  Primitive for DG + Q in C_27(22,3) ({len(d.dg_plus_q_primitive)} terms): {sorted(d.dg_plus_q_primitive)}",
+            f"  Dp in C_15(34,6) ({len(d.dp_chain)} terms): {sorted(d.dp_chain)}",
+            f"  J_15 G in C_14(34,6) with d(J_15 G) = L_0 p ({len(d.j15_g_chain)} terms): {sorted(d.j15_g_chain)}",
+            f"  L_0 p in C_14(33,7) ({len(d.l0_p_chain)} terms): {sorted(d.l0_p_chain)}",
+            f"  Y in C_27(21,6) with dY = R^3 G ({len(d.primitive_y_r3g)} terms): {sorted(d.primitive_y_r3g)}",
+            f"  R^2 DG + Y in C_27(21,6) with d(R^2 DG + Y) = H_14(R^2 p) ({len(d.primitive_h14_r2p)} terms): {sorted(d.primitive_h14_r2p)}",
+            f"  K = A_15(R^3 G) + d(A_15 Y) in C_14(34,8) with dK = R^3 p ({len(d.primitive_k_r3p)} terms): {sorted(d.primitive_k_r3p)}",
+            f"  Detector for R^2 G (and R L_0 G) in C_27(20,6) ({len(d.detector_r2g)} terms): {sorted(d.detector_r2g)}",
+            f"  Pullback detector S_14(det_R2G) for Rp in C_14(33,7) ({len(d.pullback_detector_rp)} terms): {sorted(d.pullback_detector_rp)}",
+            f"  Direct sparse detector for Rp in C_14(33,7) ({len(products.detector_rp_direct)} terms): {sorted(products.detector_rp_direct)}",
+            f"  Direct sparse detector for R^2 p in C_14(33,8) ({len(products.detector_r2p)} terms): {sorted(products.detector_r2p)}",
+            "  Right module generated by [p]: F_2[r]/(r^3) in filtrations 6, 7, 8; left action L_0[p] = 0.",
+        ]
+    )
+    return "\n".join(lines)
 
 
 def format_stem33_witnesses(stem33: Stem33DoublingResult) -> str:
@@ -1814,45 +2891,58 @@ def main(argv: list[str] | None = None):
         action="store_true",
         help="deterministically regenerate and print the S^15 h_0-lifting obstruction primitives and functional supports",
     )
+    parser.add_argument(
+        "--verify-products",
+        action="store_true",
+        help="compute full sparse filtration 6..8 groups, derivation/homotopy checks, and product witnesses for [p]",
+    )
     args = parser.parse_args(argv)
-    if args.directory is None and not args.print_witnesses and not args.print_lifting_witnesses:
-        parser.error("directory is required unless --print-witnesses or --print-lifting-witnesses is given")
+    if (
+        args.directory is None
+        and not args.print_witnesses
+        and not args.print_lifting_witnesses
+        and not args.verify_products
+    ):
+        parser.error(
+            "directory is required unless --print-witnesses, "
+            "--print-lifting-witnesses, or --verify-products is given"
+        )
 
-    stem33 = verify_stem33_doubling()
-    lifting: S15LiftingResult | None = None
-    if args.directory is not None or args.print_lifting_witnesses:
-        lifting = verify_s15_lifting_obstruction(stem33=stem33)
+    products: S14ProductsResult | None = None
+    if args.verify_products:
+        products = verify_s14_products_full()
 
     if args.directory is None:
-        if args.print_witnesses:
-            print(format_stem33_witnesses(stem33))
-        if args.print_lifting_witnesses:
-            assert lifting is not None
-            print(format_s15_lifting_witnesses(lifting))
+        if args.print_witnesses or args.print_lifting_witnesses:
+            stem33 = verify_stem33_doubling()
+            if args.print_witnesses:
+                print(format_stem33_witnesses(stem33))
+            if args.print_lifting_witnesses:
+                lifting = verify_s15_lifting_obstruction(stem33=stem33)
+                print(format_s15_lifting_witnesses(lifting))
+        if products is not None:
+            print(format_s14_products_report(products))
         return
 
-    assert lifting is not None
+    if products is None:
+        verify_derivation_identities(include_c14_33_6=False)
+        verify_homotopy_J_identities()
+        verify_s14_direct_product_identities()
+
+    stem33 = verify_stem33_doubling()
+    lifting = verify_s15_lifting_obstruction(stem33=stem33)
     lambda_e2 = verify_lambda_low_filtration()
     charts = {
         r: read_chart(args.directory / f"E{r}_76.csv", digest)
         for r, digest in enumerate(CHART_BLOBS, start=2)
     }
-    grades = defaultdict(list)
-    for name, row in charts[8].items():
-        grades[_row_bidegree(row, expected_name=name)[:2]].append(name)
-
-    check_tails(charts)
-    check_low_filtration_charts(charts, grades, lambda_e2)
-    check_stem33_doubling_charts(charts, stem33)
-    check_s15_lifting_charts(charts, lifting)
-    check_stem_33(charts, grades)
-    check_stem_34(charts, grades)
-    check_s15_extension(charts, grades)
-    check_s16_extension(charts, grades)
+    verify_all_charts(charts, lambda_e2, stem33, lifting, products=products)
     if args.print_witnesses:
         print(format_stem33_witnesses(stem33))
     if args.print_lifting_witnesses:
         print(format_s15_lifting_witnesses(lifting))
+    if products is not None:
+        print(format_s14_products_report(products))
     print("Verified chart inputs for:")
     print("  pi_43(S^10) at 2: Z/4 + (Z/2)^3")
     print("  pi_44(S^11) at 2: Z/8 + (Z/2)^4")

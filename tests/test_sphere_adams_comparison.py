@@ -10,6 +10,7 @@ import pytest
 
 from experiments.baer_integral_lambda import d1, reduce_word
 from experiments.sphere_adams_comparison import (
+    BATCH10_PRIMITIVE_Q,
     DETECTOR_G,
     DETECTOR_H14_P,
     EXPECTED_Z14,
@@ -28,32 +29,51 @@ from experiments.sphere_adams_comparison import (
     REP_XI,
     REP_Z,
     WITNESS_Y,
+    S14DirectProductWitnesses,
+    S14ProductsResult,
+    SparseLambdaE2Summary,
     bidegree,
     check_hopf_chain_map,
     check_low_filtration_charts,
+    check_s14_products_charts,
     check_s15_lifting_charts,
     check_s16_extension,
     check_stem33_doubling_charts,
     compute_functional_witnesses,
     compute_lambda_e2,
+    compute_lambda_e2_sparse,
+    derivation_D,
+    derivation_D_free,
     encode_chain,
     equal_mod_boundaries,
     find_boundary_primitive,
+    homotopy_J,
     hopf_map,
     hopf_section,
     lambda_basis,
     lambda_differential,
     left_h0,
+    operator_A,
+    operator_B,
     rank_with_extra_cycles,
     read_chart,
+    read_chart_with_counts,
     right_h0,
+    straightening_relation_free,
     suspend_chain,
+    targets,
+    theta_map,
+    validate_retained_charts,
+    verify_derivation_identities,
     verify_functional_witnesses,
+    verify_homotopy_J_identities,
     verify_hopf_left_h0_identity,
     verify_hopf_section_criterion,
     verify_lambda_low_filtration,
     verify_primitive_witness,
+    verify_s14_direct_product_identities,
     verify_s15_lifting_obstruction,
+    verify_sparse_detector,
     verify_stem33_chain_identities,
     verify_stem33_doubling,
 )
@@ -933,4 +953,417 @@ def test_print_lifting_witnesses_cli_and_optimize_rejection() -> None:
     )
     assert proc_opt.returncode != 0
     assert "Verified S^15" not in proc_opt.stdout
+    assert "assertions" in (proc_opt.stderr + proc_opt.stdout).lower()
+
+
+def test_connecting_map_proof_regression_and_operator_domains(
+    stem33_result, lifting_result
+) -> None:
+    # 1. Batch 11 §2.1: on both 69-term W and 62-term W' = W + d(SL),
+    #    U = W + S(RT) satisfies H(dU) = 0, while H(dU + dW) = R^2 u != 0 as chains.
+    r2u = right_h0(REP_U, 2)
+    s_rt = hopf_section(15, right_h0(REP_T29, 1))
+    rz = right_h0(EXPECTED_Z14, 1)
+    for w_cand, expected_len in ((stem33_result.primitive_w, 69), (lifting_result.w_prime, 62)):
+        assert len(w_cand) == expected_len
+        a_cyc = hopf_map(15, w_cand) ^ right_h0(REP_T29, 1)
+        assert lambda_differential(a_cyc) == frozenset()
+        u_lift = w_cand ^ s_rt
+        assert hopf_map(15, u_lift) == a_cyc
+        du = lambda_differential(u_lift)
+        dw = lambda_differential(w_cand)
+        assert du == rz
+        assert hopf_map(15, du) == frozenset()
+        assert hopf_map(15, du ^ dw) == r2u and r2u == frozenset({(5, 7, 7, 0, 0)})
+
+        # Independence of lift and representative: U' = U + d(Sh) lifts a + dh with dU' = dU,
+        # and the defining lift S(a) differs from U by a chain in C_14 so d(Sa) + dU is a C_14 boundary.
+        h = frozenset({(15, 6)})
+        u_prime = u_lift ^ lambda_differential(hopf_section(15, h))
+        assert hopf_map(15, u_prime) == (a_cyc ^ lambda_differential(h))
+        assert lambda_differential(u_prime) == du
+        diff_lifts = hopf_section(15, a_cyc) ^ u_lift
+        assert hopf_map(15, diff_lifts) == frozenset()
+        assert lambda_differential(diff_lifts) == (lambda_differential(hopf_section(15, a_cyc)) ^ du)
+
+    # 2. Batch 11 §2.2: strict pre-cancellation domain checks on operators with explicit domains.
+    with pytest.raises(ValueError, match="not admissible"):
+        suspend_chain([(2, 5), (2, 5)], 16)
+    with pytest.raises(ValueError, match="first-index bound"):
+        suspend_chain([(16, 0), (16, 0)], 16)
+    with pytest.raises(ValueError, match="not admissible"):
+        hopf_map(16, [(15, 31)])
+    with pytest.raises(ValueError, match="not admissible"):
+        hopf_map(16, [(15, 31), (15, 31)])
+    with pytest.raises(ValueError, match="first-index bound"):
+        hopf_map(15, [(15, 0), (15, 0)])
+    with pytest.raises(ValueError, match="not admissible"):
+        derivation_D([(2, 5), (2, 5)], sphere=10)
+    with pytest.raises(ValueError, match="first-index bound"):
+        derivation_D([(10, 0), (10, 0)], sphere=10)
+    with pytest.raises(ValueError, match="invalid coordinate"):
+        derivation_D([(1, False), (1, False)])
+    with pytest.raises(ValueError, match="invalid coordinate"):
+        derivation_D_free([(-1,), (-1,)])
+    for op in (theta_map, operator_A, operator_B, homotopy_J):
+        with pytest.raises(ValueError, match="first-index bound"):
+            op(3, [(3, 0), (3, 0)])
+        with pytest.raises(ValueError, match="not admissible"):
+            op(4, [(2, 5), (2, 5)])
+
+    # Legitimate zeros, duplicates, and the unit () remain preserved.
+    assert suspend_chain([(0,), (0,)], 1) == frozenset()
+    assert suspend_chain([()], 1) == frozenset({()})
+    assert hopf_map(1, [(0,)]) == frozenset({()})
+    assert hopf_map(2, [()]) == frozenset()
+    assert derivation_D([()], sphere=1) == frozenset()
+    assert derivation_D([(0,), (0,)], sphere=1) == frozenset()
+    assert derivation_D([(0,)], sphere=1) == frozenset({(1,)})
+    assert theta_map(3, [()]) == frozenset({(1, 0)})
+    assert operator_A(3, [()]) == frozenset({(2,)})
+    assert operator_B(3, [()]) == frozenset()
+    assert homotopy_J(3, [()]) == frozenset({(1, 1)})
+
+
+def test_derivation_D_identities_and_suspension_necessity() -> None:
+    counts = verify_derivation_identities(include_c14_33_6=False)
+    assert counts == (861, 101, 1205, 362, 0)
+
+    # Free descent check at boundary cases e = 0, 1, 2 before any reduction.
+    assert straightening_relation_free(0, 0) == frozenset({(0, 1)})
+    assert derivation_D_free(straightening_relation_free(0, 0)) == straightening_relation_free(0, 1)
+    assert derivation_D_free(straightening_relation_free(0, 1)) == straightening_relation_free(0, 2)
+    assert derivation_D_free(straightening_relation_free(1, 2)) == (
+        straightening_relation_free(1, 3) ^ straightening_relation_free(2, 0)
+    )
+
+    # Necessity of one suspension at x = (1) on S^2: D(1) = (2) leaves C_2 and kills R(1) on S^3.
+    d1_val = derivation_D([(1,)], sphere=2)
+    assert d1_val == frozenset({(2,)})
+    with pytest.raises(ValueError, match="first-index bound"):
+        suspend_chain(d1_val, 2)
+    assert lambda_differential(d1_val) == suspend_chain(right_h0([(1,)], 1), 3)
+
+
+def test_homotopy_J_identities_and_missing_bd_negative_control() -> None:
+    small_count, c27_count = verify_homotopy_J_identities()
+    assert (small_count, c27_count) == (1355, 362)
+
+    # Check both parities explicitly on cycles/noncycles: odd n = 15 (eps = 1) vs even n = 4 (eps = 0).
+    j15_g = homotopy_J(15, REP_G27)
+    assert hopf_map(15, j15_g) == frozenset()
+    assert lambda_differential(j15_g) == left_h0(theta_map(15, REP_G27))
+
+    g4 = frozenset({(3,)})  # cycle in C_5(3, 1), even n = 4 has eps = 0
+    assert lambda_differential(g4) == frozenset()
+    j4_g = homotopy_J(4, g4)
+    th4_g = theta_map(4, g4)
+    assert hopf_map(4, j4_g) == frozenset()
+    assert lambda_differential(j4_g) == (left_h0(th4_g) ^ right_h0(th4_g, 1))
+
+    # Omitting B_n d fails H_3(J_3(2)) == 0 at noncycle g = (2).
+    bad = homotopy_J(3, [(2,)], include_bd=False)
+    assert hopf_map(3, bad) == frozenset({(1, 1), (2, 0)})
+
+
+def test_sparse_engine_cross_check_direct_witnesses_and_negative_controls(
+    stem33_result, lifting_result
+) -> None:
+    # 1. Cross-check sparse ranks, composites, and detectors against existing bitmask solver.
+    cross_cases = (
+        (27, 20, 4, [REP_G27], REP_G27),
+        (27, 20, 5, [right_h0(REP_G27, 1)], right_h0(REP_G27, 1)),
+        (29, 19, 3, [REP_U], REP_U),
+        (29, 19, 4, [right_h0(REP_U, 1)], None),
+        (14, 33, 5, [right_h0(REP_S14_A, 1), EXPECTED_Z14], EXPECTED_Z14),
+        (15, 33, 4, [suspend_chain(REP_S14_A, 15), REP_S15_B], REP_S15_B),
+    )
+    for n, s, f, extras, det_cyc in cross_cases:
+        ref = compute_lambda_e2(n, s, f)
+        sparse_sum, det, _ = compute_lambda_e2_sparse(
+            n, s, f, extra_cycles=extras, build_detector_for=det_cyc
+        )
+        assert (
+            sparse_sum.source_dim,
+            sparse_sum.middle_dim,
+            sparse_sum.target_dim,
+            sparse_sum.rank_in,
+            sparse_sum.rank_out,
+            sparse_sum.dim_e2,
+        ) == (
+            ref.source_dim,
+            ref.middle_dim,
+            ref.target_dim,
+            ref.rank_in,
+            ref.rank_out,
+            ref.dim_e2,
+        ), (n, s, f)
+        expected_aug = tuple(
+            rank_with_extra_cycles(ref, extras[: i + 1]) for i in range(len(extras))
+        )
+        assert sparse_sum.augmented_ranks == expected_aug
+        if det_cyc is not None:
+            assert det is not None
+            verify_functional_witnesses(ref, [det], [det_cyc])
+
+    # 2. Direct Batch 11 witnesses and three small S^27 acceptance rows.
+    direct = verify_s14_direct_product_identities()
+    assert len(direct.dg_chain) == 16
+    assert len(direct.dg_plus_q) == 4
+    assert direct.dg_plus_q_primitive == frozenset({(6, 9, 7), (14, 5, 3)})
+    assert len(direct.dp_chain) == 71
+    assert len(direct.j15_g_chain) == 18
+    assert len(direct.l0_p_chain) == 29
+    assert len(direct.detector_r2g) == 41
+    assert len(direct.pullback_detector_rp) == 41
+    assert len(direct.primitive_y_r3g) > 0
+    assert len(direct.primitive_k_r3p) > 0
+
+    # 3. All six Batch 11 §5 negative controls:
+    # (a) Wrong domain (out-of-sphere or wrong bidegree, even duplicated before XOR).
+    with pytest.raises(ValueError, match="first-index bound"):
+        verify_sparse_detector(27, 20, 6, [(27, 0, 0, 0, 0, 0), (27, 0, 0, 0, 0, 0)], right_h0(REP_G27, 2))
+    with pytest.raises(ValueError, match="not in C_27"):
+        verify_sparse_detector(27, 20, 6, [(5, 7, 7)], right_h0(REP_G27, 2))
+
+    # (b) Changed primitives fail differential check.
+    p = theta_map(15, REP_G27)
+    assert lambda_differential(set(direct.j15_g_chain) - {next(iter(direct.j15_g_chain))}) != direct.l0_p_chain
+    assert lambda_differential(set(direct.primitive_y_r3g) - {next(iter(direct.primitive_y_r3g))}) != right_h0(REP_G27, 3)
+    assert lambda_differential(set(direct.primitive_k_r3p) - {next(iter(direct.primitive_k_r3p))}) != right_h0(p, 3)
+
+    # (c) Corrupted detector hitting an incoming boundary is rejected by verify_sparse_detector.
+    corrupted_det = set(direct.detector_r2g) - {next(iter(direct.detector_r2g))}
+    with pytest.raises(AssertionError):
+        verify_sparse_detector(27, 20, 6, corrupted_det, right_h0(REP_G27, 2))
+
+    # (d) Dependent vector / boundary cannot increase rank or yield a sparse detector.
+    dup_sum, _, _ = compute_lambda_e2_sparse(27, 20, 4, extra_cycles=[REP_G27, REP_G27])
+    assert dup_sum.augmented_ranks == (83, 83)
+    with pytest.raises(AssertionError, match="in im\\(D_-\\)"):
+        compute_lambda_e2_sparse(
+            27, 21, 4, build_detector_for=direct.dg_plus_q
+        )
+
+    # (e) Conflating DG with Batch 10 Q: equal differentials, same length 16, distinct chains!
+    assert len(direct.dg_chain) == len(BATCH10_PRIMITIVE_Q) == 16
+    assert lambda_differential(direct.dg_chain) == lambda_differential(BATCH10_PRIMITIVE_Q)
+    assert direct.dg_chain != BATCH10_PRIMITIVE_Q
+
+    # (f) Zero Hopf class does NOT imply vanishing: H_14(R^2 A) = 0 while [R^2 A] != 0 on S^14(33,6),
+    #     and H_14(R^2 p) = d(R^2 DG + Y) is a boundary on S^27(20,7) while R^2 p is nonzero on S^14(33,8).
+    r2a = right_h0(REP_S14_A, 2)
+    assert hopf_map(14, r2a) == frozenset()
+    inc14_6 = lifting_result.incoming_f6[(14, 33, 6)]
+    assert rank_with_extra_cycles(inc14_6, [r2a]) == inc14_6.rank_in + 1
+    assert lambda_differential(direct.primitive_h14_r2p) == hopf_map(14, right_h0(p, 2))
+
+
+def _synthetic_s14_products_charts():
+    """Ordinary string-valued synthetic E2..E8 tables covering §2.3 and all 11 §6 entries + 6 E2 counts."""
+    def make_page(page: int) -> dict[str, dict[str, str]]:
+        rows: dict[str, dict[str, str]] = {}
+
+        def row(
+            name: str,
+            *,
+            E: str = "",
+            H: str = "",
+            h0target: str = "",
+            P: str = "",
+            drinfo: str = "",
+            drtarget: str = "",
+        ) -> None:
+            n_val, s_val, f_val = bidegree(name)
+            rows[name] = {
+                "name": name,
+                "n": str(n_val),
+                "stem": str(s_val),
+                "Adams filtration": str(f_val),
+                "E": E,
+                "H": H,
+                "h0target": h0target,
+                "P": P,
+                "drinfo": drinfo,
+                "drtarget": drtarget,
+            }
+
+        # Extra retained rows to mirror the Batch 10 review page-4 mutations.
+        row("15_32_9", drinfo="4" if page == 4 else "", drtarget="15_31_13_0" if page == 4 else "")
+        row("15_31_13_0")
+        row("10_33_6", h0target="10_33_7_0")
+        row("10_33_7_0")
+
+        # Section 6 rows across E2..E8.
+        row("27_20_5", E="28_20_5", h0target="27_20_6")
+        row("27_20_6", E="28_20_6", h0target="")
+        row("28_20_5", E="29_20_5")
+        row("28_20_6", E="29_20_6")
+        row("29_20_5", P="14_33_7_0")
+        row("29_20_6", P="14_33_8" if page == 2 else "")
+        row("14_33_6_0", h0target="14_33_7_0")
+        row(
+            "14_33_7_0",
+            H="27_20_6",
+            E="",
+            h0target="14_33_8" if page == 2 else "",
+        )
+        if page == 2:
+            row("14_33_6_1")
+            row("14_33_6_2")
+            row("14_33_7_1")
+            row("14_33_7_2")
+            row("14_33_8")
+            row("14_34_6_0", drinfo="2", drtarget="14_33_8")
+        return rows
+
+    return {page: make_page(page) for page in range(2, 9)}
+
+
+def test_strict_targets_retained_row_revalidation_and_s14_products_charts(
+    tmp_path: Path,
+) -> None:
+    # 1. Strict targets(): literal "" is empty, genuine ";" list preserved, lone ";" or empty component rejected.
+    assert targets({"h0target": ""}, "h0target") == ()
+    assert targets({"h0target": "16_33_4_0"}, "h0target") == ("16_33_4_0",)
+    assert targets({"h0target": "16_33_4_0;16_33_4_1"}, "h0target") == ("16_33_4_0", "16_33_4_1")
+    for bad_val in (";", ";;", "16_33_4_0;", ";16_33_4_0", "16_33_4_0;;16_33_4_1"):
+        with pytest.raises(ValueError, match="empty target component"):
+            targets({"h0target": bad_val}, "h0target")
+
+    # 2. read_chart_with_counts returns distinct parsed vs retained counts on string-valued CSV.
+    csv_text = (
+        "name,n,stem,Adams filtration,E,H,h0target,P,drinfo,drtarget\n"
+        "15_31_13_0,15,31,13,,,,,,\n"
+        "10_33_6,10,33,6,,,10_33_7_0,,,\n"
+        "10_99_1,10,99,1,,,,,,\n"
+    )
+    csv_path = tmp_path / "E4_76.csv"
+    raw = csv_text.encode("utf-8")
+    csv_path.write_bytes(raw)
+    blob = sha1(f"blob {len(raw)}\0".encode() + raw, usedforsecurity=False).hexdigest()
+    kept, parsed_count = read_chart_with_counts(csv_path, blob)
+    assert parsed_count == 3 and len(kept) == 2
+
+    # 3. Clean synthetic E2..E8 tables pass validate_retained_charts and check_s14_products_charts.
+    charts = _synthetic_s14_products_charts()
+    counts = validate_retained_charts(charts)
+    assert counts[2] == 18 and all(counts[p] == 12 for p in range(3, 9))
+    check_s14_products_charts(charts, products=None)
+
+    # Also test numeric E2 multiplicity comparison against a synthetic S14ProductsResult matching the 6 rows.
+    mock_rows = {
+        (27, 21, 4): SparseLambdaE2Summary(27, 21, 4, 105, 414, 1124, 90, 324, 0, (90,)),
+        (27, 20, 6): SparseLambdaE2Summary(27, 20, 6, 1338, 2879, 4885, 968, 1910, 1, (969,)),
+        (27, 20, 7): SparseLambdaE2Summary(27, 20, 7, 3557, 6337, 9097, 2400, 3937, 0, (2400,)),
+        (14, 33, 6): SparseLambdaE2Summary(14, 33, 6, 5590, 22378, 67513, 4727, 17648, 3, (4728, 4729)),
+        (14, 33, 7): SparseLambdaE2Summary(14, 33, 7, 25193, 78774, 197074, 20031, 58740, 3, (20032,)),
+        (14, 33, 8): SparseLambdaE2Summary(14, 33, 8, 91441, 236584, 507692, 68798, 167785, 1, (68799,)),
+    }
+    dummy_direct = S14DirectProductWitnesses(
+        small_rows={},
+        dg_chain=frozenset(),
+        dg_plus_q=frozenset(),
+        dg_plus_q_primitive=frozenset(),
+        dp_chain=frozenset(),
+        j15_g_chain=frozenset(),
+        l0_p_chain=frozenset(),
+        primitive_y_r3g=frozenset(),
+        primitive_h14_r2p=frozenset(),
+        primitive_k_r3p=frozenset(),
+        detector_r2g=frozenset(),
+        pullback_detector_rp=frozenset(),
+    )
+    mock_products = S14ProductsResult(
+        rows=mock_rows,
+        direct=dummy_direct,
+        detector_rp_direct=frozenset(),
+        detector_r2p=frozenset(),
+        derivation_counts=(861, 101, 1205, 362, 22378),
+        homotopy_counts=(1355, 362),
+    )
+    check_s14_products_charts(charts, products=mock_products)
+
+    # 4. Batch 11 §2.3 post-parse mutations on page 4 (one change at a time) MUST fail before comparison succeeds.
+    c_filt = _synthetic_s14_products_charts()
+    c_filt[4]["15_31_13_0"]["Adams filtration"] = "99"
+    with pytest.raises(ValueError, match="disagrees with numeric columns"):
+        check_s14_products_charts(c_filt, products=mock_products)
+
+    c_stem = _synthetic_s14_products_charts()
+    c_stem[4]["10_33_6"]["stem"] = "500"
+    with pytest.raises(ValueError, match="disagrees with numeric columns"):
+        check_s14_products_charts(c_stem, products=mock_products)
+
+    c_key = _synthetic_s14_products_charts()
+    c_key[4]["10_33_6_WRONG_KEY"] = c_key[4].pop("10_33_6")
+    with pytest.raises(ValueError, match="disagrees with row\\['name'\\]"):
+        check_s14_products_charts(c_key, products=mock_products)
+
+    # 5. Batch 11 §6 field, blank, absence, reused page-2 target, and E2-multiplicity mutations.
+    for page, name, col, bad_val in (
+        (2, "27_20_5", "h0target", ""),
+        (5, "27_20_6", "h0target", "27_20_7"),
+        (4, "27_20_5", "E", ""),
+        (4, "27_20_6", "E", "28_20_5"),
+        (5, "28_20_5", "E", ""),
+        (5, "28_20_6", "E", ""),
+        (6, "29_20_5", "P", ""),
+        (3, "14_33_6_0", "h0target", ""),
+        (7, "14_33_7_0", "H", ""),
+        (7, "14_33_7_0", "E", "15_33_7"),
+        (2, "14_33_7_0", "h0target", ""),
+        (2, "29_20_6", "P", ""),
+        (2, "14_34_6_0", "drinfo", "3"),
+        (2, "14_34_6_0", "drtarget", ""),
+        (3, "14_33_7_0", "h0target", "14_33_8"),
+        (3, "29_20_6", "P", "14_33_8"),
+    ):
+        c = _synthetic_s14_products_charts()
+        c[page][name][col] = bad_val
+        with pytest.raises(AssertionError):
+            check_s14_products_charts(c, products=mock_products)
+
+    # Lone semicolon in an exported blank field rejected with ValueError.
+    c_semi = _synthetic_s14_products_charts()
+    c_semi[5]["27_20_6"]["h0target"] = ";"
+    with pytest.raises(ValueError, match="empty target component"):
+        check_s14_products_charts(c_semi, products=mock_products)
+
+    # Reusing page-2 target 14_33_8 (with row present) or keeping 14_34_6_0 on page 3 rejected.
+    c_reuse = _synthetic_s14_products_charts()
+    c_reuse[3]["14_33_8"] = copy.deepcopy(c_reuse[2]["14_33_8"])
+    c_reuse[3]["14_33_7_0"]["h0target"] = "14_33_8"
+    with pytest.raises(AssertionError):
+        check_s14_products_charts(c_reuse, products=mock_products)
+
+    c_keep_src = _synthetic_s14_products_charts()
+    c_keep_src[3]["14_34_6_0"] = copy.deepcopy(c_keep_src[2]["14_34_6_0"])
+    with pytest.raises(AssertionError, match="14_34_6_0 to be absent"):
+        check_s14_products_charts(c_keep_src, products=mock_products)
+
+    c_keep_tgt = _synthetic_s14_products_charts()
+    c_keep_tgt[4]["14_33_8"] = copy.deepcopy(c_keep_tgt[2]["14_33_8"])
+    with pytest.raises(AssertionError, match="14_33_8 to be absent"):
+        check_s14_products_charts(c_keep_tgt, products=mock_products)
+
+    # Mismatched E2 multiplicity for any of the 6 rows rejected when products is passed.
+    c_mult = _synthetic_s14_products_charts()
+    del c_mult[2]["14_33_6_2"]
+    with pytest.raises(AssertionError, match="E2 numeric multiplicity"):
+        check_s14_products_charts(c_mult, products=mock_products)
+
+
+def test_verify_products_optimize_rejection() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    proc_opt = subprocess.run(
+        [sys.executable, "-O", "-m", "experiments.sphere_adams_comparison", "--verify-products"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert proc_opt.returncode != 0
+    assert "Verified Batch 11" not in proc_opt.stdout
     assert "assertions" in (proc_opt.stderr + proc_opt.stdout).lower()
