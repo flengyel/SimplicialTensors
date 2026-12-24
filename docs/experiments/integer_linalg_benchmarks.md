@@ -159,11 +159,14 @@ zero-dimensional shapes such as `0x0`, `0x3`, and `3x0`.
     transform fields, empty `nullity == 0` kernels with `finals.kernel == 0`,
     and bit-stop peak consistency). Verified growth records do not require
     timing or RSS fields.
-  - *Probe limits and RSS:* Hermite-only routine (`column_hnf`), active limit
-    flags (`max_bits_applied`, `timeout_s_applied`, `mem_limit_applied`),
-    `probe_elapsed_s`, and RSS KiB/MiB rounding agreement against
-    `round(peak_rss_kib / 1024.0, 3)` within absolute tolerance $10^{-9}$
-    (`rel_tol=0.0, abs_tol=1e-9`).
+  - *Probe worker limits and RSS (vs. parent-added fields):* Hermite-only
+    routine (`column_hnf`); the worker validator requires
+    `max_bits_applied: true`, a Boolean `mem_limit_applied` (which may be
+    `false`), a string note (`mem_limit_note`), and RSS KiB/MiB rounding
+    agreement against `round(peak_rss_kib / 1024.0, 3)` within absolute
+    tolerance $10^{-9}$ (`rel_tol=0.0, abs_tol=1e-9`). After worker reply
+    validation, the parent process adds `timeout_s_applied` and
+    `probe_elapsed_s` to the returned probe record.
   - *Timing samples, scope, and repetition verdicts:* RSS KiB/MiB rounding
     agreement within $10^{-9}$, `rss_scope`
     (`"sampled_after_timed_loop_before_verification"`),
