@@ -303,6 +303,7 @@ class S14ModuleResult:
     lr_commutation_count: int
     small_homology_parity_checks: int
     direct_products: S14DirectProductWitnesses
+    lift_diagnostics: tuple[tuple[tuple[int, ...], tuple[int, ...], tuple[int, ...]], ...] = ()
 
 
 def _bound_lambda_caches(
@@ -2188,11 +2189,19 @@ def verify_s14_direct_product_identities() -> S14DirectProductWitnesses:
     )
 
 
-def verify_s14_products_full() -> S14ProductsResult:
+def verify_s14_products_full(
+    *,
+    shared_row8: SparseModuleRow | None = None,
+    shared_direct: S14DirectProductWitnesses | None = None,
+) -> S14ProductsResult:
     """Run the full offline Batch 11 computation including C_14(33, 6..8) and detectors."""
     deriv_counts = verify_derivation_identities(include_c14_33_6=True)
     homotopy_counts = verify_homotopy_J_identities()
-    direct = verify_s14_direct_product_identities()
+    direct = (
+        shared_direct
+        if shared_direct is not None
+        else verify_s14_direct_product_identities()
+    )
 
     p = theta_map(15, REP_G27)
     r2a = right_h0(REP_S14_A, 2)
@@ -2237,11 +2246,25 @@ def verify_s14_products_full() -> S14ProductsResult:
     verify_sparse_detector(
         14, 33, 7, direct.pullback_detector_rp, rp, expected_value=1
     )
-
-    row_14_33_8, det_r2p, _ = compute_lambda_e2_sparse(
-        14, 33, 8, extra_cycles=[r2p], build_detector_for=r2p
+    verify_sparse_detector(
+        14, 33, 7, direct.pullback_detector_rp, left_h0(p), expected_value=0
     )
-    _require(det_r2p is not None, "Failed to construct sparse detector for R^2 p")
+
+    if shared_row8 is not None:
+        _require(
+            shared_row8.representatives == (r2p,)
+            and shared_row8.pairing_matrix == ((1,),)
+            and len(shared_row8.dual_functionals) == 1,
+            "shared_row8 must be a verified filtration-8 module row for R^2 p",
+        )
+        row_14_33_8 = shared_row8.summary
+        det_r2p = shared_row8.dual_functionals[0]
+    else:
+        row_14_33_8, det_r2p_opt, _ = compute_lambda_e2_sparse(
+            14, 33, 8, extra_cycles=[r2p], build_detector_for=r2p
+        )
+        _require(det_r2p_opt is not None, "Failed to construct sparse detector for R^2 p")
+        det_r2p = det_r2p_opt
     _require(
         (
             row_14_33_8.source_dim,
@@ -3368,20 +3391,38 @@ def verify_s14_module_full() -> S14ModuleResult:
         "Right section x + y is not killed by r^2",
     )
 
-    # Check ALL 32 ungraded elements of M (including all 8 lifts in x + ker H_14|_M): none is a simultaneous section!
-    checked_lifts = 0
+    # Verify exact filtration-6 basis order (p, c, R^2 A) explicitly.
+    _require(
+        row6.representatives == (p_cyc, cycle_c, r2a),
+        "Filtration-6 basis order must be (p, c, R^2 A)",
+    )
+
+    # Check ALL 32 ungraded elements of M directly (including all 8 lifts in x + ker H_14|_M):
+    # compute l(w) and r^2(w) directly without relying on an arbitrary caught AssertionError.
+    zero5_vec = (0, 0, 0, 0, 0)
+    lift_diagnostics: list[tuple[tuple[int, ...], tuple[int, ...], tuple[int, ...]]] = []
     for bits in range(32):
         cand = tuple((bits >> k) & 1 for k in range(5))
         is_lift = cand[0] == 1 and cand[2] == 0
-        if is_lift:
-            checked_lifts += 1
-        failed = False
-        try:
-            check_simultaneous_section_candidate(cand, left_m=left_m, right_m=right_m)
-        except AssertionError:
-            failed = True
-        _require(failed, f"Unexpectedly found simultaneous section at {cand}")
+        if not is_lift:
+            continue
+        lw = _gf2_mat_vec(left_m, cand)
+        r2w = _gf2_mat_vec(right_m, _gf2_mat_vec(right_m, cand))
+        _require(
+            lw != zero5_vec or r2w != zero5_vec,
+            f"Unexpectedly found simultaneous section at lift {cand}: l(w)={lw}, r^2(w)={r2w}",
+        )
+        lift_diagnostics.append((cand, lw, r2w))
+    checked_lifts = len(lift_diagnostics)
     _require(checked_lifts == 8, f"Expected 8 lifts in coset x + ker(H_14|_M), got {checked_lifts}")
+    _require(
+        sum(1 for _, lw, _ in lift_diagnostics if lw == zero5_vec) == 2,
+        "Expected exactly 2 lifts in M killed by l",
+    )
+    _require(
+        sum(1 for _, _, r2w in lift_diagnostics if r2w == zero5_vec) == 4,
+        "Expected exactly 4 lifts in M killed by r^2",
+    )
 
     return S14ModuleResult(
         rows=rows_map,
@@ -3404,6 +3445,7 @@ def verify_s14_module_full() -> S14ModuleResult:
         lr_commutation_count=comm_count,
         small_homology_parity_checks=parity_checks,
         direct_products=direct,
+        lift_diagnostics=tuple(lift_diagnostics),
     )
 
 
@@ -4110,7 +4152,8 @@ def verify_all_charts(
 
 
 def format_s14_module_report(mod: S14ModuleResult) -> str:
-    """Format the deterministic Batch 12 simultaneous module, bases, primitives, duals, pairing, and section checks."""
+    """Format the deterministic Batch 12 simultaneous module, all 10 bases, all primitives, duals, pairing, and lifts."""
+    d = mod.direct_products
     lines = [
         "Verified Batch 12 simultaneous F_2[l, r]-module in stem 33 on S^14 (filtrations 4 through 8):",
         f"  General relations: LR = RL on {mod.lr_commutation_count} words; "
@@ -4126,6 +4169,20 @@ def format_s14_module_report(mod: S14ModuleResult) -> str:
             f"augmented={list(s.augmented_ranks)} pairing={list(row.pairing_matrix)} "
             f"dual_sizes={[len(f) for f in row.dual_functionals]}"
         )
+    lines.append("  Ordered basis representative supports from computed rows (filtration 6 order: p, c, R^2 A):")
+    rep_names = {
+        4: ("a [A]",),
+        5: ("ra [RA]", "z [Z]"),
+        6: ("x [p]", "y [c]", "r2a [R^2 A]"),
+        7: ("rx [Rp]", "ry [Rc]", "u [b]"),
+        8: ("t [R^2 p]",),
+    }
+    for filt in range(4, 9):
+        row = mod.rows[(14, 33, filt)]
+        for idx, (rname, rep) in enumerate(zip(rep_names[filt], row.representatives)):
+            lines.append(
+                f"    (14, 33, {filt})[{idx}] {rname} ({len(rep)} terms): {sorted(rep)}"
+            )
     lines.extend(
         [
             f"  Recovered c in C_13(33,6) ({len(mod.cycle_c)} terms, max={max(mod.cycle_c)}): {sorted(mod.cycle_c)}",
@@ -4133,10 +4190,22 @@ def format_s14_module_report(mod: S14ModuleResult) -> str:
             f"  Primitive for R^3 A in C_14(34,6) ({len(mod.primitive_r3a)} terms): {sorted(mod.primitive_r3a)}",
             f"  Primitive for R^2 c + R^2 p in C_14(34,7) ({len(mod.primitive_r2c_r2p)} terms): {sorted(mod.primitive_r2c_r2p)}",
             f"  Primitive for Rb in C_14(34,7) ({len(mod.primitive_rb)} terms): {sorted(mod.primitive_rb)}",
-            f"  Rechecked V in C_14(34,5) with dV = RZ ({len(mod.primitive_v_rz)} terms)",
-            "  Derivation primitives Dv in C_14 with d(Dv) = Lv + Rv:",
+            f"  Rechecked V in C_14(34,5) with dV = RZ ({len(mod.primitive_v_rz)} terms): {sorted(mod.primitive_v_rz)}",
+            f"  DG in C_27(21,4) with d(DG) = L_0 G + RG ({len(d.dg_chain)} terms): {sorted(d.dg_chain)}",
+            f"  Y in C_27(21,6) with dY = R^3 G ({len(d.primitive_y_r3g)} terms): {sorted(d.primitive_y_r3g)}",
+            f"  R^2 DG + Y in C_27(21,6) with d(R^2 DG + Y) = H_14(R^2 p) ({len(d.primitive_h14_r2p)} terms): {sorted(d.primitive_h14_r2p)}",
         ]
     )
+    for power in (0, 1, 2):
+        r_j15 = right_h0(d.j15_g_chain, power) if d.j15_g_chain else frozenset()
+        lines.append(
+            f"  R^{power} J_15 G in C_14(34,{6 + power}) with d(R^{power} J_15 G) = L_0(R^{power} p) "
+            f"({len(r_j15)} terms): {sorted(r_j15)}"
+        )
+    lines.append(
+        f"  K = A_15(R^3 G) + d(A_15 Y) in C_14(34,8) with dK = R^3 p ({len(d.primitive_k_r3p)} terms): {sorted(d.primitive_k_r3p)}"
+    )
+    lines.append("  Derivation primitives Dv in C_14 with d(Dv) = Lv + Rv:")
     for label in ("A", "Z", "c", "b"):
         dv = mod.derivation_primitives[label]
         lines.append(f"    D({label}) ({len(dv)} terms): {sorted(dv)}")
@@ -4162,8 +4231,10 @@ def format_s14_module_report(mod: S14ModuleResult) -> str:
         f"  Hopf restriction H_14|_M: ker={list(mod.hopf_kernel_basis)} = F[r]y, "
         f"right section s_R([RG])={list(mod.right_section_image_rg)} (x+y), "
         f"induced left action=0 (usual target l[RG]=[R^2 G] != 0), "
-        f"simultaneous ungraded lifts checked={mod.checked_ungraded_lifts} (0 valid sections)."
+        f"simultaneous ungraded lifts checked={mod.checked_ungraded_lifts} (0 valid sections):"
     )
+    for cand, lw, r2w in mod.lift_diagnostics:
+        lines.append(f"    w={list(cand)}: l(w)={list(lw)}, r^2(w)={list(r2w)}")
     return "\n".join(lines)
 
 
@@ -4250,6 +4321,33 @@ def format_s15_lifting_witnesses(lifting: S15LiftingResult) -> str:
     return "\n".join(lines)
 
 
+def run_s14_expensive_modes(
+    *,
+    verify_products: bool = False,
+    verify_module: bool = False,
+    products_fn=None,
+    module_fn=None,
+) -> tuple[S14ProductsResult | None, S14ModuleResult | None]:
+    """Coordinate expensive filtration-8 runs so C_14(33, 8) is solved at most once."""
+    mod_runner = verify_s14_module_full if module_fn is None else module_fn
+    prod_runner = verify_s14_products_full if products_fn is None else products_fn
+
+    module_result: S14ModuleResult | None = None
+    if verify_module:
+        module_result = mod_runner()
+
+    products: S14ProductsResult | None = None
+    if verify_products:
+        if module_result is not None:
+            products = prod_runner(
+                shared_row8=module_result.rows[(14, 33, 8)],
+                shared_direct=module_result.direct_products,
+            )
+        else:
+            products = prod_runner()
+    return products, module_result
+
+
 def main(argv: list[str] | None = None):
     if not __debug__:
         raise SystemExit("Chart verification needs assertions. Run Python without -O.")
@@ -4293,13 +4391,10 @@ def main(argv: list[str] | None = None):
             "--print-lifting-witnesses, --verify-products, or --verify-module is given"
         )
 
-    products: S14ProductsResult | None = None
-    if args.verify_products:
-        products = verify_s14_products_full()
-
-    module_result: S14ModuleResult | None = None
-    if args.verify_module:
-        module_result = verify_s14_module_full()
+    products, module_result = run_s14_expensive_modes(
+        verify_products=args.verify_products,
+        verify_module=args.verify_module,
+    )
 
     if args.directory is None:
         if args.print_witnesses or args.print_lifting_witnesses:

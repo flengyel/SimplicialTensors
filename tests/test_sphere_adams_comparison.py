@@ -55,6 +55,7 @@ from experiments.sphere_adams_comparison import (
     encode_chain,
     equal_mod_boundaries,
     find_boundary_primitive,
+    format_s14_module_report,
     homotopy_J,
     hopf_map,
     hopf_section,
@@ -68,6 +69,7 @@ from experiments.sphere_adams_comparison import (
     read_chart_with_counts,
     recover_quotient_cycles_sparse,
     right_h0,
+    run_s14_expensive_modes,
     straightening_relation_free,
     suspend_chain,
     targets,
@@ -1478,14 +1480,36 @@ def test_sparse_basis_recovery_traced_dependencies_duals_and_section_negatives()
             assert lambda_differential(cyc) == frozenset()
         assert rank_with_extra_cycles(ref, cycles) == ref.rank_in + expected_dim
 
-    # 2. Nontrivial sparse dependency trace (synthetic cascading reduction + real R^3 G primitive).
-    # Synthetic: col0={0}, col1={0,1}, col2={1,2}, col3={0,2} -> col3 = col0 ^ col1 ^ col2 (mod 2: {0}^{0,1}^{1,2}={2}... wait {0,2} = {0}^{0,1}^{1,2}? {0}^{0,1}={1}, ^{1,2}={2}; so {2} = col0^col1^col2).
+    # 2. Nontrivial sparse dependency trace (cascading reduction, nested parity cancellation, S^2 swap control).
     pivs_syn, log_syn, deps_syn = _sparse_elim_traced([{0}, {0, 1}, {1, 2}, {2}])
     assert len(pivs_syn) == 3 and len(deps_syn) == 1
     dep_col, used = deps_syn[0]
     assert dep_col == 3
     expanded = sorted([dep_col] + _expand_sparse_trace(used, log_syn))
     assert expanded == [0, 1, 2, 3]
+
+    # Nested cancellation in trace: col0={0}, col1={0,1}, col2={0,2}, col3={1,2}.
+    # Reducing col3 uses col2 (trace [0]) and col1 (trace [0]); creator 0 appears twice and cancels mod 2!
+    pivs_cancel, log_cancel, deps_cancel = _sparse_elim_traced([{0}, {0, 1}, {0, 2}, {1, 2}])
+    assert len(pivs_cancel) == 3 and len(deps_cancel) == 1
+    dep_c, used_c = deps_cancel[0]
+    assert dep_c == 3
+    assert sorted([dep_c] + _expand_sparse_trace(used_c, log_cancel)) == [1, 2, 3]
+
+    # Batch 13 §2.3 S^2 traced primitive control: (1,1,2) -> (1,1,1,0) and (1,2,1) -> 0.
+    # Build trace, solve nonzero target, then swap source list AFTER tracing and demand redifferentiation failure.
+    s2_src = [(1, 1, 2), (1, 2, 1)]
+    assert d1((1, 1, 2)) == frozenset({(1, 1, 1, 0)})
+    assert d1((1, 2, 1)) == frozenset()
+    s2_mid = list(lambda_basis(2, 3, 4))
+    s2_mid_idx = {w: i for i, w in enumerate(s2_mid)}
+    s2_pivs, s2_log, _ = _sparse_elim_traced({s2_mid_idx[t] for t in d1(w)} for w in s2_src)
+    s2_target = frozenset({(1, 1, 1, 0)})
+    s2_prim = _find_primitive_traced(2, 3, 4, s2_target, s2_src, s2_mid_idx, s2_pivs, s2_log)
+    assert s2_prim == frozenset({(1, 1, 2)})
+    swapped_src = [s2_src[1], s2_src[0]]
+    with pytest.raises(AssertionError, match="Traced primitive failed redifferentiation"):
+        _find_primitive_traced(2, 3, 4, s2_target, swapped_src, s2_mid_idx, s2_pivs, s2_log)
 
     # Real traced primitive on (27, 20, 7) for R^3 G:
     src27 = list(lambda_basis(27, 21, 6))
@@ -1501,6 +1525,8 @@ def test_sparse_basis_recovery_traced_dependencies_duals_and_section_negatives()
     assert lambda_differential(bad_y) != r3g
 
     # 3. Dual basis construction and negative controls on real space C_14(33, 5) with [RA, Z].
+    # Also confirm dual verifier checks supplied families only (empty family accepted; caller checks dim).
+    assert verify_sparse_dual_basis(2, 1, 1, [], []) == ((), ())
     d14_5 = compute_lambda_e2(14, 33, 5)
     pivs14_5 = {p: set(idx for idx in range(d14_5.middle_dim) if (mask >> idx) & 1) for p, mask in d14_5.incoming_pivots.items()}
     ra14 = right_h0(REP_S14_A, 1)
@@ -1533,10 +1559,22 @@ def test_sparse_basis_recovery_traced_dependencies_duals_and_section_negatives()
     with pytest.raises(AssertionError, match="failed l_i D_- = 0"):
         verify_sparse_dual_basis(14, 33, 5, [bad_f0, duals14_5[1]], [ra14, EXPECTED_Z14])
 
-    # 4. Wrong product control: L_0(p) != R(p) in C_14(33, 7) and L_0(G) != R(G) as chains.
+    # 4. Batch 13 §2.3 strong product controls via the 41-coord pulled-back detector:
+    #    pairings on L_0 p (0) and R p (1), forcing BOTH wrong bits through verify_sparse_detector;
+    #    separately check LG != RG as chains while d(DG) = LG + RG.
+    direct = verify_s14_direct_product_identities()
     p = theta_map(15, REP_G27)
-    assert left_h0(p) != right_h0(p, 1)
+    lp = left_h0(p)
+    rp = right_h0(p, 1)
+    assert len(direct.pullback_detector_rp) == 41
+    verify_sparse_detector(14, 33, 7, direct.pullback_detector_rp, lp, expected_value=0)
+    verify_sparse_detector(14, 33, 7, direct.pullback_detector_rp, rp, expected_value=1)
+    with pytest.raises(AssertionError, match="pairing with cycle was 0, expected 1"):
+        verify_sparse_detector(14, 33, 7, direct.pullback_detector_rp, lp, expected_value=1)
+    with pytest.raises(AssertionError, match="pairing with cycle was 1, expected 0"):
+        verify_sparse_detector(14, 33, 7, direct.pullback_detector_rp, rp, expected_value=0)
     assert left_h0(REP_G27) != right_h0(REP_G27, 1)
+    assert lambda_differential(direct.dg_chain) == (left_h0(REP_G27) ^ right_h0(REP_G27, 1))
 
     # 5. Purported simultaneous section candidates on M = <x, y, rx, ry, t> fail for the exact intended reason.
     left_m = (
@@ -1718,7 +1756,6 @@ def test_s14_module_charts_and_regressions() -> None:
     # Field mutations: changed label, differential target, drinfo, blank H/h0target/drtarget, 14_33_6_1 blanks.
     for page, name, col, bad_val in (
         (2, "14_33_6_2", "label", "12 3 5 7 3 4"),
-        (2, "14_33_6_2", "drtarget", "14_32_8_1"),
         (2, "14_33_6_2", "drinfo", "3"),
         (2, "14_33_6_2", "H", "27_20_5"),
         (2, "14_33_7_1", "drtarget", ""),
@@ -1733,13 +1770,44 @@ def test_s14_module_charts_and_regressions() -> None:
         with pytest.raises(AssertionError):
             check_s14_module_charts(c, module_result=mock_mod)
 
-    # Stale page-2 suffix 15_33_7_1 reused on page 3 (even if row 15_33_7_1 exists).
-    c_stale = _synthetic_s14_module_charts()
-    c_stale[3]["15_33_7_1"] = c_stale[3].pop("15_33_7")
-    c_stale[3]["15_33_7_1"]["name"] = "15_33_7_1"
-    c_stale[3]["14_33_7_1"]["E"] = "15_33_7_1"
-    with pytest.raises(AssertionError):
-        check_s14_module_charts(c_stale, module_result=mock_mod)
+    # Batch 13 §2.2: Check precise failure of mutated 14_33_6_2.drtarget.
+    c_drt = _synthetic_s14_module_charts()
+    c_drt[2]["14_33_6_2"]["drtarget"] = "14_32_8_1"
+    with pytest.raises(
+        AssertionError,
+        match=r"14_33_6_2\.drtarget = \('14_32_8_1',\), expected \('14_32_8_0',\)",
+    ):
+        check_s14_module_charts(c_drt, module_result=mock_mod)
+
+    # Batch 13 §2.2: Keep 15_33_7 AND add 15_33_7_1 on page 3; unmodified arrow passes,
+    # then changing ONLY 14_33_7_1.E to 15_33_7_1 triggers the map diagnostic (not missing row).
+    c_both = _synthetic_s14_module_charts()
+    c_both[3]["15_33_7_1"] = {
+        "name": "15_33_7_1",
+        "n": "15",
+        "stem": "33",
+        "Adams filtration": "7",
+        "label": "",
+        "E": "",
+        "H": "",
+        "h0target": "",
+        "P": "",
+        "drinfo": "",
+        "drtarget": "",
+    }
+    check_s14_module_charts(c_both, module_result=mock_mod)
+    c_both[3]["14_33_7_1"]["E"] = "15_33_7_1"
+    with pytest.raises(
+        AssertionError,
+        match=r"14_33_7_1\.E = \('15_33_7_1',\), expected \('15_33_7',\)",
+    ):
+        check_s14_module_charts(c_both, module_result=mock_mod)
+
+    # Preserve missing-row test separately.
+    c_missing = _synthetic_s14_module_charts()
+    del c_missing[3]["15_33_7"]
+    with pytest.raises(AssertionError, match="missing row 15_33_7"):
+        check_s14_module_charts(c_missing, module_result=mock_mod)
 
     # Retaining 14_33_6_2 or 14_33_7_2 on page 3 rejected.
     for kept_name in ("14_33_6_2", "14_33_7_2"):
@@ -1753,6 +1821,170 @@ def test_s14_module_charts_and_regressions() -> None:
     del c_mult[2]["14_33_5_1"]
     with pytest.raises(AssertionError, match="E2 numeric multiplicity"):
         check_s14_module_charts(c_mult, module_result=mock_mod)
+
+
+def test_module_formatter_completeness_and_shared_row8_coordinator() -> None:
+    # Batch 13 §2.1: Exercise format_s14_module_report on a bounded fixture checking all 10 bases,
+    # filtration-6 order (p, c, R^2 A), all verified primitives, duals, matrices, and 8 lift diagnostics.
+    fake_rows = {
+        (14, 33, 4): SparseModuleRow(
+            SparseLambdaE2Summary(14, 33, 4, 86, 865, 4700, 84, 780, 1, (85,)),
+            (frozenset({(12, 7, 7, 7)}),),
+            (frozenset({(12, 7, 7, 7)}),),
+            ((1,),),
+        ),
+        (14, 33, 5): SparseModuleRow(
+            SparseLambdaE2Summary(14, 33, 5, 902, 5138, 19788, 818, 4318, 2, (819, 820)),
+            (frozenset({(12, 7, 7, 7, 0)}), frozenset({(11, 3, 5, 7, 7)})),
+            (frozenset({(12, 7, 7, 7, 0)}), frozenset({(11, 3, 5, 7, 7)})),
+            ((1, 0), (0, 1)),
+        ),
+        (14, 33, 6): SparseModuleRow(
+            SparseLambdaE2Summary(14, 33, 6, 5590, 22378, 67513, 4727, 17648, 3, (4728, 4729, 4730)),
+            (
+                frozenset({(13, 4, 7, 3, 3, 3)}),
+                frozenset({(12, 3, 5, 7, 3, 3)}),
+                frozenset({(12, 7, 7, 7, 0, 0)}),
+            ),
+            (
+                frozenset({(13, 4, 7, 3, 3, 3)}),
+                frozenset({(12, 3, 5, 7, 3, 3)}),
+                frozenset({(12, 7, 7, 7, 0, 0)}),
+            ),
+            ((1, 0, 0), (0, 1, 0), (0, 0, 1)),
+        ),
+        (14, 33, 7): SparseModuleRow(
+            SparseLambdaE2Summary(14, 33, 7, 25193, 78774, 197074, 20031, 58740, 3, (20032, 20033, 20034)),
+            (
+                frozenset({(13, 4, 7, 3, 3, 3, 0)}),
+                frozenset({(12, 3, 5, 7, 3, 3, 0)}),
+                frozenset({(5, 5, 3, 6, 6, 5, 3)}),
+            ),
+            (
+                frozenset({(13, 4, 7, 3, 3, 3, 0)}),
+                frozenset({(12, 3, 5, 7, 3, 3, 0)}),
+                frozenset({(5, 5, 3, 6, 6, 5, 3)}),
+            ),
+            ((1, 0, 0), (0, 1, 0), (0, 0, 1)),
+        ),
+        (14, 33, 8): SparseModuleRow(
+            SparseLambdaE2Summary(14, 33, 8, 91441, 236584, 507692, 68798, 167785, 1, (68799,)),
+            (frozenset({(13, 4, 7, 3, 3, 3, 0, 0)}),),
+            (frozenset({(13, 4, 7, 3, 3, 3, 0, 0)}),),
+            ((1,),),
+        ),
+    }
+    fake_direct = S14DirectProductWitnesses(
+        small_rows={},
+        dg_chain=frozenset({(3, 5, 9, 4)}),
+        dg_plus_q=frozenset({(3, 6, 5, 7)}),
+        dg_plus_q_primitive=frozenset({(6, 9, 7)}),
+        dp_chain=frozenset({(7, 6, 3, 5, 9, 4)}),
+        j15_g_chain=frozenset({(7, 7, 3, 5, 9, 3)}),
+        l0_p_chain=frozenset({(4, 3, 6, 3, 5, 9, 3)}),
+        primitive_y_r3g=frozenset({(3, 5, 9, 3, 1, 0)}),
+        primitive_h14_r2p=frozenset({(3, 5, 9, 4, 0, 0)}),
+        primitive_k_r3p=frozenset({(12, 5, 3, 3, 3, 3, 3, 2)}),
+        detector_r2g=frozenset({(2, 4, 5, 3, 3, 3)}),
+        pullback_detector_rp=frozenset({(13, 2, 4, 5, 3, 3, 3)}),
+    )
+    lifts = tuple(
+        (
+            (1, cy, 0, cry, ct),
+            (0, 0, 0, cy, cry),
+            (0, 0, 0, 0, 1 ^ cy),
+        )
+        for cy in (0, 1)
+        for cry in (0, 1)
+        for ct in (0, 1)
+    )
+    fake_mod = S14ModuleResult(
+        rows=fake_rows,
+        basis_labels=("a", "ra", "z", "x", "y", "r2a", "rx", "ry", "u", "t"),
+        cycle_c=frozenset({(12, 3, 5, 7, 3, 3)}),
+        cycle_b=frozenset({(5, 5, 3, 6, 6, 5, 3)}),
+        primitive_r3a=frozenset({(3, 2, 4, 7, 11, 7)}),
+        primitive_r2c_r2p=frozenset({(2, 1, 2, 4, 7, 11, 7)}),
+        primitive_rb=frozenset({(1, 1, 2, 4, 8, 11, 7)}),
+        primitive_v_rz=frozenset({(6, 9, 11, 7, 1)}),
+        derivation_primitives={
+            "A": frozenset({(8, 7, 11, 8)}),
+            "Z": frozenset({(6, 9, 11, 7, 1)}),
+            "c": frozenset({(2, 3, 5, 9, 7, 8)}),
+            "b": frozenset({(1, 2, 3, 6, 7, 7, 8)}),
+        },
+        left_matrix=tuple(tuple(0 for _ in range(10)) for _ in range(10)),
+        right_matrix=tuple(tuple(0 for _ in range(10)) for _ in range(10)),
+        perfect_pairing=tuple(tuple(1 if i == j else 0 for j in range(5)) for i in range(5)),
+        perfect_pairing_rank=5,
+        socle_basis=((0, 0, 0, 0, 1),),
+        hopf_kernel_basis=((0, 1, 0, 0, 0), (0, 0, 0, 1, 0), (0, 0, 0, 0, 1)),
+        right_section_image_rg=(1, 1, 0, 0, 0),
+        checked_ungraded_lifts=8,
+        lr_commutation_count=1205,
+        small_homology_parity_checks=30,
+        direct_products=fake_direct,
+        lift_diagnostics=lifts,
+    )
+    rendered = format_s14_module_report(fake_mod)
+    for snippet in (
+        "(14, 33, 4)[0] a [A]",
+        "(14, 33, 5)[0] ra [RA]",
+        "(14, 33, 5)[1] z [Z]",
+        "(14, 33, 6)[0] x [p]",
+        "(14, 33, 6)[1] y [c]",
+        "(14, 33, 6)[2] r2a [R^2 A]",
+        "(14, 33, 7)[0] rx [Rp]",
+        "(14, 33, 7)[1] ry [Rc]",
+        "(14, 33, 7)[2] u [b]",
+        "(14, 33, 8)[0] t [R^2 p]",
+        "Rechecked V in C_14(34,5) with dV = RZ (1 terms): [(6, 9, 11, 7, 1)]",
+        "DG in C_27(21,4)",
+        "Y in C_27(21,6)",
+        "R^2 DG + Y in C_27(21,6)",
+        "R^0 J_15 G in C_14(34,6)",
+        "R^1 J_15 G in C_14(34,7)",
+        "R^2 J_15 G in C_14(34,8)",
+        "K = A_15(R^3 G) + d(A_15 Y) in C_14(34,8)",
+        "w=[1, 0, 0, 0, 0]: l(w)=[0, 0, 0, 0, 0], r^2(w)=[0, 0, 0, 0, 1]",
+        "w=[1, 1, 0, 0, 0]: l(w)=[0, 0, 0, 1, 0], r^2(w)=[0, 0, 0, 0, 0]",
+    ):
+        assert snippet in rendered, snippet
+    assert rendered.index("(14, 33, 6)[0] x [p]") < rendered.index("(14, 33, 6)[1] y [c]")
+    assert rendered.index("(14, 33, 6)[1] y [c]") < rendered.index("(14, 33, 6)[2] r2a [R^2 A]")
+
+    # Batch 13 §2.4: Bounded call-count test confirming row 8 is solved ONCE when both flags are requested.
+    calls = {"row8_solves": 0, "products_shared": False}
+
+    def fake_mod_fn():
+        calls["row8_solves"] += 1
+        return fake_mod
+
+    def fake_prod_fn(*, shared_row8=None, shared_direct=None):
+        if shared_row8 is None:
+            calls["row8_solves"] += 1
+        else:
+            calls["products_shared"] = True
+            assert shared_row8 is fake_mod.rows[(14, 33, 8)]
+            assert shared_direct is fake_mod.direct_products
+        return S14ProductsResult(
+            rows={(14, 33, 8): fake_mod.rows[(14, 33, 8)].summary},
+            direct=fake_direct,
+            detector_rp_direct=frozenset(),
+            detector_r2p=fake_mod.rows[(14, 33, 8)].dual_functionals[0],
+            derivation_counts=(861, 101, 1205, 362, 22378),
+            homotopy_counts=(1355, 362),
+        )
+
+    prods, mod = run_s14_expensive_modes(
+        verify_products=True,
+        verify_module=True,
+        products_fn=fake_prod_fn,
+        module_fn=fake_mod_fn,
+    )
+    assert prods is not None and mod is not None
+    assert calls["row8_solves"] == 1
+    assert calls["products_shared"] is True
 
 
 def test_verify_module_optimize_rejection() -> None:
