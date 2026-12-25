@@ -30,6 +30,7 @@ from experiments.sphere_adams_comparison import (
     REP_Z,
     WITNESS_Y,
     S14DirectProductWitnesses,
+    S14ExtensionsResult,
     S14ModuleResult,
     S14ProductsResult,
     SparseLambdaE2Summary,
@@ -39,6 +40,7 @@ from experiments.sphere_adams_comparison import (
     _find_primitive_traced,
     _sparse_elim_traced,
     bidegree,
+    build_cyclic_extension_matrices,
     check_hopf_chain_map,
     check_low_filtration_charts,
     check_s14_module_charts,
@@ -47,14 +49,17 @@ from experiments.sphere_adams_comparison import (
     check_s16_extension,
     check_simultaneous_section_candidate,
     check_stem33_doubling_charts,
+    compute_extension_invariants_matrix,
     compute_functional_witnesses,
     compute_lambda_e2,
     compute_lambda_e2_sparse,
     derivation_D,
     derivation_D_free,
     encode_chain,
+    enumerate_all_section_maps,
     equal_mod_boundaries,
     find_boundary_primitive,
+    format_s14_extensions_report,
     format_s14_module_report,
     homotopy_J,
     hopf_map,
@@ -76,15 +81,19 @@ from experiments.sphere_adams_comparison import (
     theta_map,
     validate_retained_charts,
     verify_derivation_identities,
+    verify_finite_extension_orbits,
+    verify_four_small_realizations,
     verify_functional_witnesses,
     verify_homotopy_J_identities,
     verify_hopf_left_h0_identity,
     verify_hopf_section_criterion,
     verify_lambda_low_filtration,
+    verify_left_lowering_and_hopf_identities,
     verify_lr_general_relations,
     verify_primitive_witness,
     verify_s14_direct_product_identities,
     verify_s15_lifting_obstruction,
+    verify_s15_odd_sphere_extension,
     verify_sparse_detector,
     verify_sparse_dual_basis,
     verify_stem33_chain_identities,
@@ -1953,8 +1962,8 @@ def test_module_formatter_completeness_and_shared_row8_coordinator() -> None:
     assert rendered.index("(14, 33, 6)[0] x [p]") < rendered.index("(14, 33, 6)[1] y [c]")
     assert rendered.index("(14, 33, 6)[1] y [c]") < rendered.index("(14, 33, 6)[2] r2a [R^2 A]")
 
-    # Batch 13 §2.4: Bounded call-count test confirming row 8 is solved ONCE when both flags are requested.
-    calls = {"row8_solves": 0, "products_shared": False}
+    # Batch 13 §2.4: Bounded call-count test confirming row 8 is solved ONCE when all expensive flags are requested.
+    calls = {"row8_solves": 0, "products_shared": False, "extensions_shared": False}
 
     def fake_mod_fn():
         calls["row8_solves"] += 1
@@ -1976,21 +1985,193 @@ def test_module_formatter_completeness_and_shared_row8_coordinator() -> None:
             homotopy_counts=(1355, 362),
         )
 
-    prods, mod = run_s14_expensive_modes(
+    def fake_ext_fn(*, module_result=None):
+        if module_result is None:
+            calls["row8_solves"] += 1
+        else:
+            calls["extensions_shared"] = True
+            assert module_result is fake_mod
+        return "MOCK_EXT"
+
+    prods, mod, exts = run_s14_expensive_modes(
         verify_products=True,
         verify_module=True,
+        verify_extensions=True,
         products_fn=fake_prod_fn,
         module_fn=fake_mod_fn,
+        extensions_fn=fake_ext_fn,
     )
-    assert prods is not None and mod is not None
+    assert prods is not None and mod is not None and exts == "MOCK_EXT"
     assert calls["row8_solves"] == 1
     assert calls["products_shared"] is True
+    assert calls["extensions_shared"] is True
 
 
 def test_verify_module_optimize_rejection() -> None:
     repo_root = Path(__file__).resolve().parent.parent
     proc_opt = subprocess.run(
         [sys.executable, "-O", "-m", "experiments.sphere_adams_comparison", "--verify-module"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert proc_opt.returncode != 0
+    assert "Verified" not in proc_opt.stdout
+    assert "assertions" in (proc_opt.stderr + proc_opt.stdout).lower()
+
+
+def test_left_lowering_second_hopf_and_small_homology_identities() -> None:
+    res = verify_left_lowering_and_hopf_identities()
+    assert res.chain_word_count == 1205
+    assert res.second_hopf_count == 1355
+    assert res.homology_source_count == 30
+    assert res.sharp_l2 == frozenset({(1, 1)})
+    assert res.l_2_4 == frozenset({(1, 2, 3)})
+    assert res.h2_p3_unit == frozenset({(0,)})
+    # Sharpness: L(2) = (1, 1) lies in C_2 but NOT in C_1.
+    with pytest.raises(ValueError, match="first-index bound"):
+        suspend_chain(res.sharp_l2, 1)
+
+
+def test_finite_extension_orbits_and_negative_controls() -> None:
+    orbits = verify_finite_extension_orbits()
+    assert len(orbits) == 4
+    for d, oc in zip((1, 2, 3, 4), orbits):
+        assert oc.d == d
+        assert oc.total_pairs == 256
+        assert oc.compatible_pairs == 64
+        assert oc.orbit_count == 16
+        assert oc.orbit_sizes == (4,) * 16
+        assert (oc.right_section_orbits, oc.left_section_orbits, oc.simultaneous_section_orbits) == (4, 4, 1)
+
+    r_k = (
+        (0, 0, 0, 0),
+        (1, 0, 0, 0),
+        (0, 1, 0, 0),
+        (0, 0, 0, 0),
+    )
+    # Non-bits rejected.
+    with pytest.raises(ValueError, match="exact bits"):
+        build_cyclic_extension_matrices(r_k, 1, (True, 0, 0, 0), (0, 0, 0, 0))  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="exact bits"):
+        build_cyclic_extension_matrices(r_k, 1, (2, 0, 0, 0), (0, 0, 0, 0))
+    with pytest.raises(ValueError, match="exact int >= 1"):
+        build_cyclic_extension_matrices(r_k, 0, (0, 0, 0, 0), (0, 0, 0, 0))
+    # Incompatible pair rejected.
+    with pytest.raises(ValueError, match="Incompatible extension pair"):
+        build_cyclic_extension_matrices(r_k, 2, (1, 0, 0, 0), (0, 0, 0, 0))
+    # Wrong degree lengths rejected.
+    lv, rv, qm, ri = build_cyclic_extension_matrices(r_k, 1, (0, 0, 0, 1), (0, 0, 0, 0))
+    with pytest.raises(ValueError, match="matching lengths"):
+        enumerate_all_section_maps(lv, rv, qm, ri, degrees_v=(1, 2), degrees_i=(1,))
+    # Corrupted matrix failing q l = 0 or l^2 = lr rejected.
+    bad_lv = ((0, 1), (1, 0))
+    bad_rv = ((0, 0), (0, 0))
+    with pytest.raises(AssertionError, match="fails l\\^2 = lr"):
+        compute_extension_invariants_matrix(bad_lv, bad_rv, ((0, 1),), ((0,),))
+    # Changing a coefficient flips beta/gamma predictably.
+    lv0, rv0, q0, ri0 = build_cyclic_extension_matrices(((0,),), 1, (0,), (0,))
+    inv0 = compute_extension_invariants_matrix(lv0, rv0, q0, ri0)
+    assert inv0.beta_matrix == ((0,),) and inv0.gamma_matrix == ((0,),)
+    lv1, rv1, q1, ri1 = build_cyclic_extension_matrices(((0,),), 1, (0,), (1,))
+    inv1 = compute_extension_invariants_matrix(lv1, rv1, q1, ri1)
+    assert inv1.beta_matrix == ((1,),) and inv1.gamma_matrix == ((1,),)
+
+
+def test_four_small_realizations_and_corrupted_witness_controls() -> None:
+    realizations = verify_four_small_realizations()
+    assert len(realizations) == 4
+    summary = [(w.n, w.stem, w.filtration, w.beta_bit, w.gamma_bit) for w in realizations]
+    assert summary == [
+        (4, 9, 3, 0, 0),
+        (6, 7, 3, 1, 0),
+        (6, 11, 3, 0, 1),
+        (4, 4, 2, 1, 1),
+    ]
+    # Check specific examples noted in Batch 13 §5:
+    w_673 = realizations[1]
+    assert w_673.prim_lw == frozenset({(3, 2, 3)})
+    assert w_673.prim_rw == frozenset({(2, 2, 4), (4, 2, 2), (5, 1, 2)})
+    w_442 = realizations[3]
+    assert w_442.prim_lw == frozenset()
+    assert w_442.prim_rw == frozenset({(3, 2)})
+    # In (4, 4, 2), right section exists even though gamma = 1!
+    assert w_442.section_counts_graded == (1, 1, 0, 1, 0)
+    assert w_442.section_counts_ungraded == (2, 2, 0, 2, 0)
+    # Corrupted primitive fails redifferentiation.
+    bad_prim = set(w_673.prim_rw) - {(2, 2, 4)}
+    assert lambda_differential(bad_prim) != (right_h0(w_673.w_chain, 1) ^ w_673.c_chain)
+    # Wrong bit on verified detector rejected.
+    with pytest.raises(AssertionError, match="pairing with cycle was 1, expected 0"):
+        verify_sparse_detector(4, 4, 3, w_442.det_c, w_442.c_chain, expected_value=0)
+
+
+def test_stem33_extension_matrix_counts_and_s15_odd_sphere_check() -> None:
+    # Explicit 10x10 V and 5x5 M action matrices matching Batch 12/13 basis (a, ra, z, x, y, r2a, rx, ry, u, t).
+    l_v_list = [[0] * 10 for _ in range(10)]
+    r_v_list = [[0] * 10 for _ in range(10)]
+    for i, j in ((1, 0), (5, 1), (7, 4), (9, 7)):
+        l_v_list[i][j] = 1
+    for i, j in ((1, 0), (5, 1), (6, 3), (7, 4), (9, 6), (9, 7)):
+        r_v_list[i][j] = 1
+    l_v = tuple(tuple(row) for row in l_v_list)
+    r_v = tuple(tuple(row) for row in r_v_list)
+    m_idx = (3, 4, 6, 7, 9)
+    l_m = tuple(tuple(l_v[i][j] for j in m_idx) for i in m_idx)
+    r_m = tuple(tuple(r_v[i][j] for j in m_idx) for i in m_idx)
+    q_m = ((1, 0, 0, 0, 0), (0, 0, 1, 0, 0))
+    q_v = ((0, 0, 0, 1, 0, 0, 0, 0, 0, 0), (0, 0, 0, 0, 0, 0, 1, 0, 0, 0))
+    ri_2 = ((0, 0), (1, 0))
+
+    m_inv = compute_extension_invariants_matrix(l_m, r_m, q_m, ri_2)
+    v_inv = compute_extension_invariants_matrix(l_v, r_v, q_v, ri_2)
+    assert m_inv.beta_zero and not m_inv.gamma_zero
+    assert v_inv.beta_zero and not v_inv.gamma_zero
+
+    assert enumerate_all_section_maps(l_m, r_m, q_m, ri_2, degrees_v=(6, 6, 7, 7, 8), degrees_i=(6, 7)) == (2, 4, 1, 1, 0)
+    assert enumerate_all_section_maps(l_m, r_m, q_m, ri_2) == (8, 64, 4, 4, 0)
+    assert enumerate_all_section_maps(l_v, r_v, q_v, ri_2, degrees_v=(4, 5, 5, 6, 6, 6, 7, 7, 7, 8), degrees_i=(6, 7)) == (4, 16, 4, 2, 0)
+    assert enumerate_all_section_maps(l_v, r_v, q_v, ri_2) == (256, 65536, 256, 64, 0)
+
+    # Bounded odd-sphere S^15 check (without large f=7 S^14 primitive).
+    s15 = verify_s15_odd_sphere_extension()
+    assert len(s15.primitive_da_c15) == 8
+    assert len(s15.primitive_db_s16u_c15) == 11
+    assert len(s15.primitive_w_r2b) == 69
+    assert s15.ranks_f5 == (892, 4557, 893, 894)
+    assert s15.ranks_f6_in == (5007, 5008, 5008)
+    assert s15.beta_zero is False and s15.gamma_zero is True
+    assert s15.section_counts_ungraded == (16, 16, 0, 0, 0)
+
+    # Exercise format_s14_extensions_report on bounded computed objects + mock module.
+    ext_fixture = S14ExtensionsResult(
+        lowering=verify_left_lowering_and_hopf_identities(),
+        orbit_counts=verify_finite_extension_orbits(),
+        small_realizations=verify_four_small_realizations(),
+        module_result=None,  # type: ignore[arg-type]
+        m_invariants=m_inv,
+        v_invariants=v_inv,
+        u_rv_chain=frozenset({(13, 4, 7, 3, 3, 3, 0, 0)}),
+        section_table=(
+            ("M", True, 2, 4, 1, 1, 0),
+            ("M", False, 8, 64, 4, 4, 0),
+            ("V", True, 4, 16, 4, 2, 0),
+            ("V", False, 256, 65536, 256, 64, 0),
+        ),
+        s15_odd_check=s15,
+    )
+    text = format_s14_extensions_report(ext_fixture)
+    assert "Verified Batch 13 Hopf-quotient extension obstructions" in text
+    assert "V (ungraded): first=256, pairs=65536, left=256, right=64, both=0" in text
+    assert "beta(v)=[RB] mod rK != 0" in text
+
+
+def test_verify_extensions_optimize_rejection() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    proc_opt = subprocess.run(
+        [sys.executable, "-O", "-m", "experiments.sphere_adams_comparison", "--verify-extensions"],
         cwd=repo_root,
         capture_output=True,
         text=True,

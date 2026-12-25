@@ -306,6 +306,112 @@ class S14ModuleResult:
     lift_diagnostics: tuple[tuple[tuple[int, ...], tuple[int, ...], tuple[int, ...]], ...] = ()
 
 
+@dataclass(frozen=True)
+class LeftLoweringResult:
+    """Verified Batch 13 §3 left-lowering, second-Hopf, and homology identity checks."""
+
+    chain_word_count: int
+    second_hopf_count: int
+    homology_source_count: int
+    sharp_l2: frozenset[tuple[int, ...]]
+    l_2_4: frozenset[tuple[int, ...]]
+    h2_p3_unit: frozenset[tuple[int, ...]]
+
+
+@dataclass(frozen=True)
+class ExtensionInvariants:
+    """Intrinsic F_2 matrices for beta: I/rI -> K/rK and gamma: I[r] -> K[r] of an A-extension."""
+
+    k_basis: tuple[tuple[int, ...], ...]
+    rk_basis: tuple[tuple[int, ...], ...]
+    k_mod_rk_reps: tuple[tuple[int, ...], ...]
+    k_r_torsion_basis: tuple[tuple[int, ...], ...]
+    i_mod_ri_reps: tuple[tuple[int, ...], ...]
+    i_r_torsion_basis: tuple[tuple[int, ...], ...]
+    beta_matrix: tuple[tuple[int, ...], ...]
+    gamma_matrix: tuple[tuple[int, ...], ...]
+    beta_zero: bool
+    gamma_zero: bool
+
+
+@dataclass(frozen=True)
+class CyclicOrbitCounts:
+    """Exact finite orbit and section counts for K = F[r]/(r^3) (+) F[r]/(r) and I = F[r]/(r^d)."""
+
+    d: int
+    total_pairs: int
+    compatible_pairs: int
+    orbit_count: int
+    orbit_sizes: tuple[int, ...]
+    right_section_orbits: int
+    left_section_orbits: int
+    simultaneous_section_orbits: int
+
+
+@dataclass(frozen=True)
+class SmallRealizationWitness:
+    """Exact lambda-algebra realization of one of the four 1-dim kernel/quotient extension classes."""
+
+    n: int
+    stem: int
+    filtration: int
+    w_chain: frozenset[tuple[int, ...]]
+    c_chain: frozenset[tuple[int, ...]]
+    hw_chain: frozenset[tuple[int, ...]]
+    lw_coeff: int
+    rw_coeff: int
+    beta_bit: int
+    gamma_bit: int
+    dims_f: tuple[int, int, int]
+    ranks_f: tuple[int, int]
+    dims_f1: tuple[int, int, int]
+    ranks_f1: tuple[int, int]
+    target_dims_0: tuple[int, int, int]
+    target_ranks_0: tuple[int, int]
+    target_dims_1: tuple[int, int, int]
+    target_ranks_1: tuple[int, int]
+    det_w: frozenset[tuple[int, ...]]
+    det_c: frozenset[tuple[int, ...]]
+    det_v: frozenset[tuple[int, ...]]
+    prim_lw: frozenset[tuple[int, ...]]
+    prim_rw: frozenset[tuple[int, ...]]
+    prim_theta: frozenset[tuple[int, ...]]
+    prim_lc: frozenset[tuple[int, ...]]
+    prim_rc: frozenset[tuple[int, ...]]
+    section_counts_graded: tuple[int, int, int, int, int]
+    section_counts_ungraded: tuple[int, int, int, int, int]
+
+
+@dataclass(frozen=True)
+class S15OddSphereExtensionResult:
+    """Verified Batch 13 §6 odd-sphere S^15 extension check on <[A], [B]> -> <[u]>."""
+
+    primitive_da_c15: frozenset[tuple[int, ...]]
+    primitive_db_s16u_c15: frozenset[tuple[int, ...]]
+    primitive_w_r2b: frozenset[tuple[int, ...]]
+    ranks_f5: tuple[int, int, int, int]
+    ranks_f6_in: tuple[int, int, int]
+    beta_zero: bool
+    gamma_zero: bool
+    section_counts_ungraded: tuple[int, int, int, int, int]
+    r3a_checked_c15: bool
+
+
+@dataclass(frozen=True)
+class S14ExtensionsResult:
+    """Full Batch 13 extension classification, four realizations, stem-33 counts, and odd-sphere check."""
+
+    lowering: LeftLoweringResult
+    orbit_counts: tuple[CyclicOrbitCounts, ...]
+    small_realizations: tuple[SmallRealizationWitness, ...]
+    module_result: S14ModuleResult
+    m_invariants: ExtensionInvariants
+    v_invariants: ExtensionInvariants
+    u_rv_chain: frozenset[tuple[int, ...]]
+    section_table: tuple[tuple[str, bool, int, int, int, int, int], ...]
+    s15_odd_check: S15OddSphereExtensionResult
+
+
 def _bound_lambda_caches(
     max_d1: int = _MAX_D1_CACHE, max_reduce: int = _MAX_REDUCE_CACHE
 ) -> None:
@@ -2294,16 +2400,22 @@ def verify_s14_products_full(
 
 
 def _gf2_mat_mul(
-    left: tuple[tuple[int, ...], ...], right: tuple[tuple[int, ...], ...]
+    left: tuple[tuple[int, ...], ...],
+    right: tuple[tuple[int, ...], ...],
+    *,
+    cols: int | None = None,
 ) -> tuple[tuple[int, ...], ...]:
-    """Matrix product over F_2 for small dense matrices."""
+    """Matrix product over F_2 for small dense matrices (explicit cols handles 0-row intermediate spaces)."""
     rows = len(left)
     inner = len(right)
-    cols = len(right[0]) if inner else 0
+    if inner:
+        out_cols = len(right[0])
+    else:
+        out_cols = 0 if cols is None else cols
     return tuple(
         tuple(
             sum(left[i][k] * right[k][j] for k in range(inner)) % 2
-            for j in range(cols)
+            for j in range(out_cols)
         )
         for i in range(rows)
     )
@@ -2723,16 +2835,17 @@ def verify_lr_general_relations() -> tuple[int, int]:
                 r0 = _action_matrix(cyc0, dual1, lambda ch: right_h0(ch, 1))
                 l1 = _action_matrix(cyc1, dual2, left_h0)
                 r1 = _action_matrix(cyc1, dual2, lambda ch: right_h0(ch, 1))
+                n_src = len(cyc0)
                 t0 = _gf2_mat_add(l0, r0)
                 t1 = _gf2_mat_add(l1, r1)
-                lt = _gf2_mat_mul(l1, t0)
-                rt = _gf2_mat_mul(r1, t0)
-                l2 = _gf2_mat_mul(l1, l0)
-                lr = _gf2_mat_mul(l1, r0)
-                rl = _gf2_mat_mul(r1, l0)
-                r2 = _gf2_mat_mul(r1, r0)
-                t2 = _gf2_mat_mul(t1, t0)
-                zero_mat = tuple(tuple(0 for _ in range(len(cyc0))) for _ in range(len(dual2)))
+                lt = _gf2_mat_mul(l1, t0, cols=n_src)
+                rt = _gf2_mat_mul(r1, t0, cols=n_src)
+                l2 = _gf2_mat_mul(l1, l0, cols=n_src)
+                lr = _gf2_mat_mul(l1, r0, cols=n_src)
+                rl = _gf2_mat_mul(r1, l0, cols=n_src)
+                r2 = _gf2_mat_mul(r1, r0, cols=n_src)
+                t2 = _gf2_mat_mul(t1, t0, cols=n_src)
+                zero_mat = tuple(tuple(0 for _ in range(n_src)) for _ in range(len(dual2)))
                 _require(lr == rl, f"Homology lr != rl at S^{sphere}({stem},{f})")
                 if sphere % 2 == 0:
                     _require(lt == zero_mat, f"Even N={sphere}: lT != 0 at ({stem},{f})")
@@ -4321,19 +4434,1339 @@ def format_s15_lifting_witnesses(lifting: S15LiftingResult) -> str:
     return "\n".join(lines)
 
 
+def _gf2_mat_pow(
+    mat: tuple[tuple[int, ...], ...], power: int
+) -> tuple[tuple[int, ...], ...]:
+    """Nonnegative integer power of a square F_2 matrix."""
+    n = len(mat)
+    result = tuple(tuple(1 if i == j else 0 for j in range(n)) for i in range(n))
+    base = mat
+    exp = power
+    while exp > 0:
+        if exp & 1:
+            result = _gf2_mat_mul(result, base)
+        exp >>= 1
+        if exp > 0:
+            base = _gf2_mat_mul(base, base)
+    return result
+
+
+def _gf2_validate_bit_vec(vec: Iterable[int], expected_len: int, label: str = "vector") -> tuple[int, ...]:
+    items = tuple(vec)
+    if len(items) != expected_len:
+        raise ValueError(f"{label} must have length {expected_len}, got {len(items)}")
+    for bit in items:
+        if type(bit) is not int or bit not in (0, 1):
+            raise ValueError(f"{label} entries must be exact bits 0/1, got {bit!r}")
+    return items
+
+
+def _gf2_validate_bit_mat(
+    mat: Iterable[Iterable[int]], rows: int, cols: int, label: str = "matrix"
+) -> tuple[tuple[int, ...], ...]:
+    out = tuple(_gf2_validate_bit_vec(row, cols, label=f"{label} row") for row in mat)
+    if len(out) != rows:
+        raise ValueError(f"{label} must have {rows} rows, got {len(out)}")
+    return out
+
+
+def _gf2_nullspace_basis(mat: tuple[tuple[int, ...], ...], cols: int) -> tuple[tuple[int, ...], ...]:
+    """Exact basis of ker(mat) in F_2^cols via RREF."""
+    rref_rows: list[int] = []
+    pivots: list[int] = []
+    for row in mat:
+        mask = 0
+        for j, bit in enumerate(row):
+            if bit & 1:
+                mask |= 1 << j
+        for piv, rmask in zip(pivots, rref_rows):
+            if (mask >> piv) & 1:
+                mask ^= rmask
+        if mask == 0:
+            continue
+        piv = (mask & -mask).bit_length() - 1
+        for k in range(len(rref_rows)):
+            if (rref_rows[k] >> piv) & 1:
+                rref_rows[k] ^= mask
+        rref_rows.append(mask)
+        pivots.append(piv)
+    piv_map = {p: m for p, m in zip(pivots, rref_rows)}
+    piv_set = set(pivots)
+    free_cols = [j for j in range(cols) if j not in piv_set]
+    basis: list[tuple[int, ...]] = []
+    for free_j in free_cols:
+        vec = [0] * cols
+        vec[free_j] = 1
+        for piv, rmask in piv_map.items():
+            if (rmask >> free_j) & 1:
+                vec[piv] = 1
+        basis.append(tuple(vec))
+    return tuple(basis)
+
+
+def _gf2_colspace_basis(
+    vectors: Iterable[tuple[int, ...]], dim: int
+) -> tuple[tuple[int, ...], ...]:
+    """Extract an independent basis of the span of vectors in F_2^dim."""
+    pivots: dict[int, int] = {}
+    basis: list[tuple[int, ...]] = []
+    for vec in vectors:
+        mask = 0
+        for i, bit in enumerate(vec):
+            if bit & 1:
+                mask |= 1 << i
+        work = mask
+        while work:
+            p = work.bit_length() - 1
+            if p in pivots:
+                work ^= pivots[p]
+            else:
+                pivots[p] = work
+                basis.append(vec)
+                break
+    return tuple(basis)
+
+
+def _gf2_solve_coords(
+    basis: tuple[tuple[int, ...], ...], target: tuple[int, ...], dim: int
+) -> tuple[int, ...] | None:
+    """Express target as a unique F_2 linear combination of independent basis vectors, or None if not in span."""
+    k = len(basis)
+    pivots: dict[int, tuple[int, int]] = {}
+    for idx, vec in enumerate(basis):
+        mask = 0
+        for i, bit in enumerate(vec):
+            if bit & 1:
+                mask |= 1 << i
+        comb = 1 << idx
+        while mask:
+            p = mask.bit_length() - 1
+            entry = pivots.get(p)
+            if entry is None:
+                pivots[p] = (mask, comb)
+                break
+            pm, pc = entry
+            mask ^= pm
+            comb ^= pc
+    tmask = 0
+    for i, bit in enumerate(target):
+        if bit & 1:
+            tmask |= 1 << i
+    tcomb = 0
+    while tmask:
+        p = tmask.bit_length() - 1
+        entry = pivots.get(p)
+        if entry is None:
+            return None
+        pm, pc = entry
+        tmask ^= pm
+        tcomb ^= pc
+    return tuple((tcomb >> j) & 1 for j in range(k))
+
+
+def _gf2_quotient_basis(
+    ambient_basis: tuple[tuple[int, ...], ...],
+    subspace_basis: tuple[tuple[int, ...], ...],
+    dim: int,
+) -> tuple[tuple[int, ...], ...]:
+    """Select representatives from ambient_basis forming a basis modulo subspace_basis."""
+    pivots: dict[int, int] = {}
+    for vec in subspace_basis:
+        mask = 0
+        for i, bit in enumerate(vec):
+            if bit & 1:
+                mask |= 1 << i
+        while mask:
+            p = mask.bit_length() - 1
+            if p in pivots:
+                mask ^= pivots[p]
+            else:
+                pivots[p] = mask
+                break
+    reps: list[tuple[int, ...]] = []
+    for vec in ambient_basis:
+        mask = 0
+        for i, bit in enumerate(vec):
+            if bit & 1:
+                mask |= 1 << i
+        work = mask
+        while work:
+            p = work.bit_length() - 1
+            if p in pivots:
+                work ^= pivots[p]
+            else:
+                pivots[p] = work
+                reps.append(vec)
+                break
+    return tuple(reps)
+
+
+def verify_left_lowering_and_hopf_identities() -> LeftLoweringResult:
+    """Verify Batch 13 §3 left-lowering L C_N <= C_{N-1}, H_N Theta_{N+1}, and homology identities."""
+    # 1. Chain-level lowering, H_N L = 0, H_N R = R H_N, and LR = RL on all 1,205 words (2<=N<=15, 0<=s<=8, 0<=f<=3).
+    chain_count = 0
+    for sphere in range(2, 16):
+        for stem in range(0, 9):
+            for filt in range(0, 4):
+                for word in _iter_lambda_basis(sphere, stem, filt):
+                    chain_count += 1
+                    lw = left_h0((word,))
+                    for term in lw:
+                        _validate_admissible_word(
+                            term, max_first=sphere - 2, label=f"L({word}) in C_{sphere - 1}"
+                        )
+                    _require(
+                        hopf_map(sphere, lw) == frozenset(),
+                        f"H_{sphere}(L({word})) != 0",
+                    )
+                    rw = right_h0((word,), 1)
+                    _require(
+                        hopf_map(sphere, rw) == right_h0(hopf_map(sphere, (word,)), 1),
+                        f"H_{sphere} R != R H_{sphere} on {word}",
+                    )
+                    _require(
+                        left_h0(rw) == right_h0(lw, 1),
+                        f"LR != RL on C_{sphere}({stem},{filt}) word {word}",
+                    )
+    _require(chain_count == 1205, f"Expected 1205 chain-lowering words, got {chain_count}")
+
+    # Sharpness witness: L(2) = (1, 1) on S^3 (starts at 1 = 3 - 2, leaves C_1).
+    sharp_l2 = left_h0([(2,)])
+    _require(sharp_l2 == frozenset({(1, 1)}), f"Expected L(2) = (1, 1), got {sorted(sharp_l2)}")
+    _require(max(w[0] for w in sharp_l2) == 1, "Sharpness bound failed at L(2)")
+
+    # Required explicit small witnesses: [(0, 0)] != 0, L(2, 4) = (1, 2, 3) on S^3, H_2 P_3 E^2[()] = [(0)] != 0.
+    e2_00 = compute_lambda_e2(2, 0, 2)
+    _require(
+        e2_00.dim_e2 == 1 and e2_00.rank_in == 0 and lambda_differential([(0, 0)]) == frozenset(),
+        "Expected [(0, 0)] != 0 in E_2^{0,2}(S^2)",
+    )
+    _require(
+        rank_with_extra_cycles(e2_00, [frozenset({(0, 0)})]) == e2_00.rank_in + 1,
+        "[(0, 0)] failed to raise incoming rank",
+    )
+    l_2_4 = left_h0([(2, 4)])
+    _require(l_2_4 == frozenset({(1, 2, 3)}), f"Expected L(2, 4) = (1, 2, 3), got {sorted(l_2_4)}")
+    for term in l_2_4:
+        _validate_admissible_word(term, max_first=1, label="L(2, 4) in C_2")
+
+    p3_unit = theta_map(3, [()])
+    _require(p3_unit == frozenset({(1, 0)}), f"Expected Theta_3(()) = (1, 0), got {sorted(p3_unit)}")
+    h2_p3_unit = hopf_map(2, p3_unit)
+    _require(h2_p3_unit == frozenset({(0,)}), f"Expected H_2(Theta_3(())) = (0,), got {sorted(h2_p3_unit)}")
+    e2_s3_01 = compute_lambda_e2(3, 0, 1)
+    _require(
+        e2_s3_01.dim_e2 == 1 and rank_with_extra_cycles(e2_s3_01, [h2_p3_unit]) == e2_s3_01.rank_in + 1,
+        "Expected H_2 P_3 E^2[()] = [(0)] != 0 in E_2^{0,1}(S^3)",
+    )
+
+    # 2. Separately test H_N Theta_{N+1} = ((N-1) mod 2) L on all 1,355 words in C_{2N-1} (2<=N<=15, 0<=s<=8, 0<=f<=3).
+    second_hopf_count = 0
+    for sphere in range(2, 16):
+        parity = (sphere - 1) % 2
+        for stem in range(0, 9):
+            for filt in range(0, 4):
+                for word in _iter_lambda_basis(2 * sphere - 1, stem, filt):
+                    second_hopf_count += 1
+                    lhs = hopf_map(sphere, theta_map(sphere + 1, (word,)))
+                    rhs = left_h0((word,)) if parity else frozenset()
+                    _require(
+                        lhs == rhs,
+                        f"H_{sphere} Theta_{sphere + 1}({word}) = {sorted(lhs)}, expected {sorted(rhs)}",
+                    )
+    _require(second_hopf_count == 1355, f"Expected 1355 H_N Theta_(N+1) checks, got {second_hopf_count}")
+
+    # 3. Homology statements on the 30 nonzero sources for 2<=N<=5, 0<=s<=6, 0<=f<=2.
+    def _basis_and_duals(
+        sphere: int, stem: int, filt: int
+    ) -> tuple[
+        LambdaE2Data,
+        tuple[frozenset[tuple[int, ...]], ...],
+        tuple[frozenset[tuple[int, ...]], ...],
+    ]:
+        data = compute_lambda_e2(sphere, stem, filt)
+        if data.dim_e2 == 0:
+            return data, (), ()
+        _, cycles = recover_quotient_cycles_sparse(sphere, stem, filt)
+        duals = compute_functional_witnesses(data, cycles)
+        return data, cycles, duals
+
+    def _op_mat(
+        src_cycles: tuple[frozenset[tuple[int, ...]], ...],
+        tgt_duals: tuple[frozenset[tuple[int, ...]], ...],
+        op,
+    ) -> tuple[tuple[int, ...], ...]:
+        return tuple(
+            tuple(len(func & op(cyc)) % 2 for cyc in src_cycles) for func in tgt_duals
+        )
+
+    homology_sources = 0
+    saw_n2_t = False
+    for sphere in (2, 3, 4, 5):
+        for stem in range(0, 7):
+            groups = {f: _basis_and_duals(sphere, stem, f) for f in range(0, 5)}
+            tgt_stem = stem - (sphere - 1)
+            tgt_groups = (
+                {f: _basis_and_duals(2 * sphere - 1, tgt_stem, f) for f in range(0, 4)}
+                if tgt_stem >= 0
+                else {}
+            )
+            for f in range(0, 3):
+                _, cyc0, _ = groups[f]
+                if not cyc0:
+                    continue
+                homology_sources += 1
+                _, cyc1, dual1 = groups[f + 1]
+                _, _, dual2 = groups[f + 2]
+                l0 = _op_mat(cyc0, dual1, left_h0)
+                r0 = _op_mat(cyc0, dual1, lambda ch: right_h0(ch, 1))
+                l1 = _op_mat(cyc1, dual2, left_h0)
+                r1 = _op_mat(cyc1, dual2, lambda ch: right_h0(ch, 1))
+                n_src = len(cyc0)
+                t0 = _gf2_mat_add(l0, r0)
+                t1 = _gf2_mat_add(l1, r1)
+                lt = _gf2_mat_mul(l1, t0, cols=n_src)
+                tl = _gf2_mat_mul(t1, l0, cols=n_src)
+                rt = _gf2_mat_mul(r1, t0, cols=n_src)
+                l2 = _gf2_mat_mul(l1, l0, cols=n_src)
+                lr = _gf2_mat_mul(l1, r0, cols=n_src)
+                rl = _gf2_mat_mul(r1, l0, cols=n_src)
+                r2 = _gf2_mat_mul(r1, r0, cols=n_src)
+                t2 = _gf2_mat_mul(t1, t0, cols=n_src)
+                zero2 = tuple(tuple(0 for _ in range(n_src)) for _ in range(len(dual2)))
+                # Universal relations for BOTH parities (N >= 2):
+                _require(lr == rl, f"Homology lr != rl at S^{sphere}({stem},{f})")
+                _require(lt == zero2 and tl == zero2, f"Homology lT or Tl != 0 at S^{sphere}({stem},{f})")
+                _require(l2 == lr, f"Homology l^2 != lr at S^{sphere}({stem},{f})")
+                _require(t2 == rt, f"Homology T^2 != rT at S^{sphere}({stem},{f})")
+                if sphere == 2 and any(bit for row in t0 for bit in row):
+                    saw_n2_t = True
+                if sphere % 2 == 1:
+                    _require(rt == zero2, f"Odd N={sphere}: rT != 0 at ({stem},{f})")
+                    _require(l2 == r2, f"Odd N={sphere}: l^2 != r^2 at ({stem},{f})")
+                    _require(t2 == zero2, f"Odd N={sphere}: T^2 != 0 at ({stem},{f})")
+
+                # Hopf homology relations when target bidegree exists (s >= N-1 and f >= 1).
+                if tgt_stem >= 0 and f >= 1:
+                    _, h_cyc0, h_dual0 = tgt_groups[f - 1]
+                    _, _, h_dual1 = tgt_groups[f]
+                    h_mat0 = _op_mat(cyc0, h_dual0, lambda ch, n=sphere: hopf_map(n, ch))
+                    h_mat1 = _op_mat(cyc1, h_dual1, lambda ch, n=sphere: hopf_map(n, ch))
+                    r_tgt = _op_mat(h_cyc0, h_dual1, lambda ch: right_h0(ch, 1))
+                    l_tgt = _op_mat(h_cyc0, h_dual1, left_h0)
+                    zero_h1 = tuple(tuple(0 for _ in range(n_src)) for _ in range(len(h_dual1)))
+                    _require(_gf2_mat_mul(h_mat1, l0, cols=n_src) == zero_h1, f"H_{sphere} l != 0 at ({stem},{f})")
+                    rh_mat = _gf2_mat_mul(r_tgt, h_mat0, cols=n_src)
+                    _require(_gf2_mat_mul(h_mat1, r0, cols=n_src) == rh_mat, f"H_{sphere} r != r H_{sphere} at ({stem},{f})")
+                    if sphere % 2 == 1:
+                        _require(rh_mat == zero_h1, f"Odd N={sphere}: r H_{sphere} != 0 at ({stem},{f})")
+                    else:
+                        lh_mat = _gf2_mat_mul(l_tgt, h_mat0, cols=n_src)
+                        _require(
+                            lh_mat == rh_mat,
+                            f"Even N={sphere}: l_(2N-1) H_{sphere} != r H_{sphere} at ({stem},{f})",
+                        )
+    _require(homology_sources == 30, f"Expected 30 nonzero homology sources, got {homology_sources}")
+    _require(saw_n2_t, "Expected nonzero T witness on S^2")
+    return LeftLoweringResult(
+        chain_word_count=chain_count,
+        second_hopf_count=second_hopf_count,
+        homology_source_count=homology_sources,
+        sharp_l2=sharp_l2,
+        l_2_4=l_2_4,
+        h2_p3_unit=h2_p3_unit,
+    )
+
+
+def build_cyclic_extension_matrices(
+    r_k: tuple[tuple[int, ...], ...],
+    d: int,
+    a_vec: tuple[int, ...],
+    b_vec: tuple[int, ...],
+) -> tuple[tuple[tuple[int, ...], ...], tuple[tuple[int, ...], ...], tuple[tuple[int, ...], ...], tuple[tuple[int, ...], ...]]:
+    """Construct (left_v, right_v, q_mat, r_i) for an A-extension of I = F[r]/(r^d) by K."""
+    if type(d) is not int or d < 1:
+        raise ValueError(f"Cyclic quotient length d must be an exact int >= 1, got {d!r}")
+    k = len(r_k)
+    r_k_val = _gf2_validate_bit_mat(r_k, k, k, label="r_k")
+    a = _gf2_validate_bit_vec(a_vec, k, label="a_vec")
+    b = _gf2_validate_bit_vec(b_vec, k, label="b_vec")
+
+    # Compatibility condition: r_k * a == r_k^d * b.
+    r_k_d = _gf2_mat_pow(r_k_val, d)
+    lhs = _gf2_mat_vec(r_k_val, a)
+    rhs = _gf2_mat_vec(r_k_d, b)
+    if lhs != rhs:
+        raise ValueError(
+            f"Incompatible extension pair (a, b) for d={d}: r*a = {lhs} != r^{d}*b = {rhs}"
+        )
+
+    dim_v = k + d
+    left_v = [[0] * dim_v for _ in range(dim_v)]
+    right_v = [[0] * dim_v for _ in range(dim_v)]
+    for i in range(k):
+        for j in range(k):
+            left_v[i][j] = r_k_val[i][j]
+            right_v[i][j] = r_k_val[i][j]
+
+    # Basis of quotient lifts: indices k, k+1, ..., k+d-1 representing w_0, ..., w_{d-1}.
+    for j in range(d):
+        col = k + j
+        if j < d - 1:
+            right_v[col + 1][col] = 1
+        else:
+            for i in range(k):
+                right_v[i][col] = a[i]
+        r_j_b = _gf2_mat_vec(_gf2_mat_pow(r_k_val, j), b)
+        for i in range(k):
+            left_v[i][col] = r_j_b[i]
+
+    q_mat = tuple(
+        tuple(1 if j == k + i else 0 for j in range(dim_v)) for i in range(d)
+    )
+    r_i = tuple(
+        tuple(1 if i == j + 1 else 0 for j in range(d)) for i in range(d)
+    )
+    left_t = tuple(tuple(row) for row in left_v)
+    right_t = tuple(tuple(row) for row in right_v)
+    # Verify A = F[l,r]/(l^2 + lr) axioms, q l = 0, and q r_V = r_I q.
+    _require(_gf2_mat_mul(left_t, right_t) == _gf2_mat_mul(right_t, left_t), "Extension fails lr = rl")
+    _require(
+        _gf2_mat_mul(left_t, left_t) == _gf2_mat_mul(left_t, right_t),
+        "Extension fails l^2 = lr",
+    )
+    zero_iv = tuple(tuple(0 for _ in range(dim_v)) for _ in range(d))
+    _require(_gf2_mat_mul(q_mat, left_t) == zero_iv, "Extension fails q l = 0")
+    _require(_gf2_mat_mul(q_mat, right_t) == _gf2_mat_mul(r_i, q_mat), "Extension fails q r_V = r_I q")
+    return left_t, right_t, q_mat, r_i
+
+
+def compute_extension_invariants_matrix(
+    left_v: tuple[tuple[int, ...], ...],
+    right_v: tuple[tuple[int, ...], ...],
+    q_mat: tuple[tuple[int, ...], ...],
+    r_i: tuple[tuple[int, ...], ...],
+) -> ExtensionInvariants:
+    """Compute exact matrices of beta: I/rI -> K/rK and gamma: I[r] -> K[r] from extension matrices."""
+    dim_v = len(left_v)
+    dim_i = len(q_mat)
+    l_v = _gf2_validate_bit_mat(left_v, dim_v, dim_v, label="left_v")
+    r_v = _gf2_validate_bit_mat(right_v, dim_v, dim_v, label="right_v")
+    q = _gf2_validate_bit_mat(q_mat, dim_i, dim_v, label="q_mat")
+    ri = _gf2_validate_bit_mat(r_i, dim_i, dim_i, label="r_i")
+
+    # Verify algebra axioms and exactness.
+    _require(_gf2_mat_mul(l_v, r_v) == _gf2_mat_mul(r_v, l_v), "V fails lr = rl")
+    _require(_gf2_mat_mul(l_v, l_v) == _gf2_mat_mul(l_v, r_v), "V fails l^2 = lr")
+    _require(_gf2_dense_rank(q) == dim_i, "Quotient map q is not surjective")
+    zero_iv = tuple(tuple(0 for _ in range(dim_v)) for _ in range(dim_i))
+    _require(_gf2_mat_mul(q, l_v) == zero_iv, "Induced left action on I is not zero (q l != 0)")
+    _require(_gf2_mat_mul(q, r_v) == _gf2_mat_mul(ri, q), "q is not right-linear (q r_V != r_I q)")
+
+    k_basis = _gf2_nullspace_basis(q, dim_v)
+    dim_k = len(k_basis)
+    _require(dim_k + dim_i == dim_v, "Rank-nullity mismatch for q")
+    for kv in k_basis:
+        _require(_gf2_mat_vec(l_v, kv) == _gf2_mat_vec(r_v, kv), "l != r on K = ker(q)")
+
+    rk_basis = _gf2_colspace_basis((_gf2_mat_vec(r_v, kv) for kv in k_basis), dim_v)
+    k_mod_rk_reps = _gf2_quotient_basis(k_basis, rk_basis, dim_v)
+
+    # K[r] = ker(r|_K) in ambient coordinates of V.
+    rk_in_k = tuple(
+        tuple(
+            coord
+            for coord in (_gf2_solve_coords(k_basis, _gf2_mat_vec(r_v, kv), dim_v) or ())
+        )
+        for kv in k_basis
+    )
+    rk_in_k_mat = tuple(tuple(rk_in_k[col][row] for col in range(dim_k)) for row in range(dim_k))
+    kr_coords = _gf2_nullspace_basis(rk_in_k_mat, dim_k)
+    k_r_torsion = tuple(
+        tuple(
+            sum(c * k_basis[idx][coord] for idx, c in enumerate(vec)) % 2
+            for coord in range(dim_v)
+        )
+        for vec in kr_coords
+    )
+
+    # I/rI and I[r].
+    i_std = tuple(tuple(1 if a == b else 0 for b in range(dim_i)) for a in range(dim_i))
+    ri_basis = _gf2_colspace_basis((_gf2_mat_vec(ri, iv) for iv in i_std), dim_i)
+    i_mod_ri_reps = _gf2_quotient_basis(i_std, ri_basis, dim_i)
+    i_r_torsion = _gf2_nullspace_basis(ri, dim_i)
+
+    # Helper: find any lift w in V with q(w) = v.
+    q_cols = tuple(tuple(q[row][col] for row in range(dim_i)) for col in range(dim_v))
+    piv_q: dict[int, tuple[int, int]] = {}
+    for col_idx, col_vec in enumerate(q_cols):
+        mask = 0
+        for row_idx, bit in enumerate(col_vec):
+            if bit & 1:
+                mask |= 1 << row_idx
+        comb = 1 << col_idx
+        while mask:
+            p = mask.bit_length() - 1
+            entry = piv_q.get(p)
+            if entry is None:
+                piv_q[p] = (mask, comb)
+                break
+            pm, pc = entry
+            mask ^= pm
+            comb ^= pc
+
+    def _lift(v_vec: tuple[int, ...]) -> tuple[int, ...]:
+        tmask = 0
+        for row_idx, bit in enumerate(v_vec):
+            if bit & 1:
+                tmask |= 1 << row_idx
+        tcomb = 0
+        while tmask:
+            p = tmask.bit_length() - 1
+            entry = piv_q.get(p)
+            _require(entry is not None, f"Vector {v_vec} is not in im(q)")
+            pm, pc = entry
+            tmask ^= pm
+            tcomb ^= pc
+        w = tuple((tcomb >> j) & 1 for j in range(dim_v))
+        _require(_gf2_mat_vec(q, w) == v_vec, "Computed lift failed q(w) = v")
+        return w
+
+    # Compute beta: I/rI -> K/rK (in basis k_mod_rk_reps, reducing modulo rk_basis).
+    k_quot_full = k_mod_rk_reps + rk_basis
+    beta_cols: list[tuple[int, ...]] = []
+    for iv in i_mod_ri_reps:
+        w = _lift(iv)
+        lw = _gf2_mat_vec(l_v, w)
+        coords = _gf2_solve_coords(k_quot_full, lw, dim_v)
+        _require(coords is not None, "l(w) did not land in K")
+        col = coords[: len(k_mod_rk_reps)]
+        # Verify lift independence against every basis vector of K!
+        for kv in k_basis:
+            w2 = tuple(w[idx] ^ kv[idx] for idx in range(dim_v))
+            lw2 = _gf2_mat_vec(l_v, w2)
+            coords2 = _gf2_solve_coords(k_quot_full, lw2, dim_v)
+            _require(coords2 is not None and coords2[: len(k_mod_rk_reps)] == col, "beta not lift-independent")
+        beta_cols.append(col)
+    beta_matrix = tuple(
+        tuple(beta_cols[col][row] for col in range(len(i_mod_ri_reps)))
+        for row in range(len(k_mod_rk_reps))
+    )
+
+    # Compute gamma: I[r] -> K[r] via (l + r)w.
+    t_v = _gf2_mat_add(l_v, r_v)
+    gamma_cols: list[tuple[int, ...]] = []
+    for iv in i_r_torsion:
+        w = _lift(iv)
+        tw = _gf2_mat_vec(t_v, w)
+        coords = _gf2_solve_coords(k_r_torsion, tw, dim_v)
+        _require(coords is not None, "(l+r)w did not land in K[r] for v in I[r]")
+        for kv in k_basis:
+            w2 = tuple(w[idx] ^ kv[idx] for idx in range(dim_v))
+            _require(_gf2_mat_vec(t_v, w2) == tw, "gamma not lift-independent")
+        gamma_cols.append(coords)
+    gamma_matrix = tuple(
+        tuple(gamma_cols[col][row] for col in range(len(i_r_torsion)))
+        for row in range(len(k_r_torsion))
+    )
+
+    beta_zero = all(bit == 0 for row in beta_matrix for bit in row)
+    gamma_zero = all(bit == 0 for row in gamma_matrix for bit in row)
+    return ExtensionInvariants(
+        k_basis=k_basis,
+        rk_basis=rk_basis,
+        k_mod_rk_reps=k_mod_rk_reps,
+        k_r_torsion_basis=k_r_torsion,
+        i_mod_ri_reps=i_mod_ri_reps,
+        i_r_torsion_basis=i_r_torsion,
+        beta_matrix=beta_matrix,
+        gamma_matrix=gamma_matrix,
+        beta_zero=beta_zero,
+        gamma_zero=gamma_zero,
+    )
+
+
+def enumerate_all_section_maps(
+    left_v: tuple[tuple[int, ...], ...],
+    right_v: tuple[tuple[int, ...], ...],
+    q_mat: tuple[tuple[int, ...], ...],
+    r_i: tuple[tuple[int, ...], ...],
+    *,
+    degrees_v: tuple[int, ...] | None = None,
+    degrees_i: tuple[int, ...] | None = None,
+) -> tuple[int, int, int, int, int]:
+    """Enumerate ALL linear maps s: I -> V with q o s = id_I (independent of beta, gamma formulas).
+
+    Returns (possible_first_images, total_maps, left_linear_maps, right_linear_maps, simultaneous_maps).
+    """
+    dim_v = len(left_v)
+    dim_i = len(q_mat)
+    l_v = _gf2_validate_bit_mat(left_v, dim_v, dim_v, label="left_v")
+    r_v = _gf2_validate_bit_mat(right_v, dim_v, dim_v, label="right_v")
+    q = _gf2_validate_bit_mat(q_mat, dim_i, dim_v, label="q_mat")
+    ri = _gf2_validate_bit_mat(r_i, dim_i, dim_i, label="r_i")
+    graded = degrees_v is not None or degrees_i is not None
+    if graded:
+        if degrees_v is None or degrees_i is None or len(degrees_v) != dim_v or len(degrees_i) != dim_i:
+            raise ValueError("degrees_v and degrees_i must both be provided with matching lengths")
+
+    # Build lift sets for each basis vector e_j of I.
+    k_basis = _gf2_nullspace_basis(q, dim_v)
+    dim_k = len(k_basis)
+    zero_v = (0,) * dim_v
+
+    # Particular lifts for each basis vector of I.
+    q_cols = tuple(tuple(q[row][col] for row in range(dim_i)) for col in range(dim_v))
+    piv_q: dict[int, tuple[int, int]] = {}
+    for col_idx, col_vec in enumerate(q_cols):
+        mask = 0
+        for row_idx, bit in enumerate(col_vec):
+            if bit & 1:
+                mask |= 1 << row_idx
+        comb = 1 << col_idx
+        while mask:
+            p = mask.bit_length() - 1
+            entry = piv_q.get(p)
+            if entry is None:
+                piv_q[p] = (mask, comb)
+                break
+            pm, pc = entry
+            mask ^= pm
+            comb ^= pc
+
+    lift_lists: list[list[tuple[int, ...]]] = []
+    for j in range(dim_i):
+        tmask = 1 << j
+        tcomb = 0
+        while tmask:
+            p = tmask.bit_length() - 1
+            pm, pc = piv_q[p]
+            tmask ^= pm
+            tcomb ^= pc
+        part = tuple((tcomb >> idx) & 1 for idx in range(dim_v))
+        if graded:
+            assert degrees_v is not None and degrees_i is not None
+            deg = degrees_i[j]
+            # Restrict to homogeneous lifts in degree deg.
+            # Generate all lifts part + k and keep those supported only on degree-deg coordinates.
+            opts: list[tuple[int, ...]] = []
+            for mask in range(1 << dim_k):
+                cand = list(part)
+                for bit_idx in range(dim_k):
+                    if (mask >> bit_idx) & 1:
+                        kv = k_basis[bit_idx]
+                        for c_idx in range(dim_v):
+                            cand[c_idx] ^= kv[c_idx]
+                if all(cand[c_idx] == 0 or degrees_v[c_idx] == deg for c_idx in range(dim_v)):
+                    opts.append(tuple(cand))
+            lift_lists.append(opts)
+        else:
+            opts = []
+            for mask in range(1 << dim_k):
+                cand = list(part)
+                for bit_idx in range(dim_k):
+                    if (mask >> bit_idx) & 1:
+                        kv = k_basis[bit_idx]
+                        for c_idx in range(dim_v):
+                            cand[c_idx] ^= kv[c_idx]
+                opts.append(tuple(cand))
+            lift_lists.append(opts)
+
+    first_count = len(lift_lists[0]) if dim_i > 0 else 1
+    total_maps = 1
+    for opts in lift_lists:
+        total_maps *= len(opts)
+
+    # Precompute l_v(w) == 0 and r_v(w) for every candidate in each slot.
+    l_zero_flags = [[_gf2_mat_vec(l_v, w) == zero_v for w in opts] for opts in lift_lists]
+    r_images = [[_gf2_mat_vec(r_v, w) for w in opts] for opts in lift_lists]
+
+    # Precompute r_I(e_j) as indices of basis vectors of I.
+    ri_targets = tuple(
+        tuple(row for row in range(dim_i) if ri[row][col] == 1) for col in range(dim_i)
+    )
+
+    left_ok = 0
+    right_ok = 0
+    both_ok = 0
+
+    def _recurse(slot: int, chosen: list[tuple[int, ...]], chosen_r: list[tuple[int, ...]], all_l_zero: bool) -> None:
+        nonlocal left_ok, right_ok, both_ok
+        if slot == dim_i:
+            r_ok = True
+            for j in range(dim_i):
+                expected = [0] * dim_v
+                for t_idx in ri_targets[j]:
+                    w_t = chosen[t_idx]
+                    for c_idx in range(dim_v):
+                        expected[c_idx] ^= w_t[c_idx]
+                if chosen_r[j] != tuple(expected):
+                    r_ok = False
+                    break
+            if all_l_zero:
+                left_ok += 1
+            if r_ok:
+                right_ok += 1
+            if all_l_zero and r_ok:
+                both_ok += 1
+            return
+        opts = lift_lists[slot]
+        l_flags = l_zero_flags[slot]
+        r_imgs = r_images[slot]
+        for idx, w in enumerate(opts):
+            chosen.append(w)
+            chosen_r.append(r_imgs[idx])
+            _recurse(slot + 1, chosen, chosen_r, all_l_zero and l_flags[idx])
+            chosen.pop()
+            chosen_r.pop()
+
+    _recurse(0, [], [], True)
+    return first_count, total_maps, left_ok, right_ok, both_ok
+
+
+def verify_finite_extension_orbits() -> tuple[CyclicOrbitCounts, ...]:
+    """Verify Batch 13 §4 finite orbit test on K = F[r]/(r^3) (+) F[r]/(r) and I = F[r]/(r^d) for d=1..4."""
+    # Basis of K: e_0 (0), e_1 (1), e_2 (2), f_0 (3); r(e_0)=e_1, r(e_1)=e_2, r(e_2)=0, r(f_0)=0.
+    r_k = (
+        (0, 0, 0, 0),
+        (1, 0, 0, 0),
+        (0, 1, 0, 0),
+        (0, 0, 0, 0),
+    )
+    all_k = tuple(tuple((mask >> i) & 1 for i in range(4)) for mask in range(16))
+
+    # Negative control 1: incompatible pair (a=e_0, b=0) at d=1 rejected.
+    incompatible_rejected = False
+    try:
+        build_cyclic_extension_matrices(r_k, 1, (1, 0, 0, 0), (0, 0, 0, 0))
+    except ValueError:
+        incompatible_rejected = True
+    _require(incompatible_rejected, "Incompatible pair (e_0, 0) at d=1 was not rejected")
+
+    # Negative control 2: nonminimal exponent at d=1 misses obstruction:
+    # (a=f_0, b=0) has r*a = 0 (compatible), a not in rK (no right section at d=1),
+    # yet r^2 w = r*a = 0 vanishes at nonminimal exponent k'=2!
+    lv_nm, rv_nm, q_nm, ri_nm = build_cyclic_extension_matrices(r_k, 1, (0, 0, 0, 1), (0, 0, 0, 0))
+    inv_nm = compute_extension_invariants_matrix(lv_nm, rv_nm, q_nm, ri_nm)
+    _require(inv_nm.beta_zero and not inv_nm.gamma_zero, "Expected beta=0, gamma!=0 for (f_0, 0) at d=1")
+    _, _, l_nm, r_nm, b_nm = enumerate_all_section_maps(lv_nm, rv_nm, q_nm, ri_nm)
+    _require(r_nm == 0 and b_nm == 0 and l_nm > 0, "Expected no right/simultaneous section for (f_0, 0) at d=1")
+    w0_nm = (0, 0, 0, 0, 1)
+    _require(
+        _gf2_mat_vec(rv_nm, _gf2_mat_vec(rv_nm, w0_nm)) == (0, 0, 0, 0, 0),
+        "Nonminimal exponent r^2(w_0) should vanish on (f_0, 0)",
+    )
+
+    # Basis of K/rK: e_0 (coord 0), f_0 (coord 3); rK = <e_1, e_2> (coords 1, 2).
+    # Basis of K[r]: e_2 (coord 2), f_0 (coord 3).
+    results: list[CyclicOrbitCounts] = []
+    for d in (1, 2, 3, 4):
+        r_k_d = _gf2_mat_pow(r_k, d)
+        r_k_dm1 = _gf2_mat_pow(r_k, d - 1)
+        compatible: list[tuple[tuple[int, ...], tuple[int, ...]]] = []
+        for a in all_k:
+            ra = _gf2_mat_vec(r_k, a)
+            for b in all_k:
+                if ra == _gf2_mat_vec(r_k_d, b):
+                    compatible.append((a, b))
+        _require(len(compatible) == 64, f"d={d}: expected 64 compatible pairs, got {len(compatible)}")
+
+        # Partition into orbits under lift changes (a, b) -> (a + r^d h, b + r h).
+        remaining = set(compatible)
+        orbits: list[frozenset[tuple[tuple[int, ...], tuple[int, ...]]]] = []
+        while remaining:
+            seed = min(remaining)
+            orb = frozenset(
+                (
+                    tuple(seed[0][i] ^ _gf2_mat_vec(r_k_d, h)[i] for i in range(4)),
+                    tuple(seed[1][i] ^ _gf2_mat_vec(r_k, h)[i] for i in range(4)),
+                )
+                for h in all_k
+            )
+            _require(orb.issubset(remaining), f"d={d}: orbit escaped compatible set")
+            remaining -= orb
+            orbits.append(orb)
+        _require(len(orbits) == 16, f"d={d}: expected 16 orbits, got {len(orbits)}")
+        _require(all(len(o) == 4 for o in orbits), f"d={d}: expected every orbit to have size 4")
+
+        # Group compatible pairs by invariant (b mod rK, a + r^{d-1} b) and verify fibers == orbits.
+        fibers: dict[tuple[tuple[int, int], tuple[int, ...]], set[tuple[tuple[int, ...], tuple[int, ...]]]] = defaultdict(set)
+        for a, b in compatible:
+            b_mod_rk = (b[0], b[3])
+            r_dm1_b = _gf2_mat_vec(r_k_dm1, b)
+            gamma_val = tuple(a[i] ^ r_dm1_b[i] for i in range(4))
+            _require(gamma_val[0] == 0 and gamma_val[1] == 0, f"d={d}: gamma not in K[r]: {gamma_val}")
+            fibers[(b_mod_rk, gamma_val)].add((a, b))
+        _require(len(fibers) == 16, f"d={d}: expected 16 invariant fibers")
+        _require(
+            {frozenset(f) for f in fibers.values()} == set(orbits),
+            f"d={d}: invariant fibers do not equal lift-change orbits",
+        )
+
+        # Nonzero lift change control on h = e_0 = (1, 0, 0, 0).
+        h_nz = (1, 0, 0, 0)
+        a_sh = _gf2_mat_vec(r_k_d, h_nz)
+        b_sh = _gf2_mat_vec(r_k, h_nz)
+        _require(b_sh == (0, 1, 0, 0), "Expected r*e_0 = e_1")
+        _require(
+            (a_sh, b_sh) != ((0, 0, 0, 0), (0, 0, 0, 0)),
+            "Expected nonzero shift from h = e_0",
+        )
+
+        # Build actual extension matrices for each of the 16 orbit reps and run independent direct section search.
+        right_orbits = 0
+        left_orbits = 0
+        simul_orbits = 0
+        rk_d_image = {_gf2_mat_vec(r_k_d, h) for h in all_k}
+        for orb in orbits:
+            a_rep, b_rep = min(orb)
+            lv, rv, qm, ri = build_cyclic_extension_matrices(r_k, d, a_rep, b_rep)
+            inv = compute_extension_invariants_matrix(lv, rv, qm, ri)
+            # Independent direct search over cyclic lifts w_0 = (h, 1, 0, ..., 0):
+            # Left section exists iff there is a lift (w_0, ..., w_{d-1}) with l(w_j)=0 (all j).
+            # Right section exists iff there is w_0 with q(w_0)=v_0 and r^d(w_0) = 0 (sets w_j = r^j w_0).
+            # Simultaneous section exists iff there is w_0 with q(w_0)=v_0, l(w_0)=0, r^d(w_0)=0.
+            zero_v = (0,) * (4 + d)
+            rv_d = _gf2_mat_pow(rv, d)
+            has_right = False
+            has_simul = False
+            simul_w0s: list[tuple[int, ...]] = []
+            for h in all_k:
+                w0 = h + (1,) + (0,) * (d - 1)
+                r_ok = _gf2_mat_vec(rv_d, w0) == zero_v
+                l_ok = _gf2_mat_vec(lv, w0) == zero_v
+                if r_ok:
+                    has_right = True
+                if r_ok and l_ok:
+                    has_simul = True
+                    simul_w0s.append(w0)
+            # Independent direct left-only section check: for each j in 0..d-1, exists h_j with l(h_j + e_{4+j}) = 0.
+            has_left = True
+            for j in range(d):
+                slot_ok = False
+                for h in all_k:
+                    wj = h + tuple(1 if idx == j else 0 for idx in range(d))
+                    if _gf2_mat_vec(lv, wj) == zero_v:
+                        slot_ok = True
+                        break
+                if not slot_ok:
+                    has_left = False
+                    break
+            # Cross-check direct search against §4 theorem formulas!
+            _require(has_right == (a_rep in rk_d_image), f"d={d}: right-section formula mismatch")
+            _require(has_left == inv.beta_zero, f"d={d}: left-section formula mismatch")
+            _require(has_simul == (inv.beta_zero and inv.gamma_zero), f"d={d}: simultaneous-section mismatch")
+            if has_simul:
+                # Differences of simultaneous sections equal Hom(I/rI, K[r]), size |K[r]| = 4.
+                _require(len(simul_w0s) == 4, f"d={d}: expected 4 simultaneous sections, got {len(simul_w0s)}")
+            if has_right:
+                right_orbits += 1
+            if has_left:
+                left_orbits += 1
+            if has_simul:
+                simul_orbits += 1
+        _require(
+            (right_orbits, left_orbits, simul_orbits) == (4, 4, 1),
+            f"d={d}: expected (4, 4, 1) split orbits, got {(right_orbits, left_orbits, simul_orbits)}",
+        )
+        results.append(
+            CyclicOrbitCounts(
+                d=d,
+                total_pairs=256,
+                compatible_pairs=len(compatible),
+                orbit_count=len(orbits),
+                orbit_sizes=tuple(len(o) for o in orbits),
+                right_section_orbits=right_orbits,
+                left_section_orbits=left_orbits,
+                simultaneous_section_orbits=simul_orbits,
+            )
+        )
+    return tuple(results)
+
+
+SMALL_REALIZATION_SPECS = (
+    (
+        4,
+        9,
+        3,
+        ((3, 3, 3),),
+        ((1, 2, 3, 3),),
+        ((3, 3),),
+        (0, 0),
+        (0, 0),
+        ((0, 7, 21), (0, 6)),
+        ((6, 24, 39), (5, 18)),
+    ),
+    (
+        6,
+        7,
+        3,
+        ((2, 2, 3), (4, 2, 1), (5, 1, 1)),
+        ((1, 1, 2, 3), (2, 2, 2, 1), (4, 1, 1, 1)),
+        ((1, 1),),
+        (1, 1),
+        (1, 0),
+        ((3, 12, 17), (2, 9)),
+        ((13, 23, 22), (8, 14)),
+    ),
+    (
+        6,
+        11,
+        3,
+        ((5, 3, 3),),
+        ((3, 2, 3, 3),),
+        ((3, 3),),
+        (0, 1),
+        (0, 1),
+        ((2, 16, 44), (2, 13)),
+        ((16, 53, 94), (14, 38)),
+    ),
+    (
+        4,
+        4,
+        2,
+        ((3, 1),),
+        ((2, 1, 1),),
+        ((1,),),
+        (1, 0),
+        (1, 1),
+        ((0, 2, 4), (0, 1)),
+        ((2, 5, 4), (2, 2)),
+    ),
+)
+
+
+def verify_four_small_realizations() -> tuple[SmallRealizationWitness, ...]:
+    """Verify Batch 13 §5 four small realizations of all four 1-dim kernel/quotient extension classes."""
+    witnesses: list[SmallRealizationWitness] = []
+    seen_classes: set[tuple[int, int]] = set()
+    for (
+        n,
+        s,
+        f,
+        w_raw,
+        c_raw,
+        hw_raw,
+        (li, rj),
+        (beta_exp, gamma_exp),
+        (exp_dims_f, exp_ranks_f),
+        (exp_dims_f1, exp_ranks_f1),
+    ) in SMALL_REALIZATION_SPECS:
+        w_chain = _validate_bidegree_chain(w_raw, n, s, f, label=f"W in C_{n}({s},{f})")
+        c_chain = _validate_bidegree_chain(c_raw, n, s, f + 1, label=f"C in C_{n}({s},{f + 1})")
+        hw_chain = _validate_bidegree_chain(
+            hw_raw, 2 * n - 1, s - (n - 1), f - 1, label=f"H_{n}(W) in C_{2 * n - 1}({s - (n - 1)},{f - 1})"
+        )
+        _require(lambda_differential(w_chain) == frozenset(), f"W not a cycle at ({n},{s},{f})")
+        _require(lambda_differential(c_chain) == frozenset(), f"C not a cycle at ({n},{s},{f})")
+        _require(hopf_map(n, w_chain) == hw_chain, f"H_{n}(W) mismatch at ({n},{s},{f})")
+        _require(hopf_map(n, c_chain) == frozenset(), f"H_{n}(C) != 0 at ({n},{s},{f})")
+
+        d0 = compute_lambda_e2(n, s, f)
+        d1_data = compute_lambda_e2(n, s, f + 1)
+        dims_f = (d0.source_dim, d0.middle_dim, d0.target_dim)
+        ranks_f = (d0.rank_in, d0.rank_out)
+        dims_f1 = (d1_data.source_dim, d1_data.middle_dim, d1_data.target_dim)
+        ranks_f1 = (d1_data.rank_in, d1_data.rank_out)
+        _require((dims_f, ranks_f) == (exp_dims_f, exp_ranks_f), f"Unexpected ({n},{s},{f}) dims/ranks")
+        _require((dims_f1, ranks_f1) == (exp_dims_f1, exp_ranks_f1), f"Unexpected ({n},{s},{f + 1}) dims/ranks")
+        _require(d0.dim_e2 == 1 and d1_data.dim_e2 == 1, f"Expected 1-dim groups at ({n},{s},{f}..{f + 1})")
+        _require(rank_with_extra_cycles(d0, [w_chain]) == d0.rank_in + 1, f"W failed aug rank at ({n},{s},{f})")
+        _require(rank_with_extra_cycles(d1_data, [c_chain]) == d1_data.rank_in + 1, f"C failed aug rank at ({n},{s},{f + 1})")
+
+        # Target S^{2n-1} groups containing v and rv: dimensions 1 and 0 respectively.
+        tv0 = compute_lambda_e2(2 * n - 1, s - (n - 1), f - 1)
+        tv1 = compute_lambda_e2(2 * n - 1, s - (n - 1), f)
+        _require(tv0.dim_e2 == 1 and tv1.dim_e2 == 0, f"Unexpected target dims at ({n},{s},{f})")
+        _require(rank_with_extra_cycles(tv0, [hw_chain]) == tv0.rank_in + 1, f"H_{n}(W) failed target aug rank")
+
+        # Detectors verified independently against ALL original incoming columns.
+        det_w = compute_functional_witnesses(d0, [w_chain])[0]
+        det_c = compute_functional_witnesses(d1_data, [c_chain])[0]
+        det_v = compute_functional_witnesses(tv0, [hw_chain])[0]
+        verify_sparse_detector(n, s, f, det_w, w_chain, expected_value=1)
+        verify_sparse_detector(n, s, f + 1, det_c, c_chain, expected_value=1)
+        verify_sparse_detector(2 * n - 1, s - (n - 1), f - 1, det_v, hw_chain, expected_value=1)
+
+        # Closure in f + 2: explicit primitives for LC and RC.
+        d2_data = compute_lambda_e2(n, s, f + 2)
+        prim_lc = find_boundary_primitive(d2_data, left_h0(c_chain))
+        prim_rc = find_boundary_primitive(d2_data, right_h0(c_chain, 1))
+        _require(prim_lc is not None and lambda_differential(prim_lc) == left_h0(c_chain), f"LC primitive failed at ({n},{s},{f})")
+        _require(prim_rc is not None and lambda_differential(prim_rc) == right_h0(c_chain, 1), f"RC primitive failed at ({n},{s},{f})")
+
+        # Action primitives for LW + li*C and RW + rj*C (zero chain if equal on chains).
+        tgt_l = left_h0(w_chain) ^ (c_chain if li else frozenset())
+        tgt_r = right_h0(w_chain, 1) ^ (c_chain if rj else frozenset())
+        prim_lw = frozenset() if not tgt_l else find_boundary_primitive(d1_data, tgt_l)
+        prim_rw = frozenset() if not tgt_r else find_boundary_primitive(d1_data, tgt_r)
+        _require(prim_lw is not None and lambda_differential(prim_lw) == tgt_l, f"LW primitive failed at ({n},{s},{f})")
+        _require(prim_rw is not None and lambda_differential(prim_rw) == tgt_r, f"RW primitive failed at ({n},{s},{f})")
+        # Cross-check coefficients directly via det_c!
+        _require(len(det_c & left_h0(w_chain)) % 2 == li, f"det_c(LW) != {li}")
+        _require(len(det_c & right_h0(w_chain, 1)) % 2 == rj, f"det_c(RW) != {rj}")
+
+        # Explicit boundary comparing Theta_{N+1}(H_N W) to gamma*C.
+        th_hw = theta_map(n + 1, hw_chain)
+        tgt_th = th_hw ^ (c_chain if gamma_exp else frozenset())
+        prim_theta = frozenset() if not tgt_th else find_boundary_primitive(d1_data, tgt_th)
+        _require(prim_theta is not None and lambda_differential(prim_theta) == tgt_th, f"Theta boundary failed at ({n},{s},{f})")
+        _require(len(det_c & th_hw) % 2 == gamma_exp, f"det_c(Theta(HW)) != {gamma_exp}")
+        _require((li ^ rj) == gamma_exp and li == beta_exp, f"(beta, gamma) mismatch at ({n},{s},{f})")
+
+        # Build 2-dim A-module matrices on basis (k, w) and check §4 invariants vs direct section search!
+        left_2 = ((0, li), (0, 0))
+        right_2 = ((0, rj), (0, 0))
+        q_2 = ((0, 1),)
+        r_i_1 = ((0,),)
+        inv = compute_extension_invariants_matrix(left_2, right_2, q_2, r_i_1)
+        _require(inv.beta_matrix == ((beta_exp,),), f"Matrix beta mismatch at ({n},{s},{f})")
+        _require(inv.gamma_matrix == ((gamma_exp,),), f"Matrix gamma mismatch at ({n},{s},{f})")
+        counts_g = enumerate_all_section_maps(
+            left_2, right_2, q_2, r_i_1, degrees_v=(f + 1, f), degrees_i=(f,)
+        )
+        counts_u = enumerate_all_section_maps(left_2, right_2, q_2, r_i_1)
+        # Graded lift of v in deg f is unique (w itself); ungraded lifts are w and w+k (2 lifts).
+        _require(counts_g[0] == 1 and counts_g[1] == 1, f"Unexpected graded lift count at ({n},{s},{f})")
+        _require(counts_u[0] == 2 and counts_u[1] == 2, f"Unexpected ungraded lift count at ({n},{s},{f})")
+        _require((counts_g[2] > 0) == (beta_exp == 0) == (counts_u[2] > 0), f"Left section mismatch at ({n},{s},{f})")
+        _require((counts_g[3] > 0) == (rj == 0) == (counts_u[3] > 0), f"Right section mismatch at ({n},{s},{f})")
+        _require(
+            (counts_g[4] > 0) == (beta_exp == 0 and gamma_exp == 0) == (counts_u[4] > 0),
+            f"Simultaneous section mismatch at ({n},{s},{f})",
+        )
+        seen_classes.add((beta_exp, gamma_exp))
+        witnesses.append(
+            SmallRealizationWitness(
+                n=n,
+                stem=s,
+                filtration=f,
+                w_chain=w_chain,
+                c_chain=c_chain,
+                hw_chain=hw_chain,
+                lw_coeff=li,
+                rw_coeff=rj,
+                beta_bit=beta_exp,
+                gamma_bit=gamma_exp,
+                dims_f=dims_f,
+                ranks_f=ranks_f,
+                dims_f1=dims_f1,
+                ranks_f1=ranks_f1,
+                target_dims_0=(tv0.source_dim, tv0.middle_dim, tv0.target_dim),
+                target_ranks_0=(tv0.rank_in, tv0.rank_out),
+                target_dims_1=(tv1.source_dim, tv1.middle_dim, tv1.target_dim),
+                target_ranks_1=(tv1.rank_in, tv1.rank_out),
+                det_w=det_w,
+                det_c=det_c,
+                det_v=det_v,
+                prim_lw=prim_lw,
+                prim_rw=prim_rw,
+                prim_theta=prim_theta,
+                prim_lc=prim_lc,
+                prim_rc=prim_rc,
+                section_counts_graded=counts_g,
+                section_counts_ungraded=counts_u,
+            )
+        )
+    _require(seen_classes == {(0, 0), (1, 0), (0, 1), (1, 1)}, f"Did not realize all 4 classes: {seen_classes}")
+    return tuple(witnesses)
+
+
+def verify_s15_odd_sphere_extension(
+    *, prim_r3a_c14: frozenset[tuple[int, ...]] | None = None
+) -> S15OddSphereExtensionResult:
+    """Verify Batch 13 §6 odd-sphere S^15 check on <[A], [B]> -> <[(5, 7, 7)]> under H_15."""
+    a15 = suspend_chain(REP_S14_A, 15)
+    b15 = REP_S15_B
+    u29 = REP_U
+
+    # Chain section S_16 splits H_16 (16 = 2^4), so P_16 = 0 and l = r on E_2(S^15).
+    # Exhibit explicit C_15 primitives for LA + RA and LB + RB using D and S_16!
+    _require(lambda_differential(hopf_section(16, u29)) == frozenset(), "d(S_16(u)) != 0")
+    _require(hopf_map(16, hopf_section(16, u29)) == u29, "H_16(S_16(u)) != u")
+    da_c15 = derivation_D(a15, sphere=15)
+    _require(hopf_map(16, da_c15) == frozenset(), "D(A) did not land in C_15")
+    _require(lambda_differential(da_c15) == (left_h0(a15) ^ right_h0(a15, 1)), "d(D(A)) != LA + RA")
+    db_c16 = derivation_D(b15, sphere=15)
+    _require(hopf_map(16, db_c16) == u29, "H_16(D(B)) != u")
+    db_s16u_c15 = db_c16 ^ hopf_section(16, u29)
+    _require(hopf_map(16, db_s16u_c15) == frozenset(), "D(B) + S_16(u) did not land in C_15")
+    _require(
+        lambda_differential(db_s16u_c15) == (left_h0(b15) ^ right_h0(b15, 1)),
+        "d(D(B) + S_16(u)) != LB + RB",
+    )
+
+    # Verify independent RA, RB in E_2^{33,5}(S^15), boundary R^2 B = dW, and nonzero R^2 A in C_15(33, 6).
+    ra15 = right_h0(a15, 1)
+    rb15 = right_h0(b15, 1)
+    r2a15 = right_h0(a15, 2)
+    r2b15 = right_h0(b15, 2)
+    e15_5 = compute_lambda_e2(15, 33, 5)
+    _require(e15_5.dim_e2 == 2 and (e15_5.rank_in, e15_5.rank_out) == (892, 4557), "Unexpected E_2(15,33,5)")
+    aug_ra = rank_with_extra_cycles(e15_5, [ra15])
+    aug_rab = rank_with_extra_cycles(e15_5, [ra15, rb15])
+    _require((aug_ra, aug_rab) == (893, 894), f"Expected RA, RB independent (893, 894), got {(aug_ra, aug_rab)}")
+
+    inc15_6 = compute_lambda_incoming(15, 33, 6, verify_d_squared=False)
+    w69 = find_boundary_primitive(inc15_6, r2b15)
+    _require(w69 is not None and len(w69) == 69 and lambda_differential(w69) == r2b15, "R^2 B not bounded by 69-term W")
+    aug_r2a = rank_with_extra_cycles(inc15_6, [r2a15])
+    aug_r2ab = rank_with_extra_cycles(inc15_6, [r2a15, r2b15])
+    _require(
+        (inc15_6.rank_in, aug_r2a, aug_r2ab) == (5007, 5008, 5008),
+        f"Unexpected S^15 f=6 ranks: {(inc15_6.rank_in, aug_r2a, aug_r2ab)}",
+    )
+    _require(hopf_map(15, b15) == u29 and hopf_map(15, a15) == frozenset(), "Unexpected H_15 on A, B")
+    _require(lambda_differential(REP_T29) == right_h0(u29, 1), "dT != Ru")
+
+    r3a_checked = False
+    if prim_r3a_c14 is not None:
+        prim_r3a_15 = suspend_chain(prim_r3a_c14, 15)
+        _require(lambda_differential(prim_r3a_15) == right_h0(a15, 3), "d(E(prim_r3a)) != R^3 A on S^15")
+        r3a_checked = True
+
+    # 5-dim submodule V_15 = <[A], [RA], [R^2 A], [RB], [B]> with l = r, H_15([B]) = v_29, H_15 = 0 on others.
+    # Basis indices: 0:[A], 1:[RA], 2:[R^2 A], 3:[RB], 4:[B].
+    r15_mat = (
+        (0, 0, 0, 0, 0),
+        (1, 0, 0, 0, 0),
+        (0, 1, 0, 0, 0),
+        (0, 0, 0, 0, 1),
+        (0, 0, 0, 0, 0),
+    )
+    l15_mat = r15_mat
+    q15_mat = ((0, 0, 0, 0, 1),)
+    ri_1 = ((0,),)
+    inv15 = compute_extension_invariants_matrix(l15_mat, r15_mat, q15_mat, ri_1)
+    _require(not inv15.beta_zero and inv15.gamma_zero, "Expected S^15 odd-sphere check to have beta != 0, gamma = 0")
+    counts15 = enumerate_all_section_maps(l15_mat, r15_mat, q15_mat, ri_1)
+    _require(counts15 == (16, 16, 0, 0, 0), f"Unexpected S^15 section counts: {counts15}")
+    return S15OddSphereExtensionResult(
+        primitive_da_c15=da_c15,
+        primitive_db_s16u_c15=db_s16u_c15,
+        primitive_w_r2b=w69,
+        ranks_f5=(e15_5.rank_in, e15_5.rank_out, aug_ra, aug_rab),
+        ranks_f6_in=(inc15_6.rank_in, aug_r2a, aug_r2ab),
+        beta_zero=inv15.beta_zero,
+        gamma_zero=inv15.gamma_zero,
+        section_counts_ungraded=counts15,
+        r3a_checked_c15=r3a_checked,
+    )
+
+
+def verify_s14_extensions_full(
+    *, module_result: S14ModuleResult | None = None
+) -> S14ExtensionsResult:
+    """Run all Batch 13 §§3–6 proofs, finite orbits, four realizations, stem-33 extensions, and S^15 check."""
+    lowering = verify_left_lowering_and_hopf_identities()
+    orbit_counts = verify_finite_extension_orbits()
+    small_realizations = verify_four_small_realizations()
+    mod = verify_s14_module_full() if module_result is None else module_result
+    s15_odd = verify_s15_odd_sphere_extension(prim_r3a_c14=mod.primitive_r3a)
+
+    # Check H_14 explicitly on ALL 10 basis representatives of V = E_2^{33,4..8}(S^14).
+    # Basis order: (a, ra, z, x, y, r2a, rx, ry, u, t).
+    direct = mod.direct_products
+    reps_10 = (
+        mod.rows[(14, 33, 4)].representatives[0],  # a = A
+        mod.rows[(14, 33, 5)].representatives[0],  # ra = RA
+        mod.rows[(14, 33, 5)].representatives[1],  # z = Z
+        mod.rows[(14, 33, 6)].representatives[0],  # x = p
+        mod.rows[(14, 33, 6)].representatives[1],  # y = c
+        mod.rows[(14, 33, 6)].representatives[2],  # r2a = R^2 A
+        mod.rows[(14, 33, 7)].representatives[0],  # rx = Rp
+        mod.rows[(14, 33, 7)].representatives[1],  # ry = Rc
+        mod.rows[(14, 33, 7)].representatives[2],  # u = b
+        mod.rows[(14, 33, 8)].representatives[0],  # t = R^2 p
+    )
+    for idx in (0, 1, 2, 4, 5, 7, 8):
+        _require(
+            hopf_map(14, reps_10[idx]) == frozenset(),
+            f"Expected H_14({mod.basis_labels[idx]}) == 0 on chains",
+        )
+    # x -> [RG] via H_14(p) = L_0 G = RG + d(DG), rx -> [R^2 G], t -> d(R^2 DG + Y) = 0.
+    _require(hopf_map(14, reps_10[3]) == left_h0(REP_G27), "H_14(p) != L_0 G")
+    _require(lambda_differential(direct.dg_chain) == (left_h0(REP_G27) ^ right_h0(REP_G27, 1)), "d(DG) != LG + RG")
+    verify_sparse_detector(27, 20, 5, DETECTOR_H14_P, hopf_map(14, reps_10[3]), expected_value=1)
+    _require(hopf_map(14, reps_10[6]) == right_h0(left_h0(REP_G27), 1), "H_14(Rp) != R L_0 G")
+    verify_sparse_detector(27, 20, 6, direct.detector_r2g, hopf_map(14, reps_10[6]), expected_value=1)
+    _require(lambda_differential(direct.primitive_h14_r2p) == hopf_map(14, reps_10[9]), "H_14(R^2 p) != d(R^2 DG + Y)")
+
+    # Certify U(rv) = [Theta_15(R^2 G)] = [R^2 p] = t directly on chains and via the verified f=8 detector.
+    u_rv_chain = theta_map(15, right_h0(REP_G27, 2))
+    _require(u_rv_chain == reps_10[9], "Theta_15(R^2 G) != R^2 p")
+    _require(len(mod.rows[(14, 33, 8)].dual_functionals[0] & u_rv_chain) % 2 == 1, "f=8 dual failed on U(rv)")
+
+    # Ordinary target action: l v = rv != 0 while H_14 l = 0 on every basis element.
+    l_rg = left_h0(right_h0(REP_G27, 1))
+    verify_sparse_detector(27, 20, 6, direct.detector_r2g, l_rg, expected_value=1)
+    for rep in reps_10:
+        _require(hopf_map(14, left_h0(rep)) == frozenset(), "H_14 L != 0 on basis rep")
+
+    # Build M (5-dim) and V (10-dim) extension matrices onto I = <v, rv> (degrees 6, 7).
+    m_idx = (3, 4, 6, 7, 9)
+    l_m = tuple(tuple(mod.left_matrix[i][j] for j in m_idx) for i in m_idx)
+    r_m = tuple(tuple(mod.right_matrix[i][j] for j in m_idx) for i in m_idx)
+    q_m = (
+        (1, 0, 0, 0, 0),
+        (0, 0, 1, 0, 0),
+    )
+    q_v = (
+        (0, 0, 0, 1, 0, 0, 0, 0, 0, 0),
+        (0, 0, 0, 0, 0, 0, 1, 0, 0, 0),
+    )
+    ri_2 = ((0, 0), (1, 0))
+
+    m_inv = compute_extension_invariants_matrix(l_m, r_m, q_m, ri_2)
+    v_inv = compute_extension_invariants_matrix(mod.left_matrix, mod.right_matrix, q_v, ri_2)
+    _require(m_inv.beta_zero and not m_inv.gamma_zero, "Expected beta=0, gamma!=0 on M")
+    _require(v_inv.beta_zero and not v_inv.gamma_zero, "Expected beta=0, gamma!=0 on V")
+
+    # Check beta = 0 and gamma(rv) = t from x, x+y, and EVERY ungraded lift in M (8) and V (256).
+    t_m_vec = (0, 0, 0, 0, 1)
+    t_v_vec = (0, 0, 0, 0, 0, 0, 0, 0, 0, 1)
+    t_mat_m = _gf2_mat_add(l_m, r_m)
+    t_mat_v = _gf2_mat_add(mod.left_matrix, mod.right_matrix)
+    m_ker = (1, 3, 4)
+    for mask in range(1 << len(m_ker)):
+        w0 = [1, 0, 0, 0, 0]
+        for b_i, idx in enumerate(m_ker):
+            if (mask >> b_i) & 1:
+                w0[idx] ^= 1
+        w0_t = tuple(w0)
+        rw0_t = _gf2_mat_vec(r_m, w0_t)
+        _require(_gf2_mat_vec(t_mat_m, rw0_t) == t_m_vec, f"gamma(rv) != t from lift {w0_t} in M")
+    v_ker = (0, 1, 2, 4, 5, 7, 8, 9)
+    for mask in range(1 << len(v_ker)):
+        w0 = [0] * 10
+        w0[3] = 1
+        for b_i, idx in enumerate(v_ker):
+            if (mask >> b_i) & 1:
+                w0[idx] ^= 1
+        w0_t = tuple(w0)
+        rw0_t = _gf2_mat_vec(mod.right_matrix, w0_t)
+        _require(_gf2_mat_vec(t_mat_v, rw0_t) == t_v_vec, f"gamma(rv) != t from lift {w0_t} in V")
+
+    # Exhibit explicit right section on x+y and left-only section (x, rx) for induced zero left action.
+    s_r0 = (1, 1, 0, 0, 0)
+    s_r1 = (0, 0, 1, 1, 0)
+    _require(_gf2_mat_vec(r_m, s_r0) == s_r1 and _gf2_mat_vec(r_m, s_r1) == (0, 0, 0, 0, 0), "Right section failed")
+    s_l0 = (1, 0, 0, 0, 0)
+    s_l1 = (0, 0, 1, 0, 0)
+    _require(_gf2_mat_vec(l_m, s_l0) == (0, 0, 0, 0, 0) and _gf2_mat_vec(l_m, s_l1) == (0, 0, 0, 0, 0), "Left section failed")
+
+    # Direct exhaustive map enumeration across all 4 rows of §6 table.
+    deg_m = (6, 6, 7, 7, 8)
+    deg_v = (4, 5, 5, 6, 6, 6, 7, 7, 7, 8)
+    deg_i = (6, 7)
+    c_mg = enumerate_all_section_maps(l_m, r_m, q_m, ri_2, degrees_v=deg_m, degrees_i=deg_i)
+    c_mu = enumerate_all_section_maps(l_m, r_m, q_m, ri_2)
+    c_vg = enumerate_all_section_maps(mod.left_matrix, mod.right_matrix, q_v, ri_2, degrees_v=deg_v, degrees_i=deg_i)
+    c_vu = enumerate_all_section_maps(mod.left_matrix, mod.right_matrix, q_v, ri_2)
+    _require(c_mg == (2, 4, 1, 1, 0), f"Unexpected M graded counts: {c_mg}")
+    _require(c_mu == (8, 64, 4, 4, 0), f"Unexpected M ungraded counts: {c_mu}")
+    _require(c_vg == (4, 16, 4, 2, 0), f"Unexpected V graded counts: {c_vg}")
+    _require(c_vu == (256, 65536, 256, 64, 0), f"Unexpected V ungraded counts: {c_vu}")
+
+    section_table = (
+        ("M", True, *c_mg),
+        ("M", False, *c_mu),
+        ("V", True, *c_vg),
+        ("V", False, *c_vu),
+    )
+    return S14ExtensionsResult(
+        lowering=lowering,
+        orbit_counts=orbit_counts,
+        small_realizations=small_realizations,
+        module_result=mod,
+        m_invariants=m_inv,
+        v_invariants=v_inv,
+        u_rv_chain=u_rv_chain,
+        section_table=section_table,
+        s15_odd_check=s15_odd,
+    )
+
+
+def format_s14_extensions_report(ext: S14ExtensionsResult) -> str:
+    """Format the deterministic Batch 13 §§3–6 extension classification, realizations, and stem-33 counts."""
+    low = ext.lowering
+    lines = [
+        "Verified Batch 13 Hopf-quotient extension obstructions and four small realizations:",
+        f"  Section 3 left lowering: L C_N <= C_(N-1), H_N L = 0, H_N R = R H_N on {low.chain_word_count} words; "
+        f"H_N Theta_(N+1) = ((N-1) mod 2) L on {low.second_hopf_count} words; "
+        f"homology relations on {low.homology_source_count} nonzero sources (2<=N<=5, 0<=s<=6, 0<=f<=2)",
+        f"    Sharpness L(2) = {sorted(low.sharp_l2)}; L(2,4) = {sorted(low.l_2_4)}; H_2 P_3 E^2[()] = {sorted(low.h2_p3_unit)} != 0",
+        "  Section 4 finite orbit verification on K = F[r]/(r^3) (+) F[r]/(r) and I = F[r]/(r^d):",
+    ]
+    for oc in ext.orbit_counts:
+        lines.append(
+            f"    d={oc.d}: pairs={oc.total_pairs} compatible={oc.compatible_pairs} "
+            f"orbits={oc.orbit_count} (all size 4) right={oc.right_section_orbits} "
+            f"left={oc.left_section_orbits} simultaneous={oc.simultaneous_section_orbits}"
+        )
+    lines.append("  Section 5 four small realizations on S^4 and S^6:")
+    for w in ext.small_realizations:
+        lines.extend(
+            [
+                f"    (N={w.n}, s={w.stem}, f={w.filtration}): (lw,rw)=({w.lw_coeff},{w.rw_coeff}) "
+                f"(beta,gamma)=({w.beta_bit},{w.gamma_bit}) "
+                f"f={w.dims_f}/{w.ranks_f} f+1={w.dims_f1}/{w.ranks_f1} "
+                f"target={w.target_dims_0}/{w.target_ranks_0} -> {w.target_dims_1}/{w.target_ranks_1}",
+                f"      W={sorted(w.w_chain)} C={sorted(w.c_chain)} H_NW={sorted(w.hw_chain)}",
+                f"      det_W={sorted(w.det_w)} det_C={sorted(w.det_c)} det_v={sorted(w.det_v)}",
+                f"      prim(LW+iC)={sorted(w.prim_lw)} prim(RW+jC)={sorted(w.prim_rw)} "
+                f"prim(Theta(HW)+gamma C)={sorted(w.prim_theta)}",
+                f"      closure prim(LC)={sorted(w.prim_lc)} prim(RC)={sorted(w.prim_rc)}",
+                f"      sections graded={w.section_counts_graded} ungraded={w.section_counts_ungraded}",
+            ]
+        )
+    lines.extend(
+        [
+            "  Section 6 stem 33 on S^14 (M and full 10-dim V, I = <[RG], [R^2 G]> shifted to degrees 6,7):",
+            f"    M invariants: beta_zero={ext.m_invariants.beta_zero}, gamma_zero={ext.m_invariants.gamma_zero}, "
+            f"beta={list(ext.m_invariants.beta_matrix)}, gamma={list(ext.m_invariants.gamma_matrix)}",
+            f"    V invariants: beta_zero={ext.v_invariants.beta_zero}, gamma_zero={ext.v_invariants.gamma_zero}, "
+            f"beta={list(ext.v_invariants.beta_matrix)}, gamma={list(ext.v_invariants.gamma_matrix)}",
+            f"    Certified U(rv) = Theta_15(R^2 G) = R^2 p ({len(ext.u_rv_chain)} terms): {sorted(ext.u_rv_chain)}",
+            "    Direct section-map enumeration (first_images, total_maps, left_linear, right_linear, both):",
+        ]
+    )
+    for src_name, graded, n1, tot, l_c, r_c, b_c in ext.section_table:
+        lines.append(
+            f"      {src_name} ({'graded' if graded else 'ungraded'}): "
+            f"first={n1}, pairs={tot}, left={l_c}, right={r_c}, both={b_c}"
+        )
+    s15 = ext.s15_odd_check
+    lines.extend(
+        [
+            "  Section 6 odd-sphere S^15 check on <[A], [B]> -> <[(5, 7, 7)]> (P_16 = 0, l = r on source):",
+            f"    C_15 primitives: D(A) ({len(s15.primitive_da_c15)} terms)={sorted(s15.primitive_da_c15)}; "
+            f"D(B)+S_16(u) ({len(s15.primitive_db_s16u_c15)} terms)={sorted(s15.primitive_db_s16u_c15)}",
+            f"    S^15 f=5 ranks={s15.ranks_f5}; f=6 incoming/aug(R^2A)/aug(R^2A,R^2B)={s15.ranks_f6_in}; "
+            f"R^3A bounded on S^15={s15.r3a_checked_c15}",
+            f"    Invariants: beta_zero={s15.beta_zero} (beta(v)=[RB] mod rK != 0), gamma_zero={s15.gamma_zero}, "
+            f"ungraded_sections={s15.section_counts_ungraded}",
+        ]
+    )
+    return "\n".join(lines)
+
+
 def run_s14_expensive_modes(
     *,
     verify_products: bool = False,
     verify_module: bool = False,
+    verify_extensions: bool = False,
     products_fn=None,
     module_fn=None,
-) -> tuple[S14ProductsResult | None, S14ModuleResult | None]:
+    extensions_fn=None,
+) -> tuple[S14ProductsResult | None, S14ModuleResult | None, S14ExtensionsResult | None]:
     """Coordinate expensive filtration-8 runs so C_14(33, 8) is solved at most once."""
     mod_runner = verify_s14_module_full if module_fn is None else module_fn
     prod_runner = verify_s14_products_full if products_fn is None else products_fn
+    ext_runner = verify_s14_extensions_full if extensions_fn is None else extensions_fn
 
     module_result: S14ModuleResult | None = None
-    if verify_module:
+    if verify_module or verify_extensions:
         module_result = mod_runner()
 
     products: S14ProductsResult | None = None
@@ -4345,7 +5778,11 @@ def run_s14_expensive_modes(
             )
         else:
             products = prod_runner()
-    return products, module_result
+
+    extensions: S14ExtensionsResult | None = None
+    if verify_extensions:
+        extensions = ext_runner(module_result=module_result)
+    return products, module_result, extensions
 
 
 def main(argv: list[str] | None = None):
@@ -4378,6 +5815,11 @@ def main(argv: list[str] | None = None):
         action="store_true",
         help="recover full filtration 4..8 bases and duals on S^14, simultaneous F_2[l,r]-module, and Hopf section obstruction",
     )
+    parser.add_argument(
+        "--verify-extensions",
+        action="store_true",
+        help="verify Batch 13 left-lowering proofs, extension classification, four realizations, stem-33 section counts, and S^15 check",
+    )
     args = parser.parse_args(argv)
     if (
         args.directory is None
@@ -4385,15 +5827,17 @@ def main(argv: list[str] | None = None):
         and not args.print_lifting_witnesses
         and not args.verify_products
         and not args.verify_module
+        and not args.verify_extensions
     ):
         parser.error(
             "directory is required unless --print-witnesses, "
-            "--print-lifting-witnesses, --verify-products, or --verify-module is given"
+            "--print-lifting-witnesses, --verify-products, --verify-module, or --verify-extensions is given"
         )
 
-    products, module_result = run_s14_expensive_modes(
+    products, module_result, extensions = run_s14_expensive_modes(
         verify_products=args.verify_products,
         verify_module=args.verify_module,
+        verify_extensions=args.verify_extensions,
     )
 
     if args.directory is None:
@@ -4406,11 +5850,13 @@ def main(argv: list[str] | None = None):
                 print(format_s15_lifting_witnesses(lifting))
         if products is not None:
             print(format_s14_products_report(products))
-        if module_result is not None:
+        if args.verify_module and module_result is not None:
             print(format_s14_module_report(module_result))
+        if extensions is not None:
+            print(format_s14_extensions_report(extensions))
         return
 
-    if products is None and module_result is None:
+    if products is None and module_result is None and extensions is None:
         verify_derivation_identities(include_c14_33_6=False)
         verify_homotopy_J_identities()
         verify_lr_general_relations()
@@ -4437,8 +5883,10 @@ def main(argv: list[str] | None = None):
         print(format_s15_lifting_witnesses(lifting))
     if products is not None:
         print(format_s14_products_report(products))
-    if module_result is not None:
+    if args.verify_module and module_result is not None:
         print(format_s14_module_report(module_result))
+    if extensions is not None:
+        print(format_s14_extensions_report(extensions))
     print("Verified chart inputs for:")
     print("  pi_43(S^10) at 2: Z/4 + (Z/2)^3")
     print("  pi_44(S^11) at 2: Z/8 + (Z/2)^4")
