@@ -1,0 +1,50 @@
+2x2 ungraded: operator pairs, extensions, orbits, left, right, common, base changes, sums
+256 6496 1024 406 406 256 97472 71596
+forgetting the left action: exactness checked on all operator pairs
+mixed: presentations, orbits, left, right, common
+512 128 2 16 1
+one-step example: report/probe pairs, nonconstant tests from beta+gamma
+64 0
+mixed: pure forms, kernels, sufficient kernels, |U|, |R|, |V|, minimum pure and linear tests
+22 2180 16 8 16 32 4 3
+fixed ambient kernel: cases, empty families, costs 0, 1, 2
+2112 1212 588 264 48
+graded cyclic flag tests: compatible presentations, right split
+2164 2076
+branch cutoffs 1..12: every root count passed
+chain identities: source words, target words
+1205 1355
+S^3 stem 3: birth, kernel degree, beta, gamma
+2 3 1 0
+S^4 stem 3: beta for the two lifts with reduced kernel
+1 0
+S^8 stem 10: N, stem, filtration, incoming rank, augmented rank
+15 3 3 2 3
+8 10 5 45 46
+8 10 5 45 45
+8 10 6 81 81
+S^8 stem 10: beta, gamma, right split for the two lifts
+1 1 1
+0 1 0
+f = s+1: groups, incoming columns, omitted zero columns at next filtration
+100 4214 90
+lambda stable range: groups, incoming columns with d^2 checked
+200 8608
+even N, first source filtration, beta, number of terms in lift and L(lift)
+2 1 0 1 0
+4 1 1 1 1
+6 2 0 2 2
+8 1 1 1 2
+10 2 0 4 4
+12 2 0 4 11
+14 2 0 3 8
+16 1 1 1 3
+18 2 0 6 8
+20 2 0 7 23
+22 2 0 6 19
+24 2 0 6 29
+26 2 0 7 20
+28 2 0 6 33
+30 2 0 4 21
+32 1 1 1 4
+PASS

@@ -1,0 +1,1279 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype,booktabs}
+\usepackage[margin=1in,top=1.05in,bottom=1.02in,headheight=15pt]{geometry}
+\usepackage{xcolor,fancyhdr,tikz-cd,hyperref}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\definecolor{ink}{HTML}{163959}
+\definecolor{sea}{HTML}{006962}
+\hypersetup{colorlinks=true,urlcolor=sea,linkcolor=sea,citecolor=sea,pdftitle={Hopf quotients and infinite towers}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}SimplicialTensors\quad / \quad Algebraic $E_2$}
+\fancyhead[R]{\small\color{ink}Hopf quotients and infinite towers}
+\fancyfoot[L]{\small\color{ink}Supplement to Batch 13\quad $\cdot$\quad 26 December 2026}
+\fancyfoot[R]{\color{ink}\thepage}
+\renewcommand{\headrulewidth}{.3pt}
+\linespread{1.03}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{2pt plus .3pt minus .4pt}
+\newtheorem{thm}{Theorem}
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{lem}[thm]{Lemma}
+\theoremstyle{definition}\newtheorem{ex}[thm]{Example}
+\newcommand{\sect}[1]{\section*{\color{ink}#1}\addcontentsline{toc}{section}{#1}}
+\newcommand{\subsect}[1]{\subsection*{\color{ink}#1}\addcontentsline{toc}{subsection}{#1}}
+\theoremstyle{plain}
+\newtheorem*{obs}{Theorem A}
+\newtheorem*{realization}{Proposition C}
+\newtheorem*{exact}{Proposition B}
+\newcommand{\Set}{\mathbf{Set}}
+\newcommand{\Fr}{\mathbf{Fr}}
+\newcommand{\Tests}{\mathcal D}
+\newcommand{\Rep}{\mathcal M}
+\newcommand{\RS}{\mathcal R}
+\newcommand{\Strict}{\mathcal U}
+\newcommand{\Weak}{\mathcal V}
+\newcommand{\layer}[1]{\operatorname{gr}^{P}_{#1}}
+\newcommand{\hd}[1]{\par\smallskip\noindent\textbf{\color{sea}#1.}\enspace}
+\newcommand{\F}{\mathbb F_2}
+\newcommand{\A}{\mathcal A}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Hom}{\operatorname{Hom}}
+\newcommand{\Ext}{\operatorname{Ext}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\topm}[1]{\overline{#1}}
+\newcommand{\Soc}{\operatorname{soc}}
+\newcommand{\gr}{\mathrm{gr}}
+\newcommand{\st}{\mathrm{st}}
+\newcommand{\RR}{F[r]}
+\newcommand{\E}{\mathcal E}
+\newcommand{\B}{\mathcal B}
+\newcommand{\G}{\mathcal G}
+\newcommand{\baseurl}{https://github.com/flengyel/SimplicialTensors/blob/}
+\newcommand{\pin}{3f17b6bd98d751ddb7b5b4d29bf35339d6d107f2}
+\newcommand{\rev}{ad7bb32ae870fd2a28540cecb57b883d384bd4f9}
+\begin{document}
+\raggedbottom
+\noindent{\LARGE\bfseries\color{ink}Hopf quotients and infinite towers}\par
+\medskip
+\noindent
+In the mod-two lambda algebra the image of the Hopf map for $S^N$,
+$N\ge2$, contains an infinite tower exactly when $N$ is even.
+In that case the tower lies in stem $N-1$ and admits a section
+commuting with right multiplication by $\lambda_0$. A section commuting
+with both left and right multiplication fails to exist exactly for $N=2^a$, $a\ge2$.
+
+Two linear maps classify the extensions. Which scalar values decide
+right splitting? For a sum of intervals as quotient, the observation
+datum of Reflexive Mathematics gives the coarsest sufficient report.
+In a fixed Hopf source with prescribed ends, one top value can decide the question on $S^8$.
+\sect{1. The invariant and the observation datum}
+Put $F=\F$, $\A=F[\ell,r]/(\ell^2+\ell r)$ and $T=\ell+r$. Both operators have degree one.
+For $\Z$-graded $\RR$-modules $I,K$ consider an exact sequence of graded $\A$-modules
+\[
+ 0\longrightarrow K\longrightarrow V\xrightarrow{q}I\longrightarrow0,
+ \qquad \ell_K=r_K,\quad \ell_I=0.                                      \tag{1}
+\]
+Arrows have degree zero. Equivalences fix both ends. Write $J[r^d]=\ker r_J^d$,
+call $\bar J=J/rJ$ the $r$-top and $J[r]$ the $r$-socle, and let
+$\Hom_F^a$ denote linear maps raising degree by $a$. Use a ring subscript for module maps.
+\begin{thm}\label{main}
+For the end actions in (1) there is a natural isomorphism
+\[
+ \Ext^1_{\gr\A}(I,K)\ \simeq\
+ \underbrace{\Hom_F^1(\bar I,\bar K)}_{\B}
+ \ \oplus\ \underbrace{\Hom_F^1(I[r],K[r])}_{\G}.
+\]
+For $qw=v$ its coordinates are
+$\beta(\bar v)=\overline{\ell w}$ and $\gamma(v)=Tw$ for $rv=0$ in the second formula. The
+ungraded assertion holds on deleting the degree restrictions.
+\end{thm}
+\noindent
+The general statement appears in the
+\href{\baseurl\rev/docs/development/Gemini4-Nano-Batch13-Review.md}{Batch 13 review, \S2}.
+The \href{\baseurl\pin/docs/development/Gemini4-Nano-Batch13-Report.md}{original report, \S4}
+treated finite nilpotent $I$.
+
+\hd{Observation datum}
+Fix $I,K$. In $\Set$ with cartesian product and one-point unit, take
+\[
+ \mathfrak O=(\Set,(\mathrm{surj},\mathrm{inj}),W,X,Y,b,\mathcal P,\iota).
+\]
+A world is a presentation on $K\oplus I$ with the chosen linear splitting.
+Thus $W$ consists of the pairs $(B,C)$ in (2). There are two kinds of tests
+in $X$, tagged by kind and degree $j$. With $Y=F$ the pairing
+$b:W\times X\to F$ is
+\[
+\begin{array}{ll}
+ (x,\phi)\in\bar I_j\times(\bar K_{j+1})^* &
+ b((B,C),(x,\phi))=\phi(\beta x),\\
+ (z,\psi)\in I[r]_j\times(K[r]_{j+1})^* &
+ b((B,C),(z,\psi))=\psi(\gamma z).
+\end{array}
+\]
+The poset $\mathcal P$ consists of all subsets of $X$ ordered by inclusion,
+and $\iota$ sends them to their inclusions in $\Set_{/X}$.
+We call these tests \emph{unmixed} because each reads one coordinate.
+Linear functionals separate points. By Theorem~\ref{main} the full reading
+therefore identifies exactly the equivalent presentations. Its attained
+values form the space $\Rep=\B\oplus\G$.
+
+\newpage
+\sect{2. The two-term calculation}
+Identify $V$ with $K\oplus I$ by a graded linear section $s$. Since
+$\A=F[\ell,T]/(\ell T)$, its actions have the form
+\[
+ \ell=\begin{pmatrix}r_K&B\\0&0\end{pmatrix},\qquad
+ T=\begin{pmatrix}0&C\\0&r_I\end{pmatrix},\qquad
+ r_K C=B r_I.                                                        \tag{2}
+\]
+Here $B=\ell s$ and $C=Ts+s r_I$ have degree one. The matrix product $T\ell$ vanishes
+identically and (2) says $\ell T=0$. Conversely (2) defines an extension with $r=\ell+T$.
+Replacing $s$ by $s+h$, $h:I\to K$ of degree zero, adds
+\[
+                    (r_Kh,h r_I)                                      \tag{3}
+\]
+to $(B,C)$. Every equivalence fixing the ends has precisely this triangular form. The
+admissible pairs give chain maps $(C,B)$ between the two-term complexes
+$I\xrightarrow{r_I}I$ and $K\xrightarrow{r_K}K$. Equation (3) is precisely a change by chain
+homotopy. In the graded case the square in degree $j$ is
+\[
+ \begin{tikzcd}[row sep=1.5em,column sep=3.6em]
+ I_j \arrow[r,"r_I"] \arrow[d,"C_j"'] & I_{j+1} \arrow[d,"B_{j+1}"] \arrow[dl,dashed,"h_{j+1}" description]\\
+ K_{j+1} \arrow[r,"r_K"'] & K_{j+2}.
+ \end{tikzcd}
+\]
+The solid square commutes. The dashed arrow is the homotopy used in (3).
+
+\begin{proof}[Proof of Theorem \ref{main}]
+Since $Br_I=r_KC$, the map $B$ induces $\beta$ on cokernels and $C$ restricts to $\gamma$ on
+kernels. Formula (3) leaves both unchanged. Changing a lift by $k\in K$ adds $r_Kk$ to its
+left product and leaves its $T$-value fixed. When $rv=0$ this last value equals $Cv$.
+
+For $f:I'\to I$ and $g:K\to K'$ of degree zero and linear over $\RR$, pullback and pushout
+give $(gBf,gCf)$ in the induced splittings. Hence the new coordinates are
+\[
+ \bar g\,\beta\,\bar f,\qquad g|_{K[r]}\,\gamma\, f|_{I'[r]}.
+\]
+The diagonal pullback and addition pushout defining Baer sum add both matrices. These
+computations give naturality and additivity before any choice of interval bases.
+
+Given $\beta,\gamma$, lift $\beta$ linearly to $K$ and precompose with $I\to\bar I$ to
+obtain $B$. Extend $\gamma$ linearly to $C:I\to K[r]$. Then both sides of (2) vanish. All
+choices are made in individual degrees.
+
+If both coordinates vanish, choose $h$ with $r_Kh=B$. After (3) we have $B'=0$ and
+$C'=C+hr_I$ landing in $K[r]$ and zero on $I[r]$. The rule $r_Iv\mapsto C'v$ is consequently
+well defined and degree zero on $rI$. Extend it to $h':I\to K[r]$. A second use of (3) kills
+$C'$ while preserving $B'=0$. The kernel is zero, proving the assertion. The same argument
+without grading uses ordinary vector-space complements.
+\end{proof}
+
+\hd{Two uses of the classification}
+A section means a linear right inverse of $q$, of degree zero in the graded setting.
+It is left, right or common according as it commutes with $\ell$, with $r$ or
+with both. Sections 3--6 decide when these sections exist and which tests
+can detect the obstruction. Sections 7--9 compute the class on each free
+interval of a full Hopf image, with the full kernel fixed.
+
+\newpage
+\subsect{2.1. Which tests can a report answer?}
+Let $\pi:W\twoheadrightarrow\Rep$ send a presentation to its class.
+A report map $j:W\to Q$ need not give the entire class. We shall
+compare two ways of losing information. One may retain a subset of
+the tests or forget one of the actions in (1).
+
+\hd{The probe adjunction}
+Temporarily allow any probe $u:A\to X$. Its reading is the transpose
+$\rho_u:W\to F^A$ given by $\rho_u(w)(a)=b(w,u(a))$.
+A decoder along $j$ is a map $d:Q\to F^A$ with $dj=\rho_u$.
+The extension probe is the first projection
+\[
+ e_j:E_j=\{(x,h)\in X\times F^Q\mid hj=b(-,x)\}\longrightarrow X .
+\]
+Write $\mathcal S=\Set_{/X}$ and $\mathcal J=\Set_{W/}$. Maps over
+$X$ on the left correspond to maps under $W$ on the right in
+\[
+ \mathcal S(u,e_j)\ \cong\ \mathcal J(j,\rho_u),\qquad
+ (a\mapsto(u(a),h_a))\ \longleftrightarrow\ (q'\mapsto(a\mapsto h_a(q'))).
+\]
+Indeed, the condition on each $h_a$ is the decoder equation at $a$.
+For $t:j\to j'$ precompose a rule for $j'$ with $t$. For $k:u'\to u$
+restrict a reading along $k$. These operations commute and preserve
+identities and composition. Thus $e:\mathcal J\to\mathcal S^{\mathrm{op}}$
+is left adjoint to $\rho:\mathcal S^{\mathrm{op}}\to\mathcal J$.
+
+\hd{The frame adjunction}
+A frame is a surjection from $W$. Let $\Fr$ be their full subcategory
+in $\mathcal J$. Taking the image gives a right adjoint to the inclusion
+$\Fr\hookrightarrow\mathcal J$, since an arrow from a surjection to
+a report map factors uniquely through its image. For a subset $A\subseteq X$
+write $q_A:W\twoheadrightarrow\rho_A(W)$ for the image factor of its reading.
+For a frame $j$, a rule $h$ for $x$ is unique if it exists. Hence $e_j$
+identifies with the inclusion of
+\[
+ \Tests(j)=\{x\in X\mid b(-,x)\text{ is constant on each fibre of }j\}.
+\]
+Every decoder along $j$ takes values in the attained image. The preceding
+bijection therefore restricts to
+\[
+ \mathcal P(A,\Tests(j))\ \cong\ \Fr(j,q_A).
+\]
+This gives $\Tests:\Fr\rightleftarrows\mathcal P^{\mathrm{op}}:q$ with
+$\Tests\dashv q$. An arrow $j\to j'$ gives $\Tests(j')\subseteq\Tests(j)$,
+and inclusion of subsets gives restriction of attained readings.
+
+\hd{Recovery}
+The frame $q_{\Tests(j)}$ retains exactly the part of $j$ expressible
+by the permitted tests. Indeed, it maps to every $q_A$ admitting an arrow from $j$. For the frame recording
+only $\beta$, a socle test is decodable precisely when it vanishes on
+all of $\G$, since $\pi$ is onto. Section 6 applies both adjunctions
+to right splitting. The classification itself follows from (2)--(3).
+
+\newpage
+\sect{3. Intervals and the free-tower calculation}
+An interval module has a copy of $F$ at each degree in a nonempty interval of $\Z$ and zero
+elsewhere. The maps $r$ between consecutive occupied degrees are identities. Write
+$[p,p+d)$, $d\ge1$, for a shifted cyclic module on $v$ of degree $p$ with relation $r^dv=0$,
+and $[p,\infty)$ for the free module on $v$. All sums below are algebraic.
+\begin{prop}
+Every bounded-below graded $\RR$-module is a direct sum of these intervals. No dimension
+bound on a graded piece is needed.
+\end{prop}
+\begin{proof}
+In degree $j$ use the increasing flag $F_d(j)=\ker(r^d:I_j\to I_{j+d})$, $d\ge0$. Start at a
+lower bound. Suppose the basis in degree $j-1$ is adapted to this flag, meaning each flag
+space is spanned by a subset. The nonzero images of that basis form a basis of $rI_{j-1}$
+adapted to the intersections with $F_d(j)$, since the preimage of $F_d(j)$ is
+$F_{d+1}(j-1)$.
+
+Keep all these image vectors. Extend to a basis adapted to the flag in $I_j$ by adjoining representatives of bases of
+\[
+ F_d(j)\big/\big(F_{d-1}(j)+(F_d(j)\cap rI_{j-1})\big),\quad d\ge1,
+\]
+then representatives modulo $rI_{j-1}+\bigcup_dF_d(j)$. These choices give a basis by
+successive extension, since any dependence is finite. Each new vector begins a chain, and
+each surviving image continues exactly one chain. Their vectors form a basis degree by
+degree. The final representatives have infinite lifetime.
+\end{proof}
+\hd{Finite interval}
+Choose $w\in V_p$ with $qw=v$. For changes of lift take $h\in K_p$. Put $b=\ell w$ and $a=r^dw$. Then $r^db=ra$ and
+\[
+  (a,b)\mapsto(a+r^dh,b+rh),\qquad
+  \beta(\bar v)=\bar b,\quad \gamma(r^{d-1}v)=r^{d-1}b+a.                \tag{4}
+\]
+Given the coordinates choose $b\in K_{p+1}$ lifting the first and define $a$ by the second.
+Adjoin $w_i$ over $r^iv$ for $0\le i<d$. Set $\ell w_i=r^ib$, $rw_i=w_{i+1}$ except
+$rw_{d-1}=a$. At the last vector commutation is exactly $r^db=ra$, which follows since
+$r\gamma=0$. Also $\ell^2=r\ell$ since $\ell V\subseteq K$. This includes $d=1$.
+\hd{Free interval}
+Use all $i\ge0$ with no final relation. The translates of any lift $w\in V_p$ of $v$ give a
+right section. Put $b=\ell w$. The only datum is $\bar b\in K_{p+1}/rK_p$. Equal residues
+are related by $w\mapsto w+h$ and translation. Thus $\beta$ alone classifies a free tower.
+\hd{Assembly}
+Adjoin the lifts for all intervals to \emph{one} copy of $K$. Correcting the generators
+independently gives an equivalence whenever the coordinates agree, by (4) and its free
+version. For intervals indexed by $\alpha$ the parameter space is
+\[
+  \prod_\alpha \bar K_{p_\alpha+1}\ \times\
+  \prod_{\alpha:\,d_\alpha<\infty} K[r]_{p_\alpha+d_\alpha}.
+\]
+Arbitrary families work because each input has finite support. The products cannot generally
+be replaced by sums. For example take one free birth in every nonnegative degree and $r_K=0$
+with one basis vector in every positive degree. Every birth may have nonzero image at once.
+
+\hd{Naturality in these coordinates}
+Let $v$ start a free string and $x$ a finite one in the same degree. The automorphism
+$v\mapsto v+x$ fixing all other generators adds $\beta(\bar x)$ to $\beta(\bar v)$ and
+fixes the socle. The maps are natural, while the entries depend on the chosen generators.
+
+\newpage
+\sect{4. Left, right and common sections}
+For a graded extension, projecting the value of any ungraded section on $I_j$ to $V_j$
+preserves the section identity and each imposed intertwining equation, by taking degree
+$j+1$ in that equation.
+
+\begin{prop}\label{split}
+For arbitrary graded ends as in (1) a left section exists exactly when $\beta=0$. A common
+section exists exactly when $\beta=\gamma=0$. A right section exists exactly when some
+degree-one $\RR$-linear $g:I\to K$ induces both $\beta$ on tops and $\gamma$ on socles.
+\end{prop}
+\begin{proof}
+The first change of section in \S2 kills $B$ exactly when $\beta=0$. A common section splits
+(1) over $\A$. A right section has $B+C=0$ by the matrix for $r$, so $B=C=g$ and (2) gives
+linearity. Conversely $(g,g)$ gives a right-split representative. Theorem \ref{main}
+transports its section to (1).
+\end{proof}
+Where nonempty, the sets of left, right and common sections are torsors under
+\[
+ \Hom_F^0(I,K[r]),\qquad \Hom_{\RR}^0(I,K),\qquad
+ \Hom_F^0(\bar I,K[r]),
+\]
+respectively, by subtracting sections and imposing the same equations on their difference.
+In particular the common difference kills $rI$.
+
+\hd{When one coordinate suffices}
+For fixed graded ends, $\beta$ alone classifies exactly when $\G=0$, equivalently when no
+$j$ has both $I[r]_j\ne0$ and $K[r]_{j+1}\ne0$. This follows from Theorem \ref{main} by
+using a rank-one map in any overlapping degrees. In particular a free quotient always
+qualifies.
+
+\hd{A finite-depth test}
+For $d\ge1$ put $P_0=0$ and
+\[
+ P_d(J)=(J[r^d]+rJ)/rJ,\quad S_d(J)=J[r]\cap r^{d-1}J.
+\]
+There is a natural isomorphism of degree $d-1$
+\[
+ \delta_d^J:P_d(J)/P_{d-1}(J)\ \xrightarrow{\ \sim\ }\ S_d(J)/S_{d+1}(J),
+ \qquad [x]\longmapsto [r^{d-1}x],\quad r^dx=0.                         \tag{5}
+\]
+Indeed, changing $x$ by $ry$ within $J[r^d]$ changes the answer by $r^dy\in S_{d+1}$. A
+shorter representative maps to zero. Conversely if $r^{d-1}x=r^dy$ then $x+ry$ is shorter.
+Every element of $S_d$ has the indicated form. These operations commute with module maps.
+\begin{thm}\label{flag}
+For bounded-below $I$ and arbitrary $K$ a right section exists exactly when, for every $d\ge1$,
+\[
+ \beta P_d(I)\subseteq P_d(K),\quad \gamma S_d(I)\subseteq S_d(K),\quad
+ \delta_d^K\beta_d=\gamma_d\delta_d^I,                                 \tag{6}
+\]
+where subscripts on maps denote induced maps on the successive quotients. Equivalently $a\in
+r^dK$ in (4) for each finite interval. Free intervals impose no condition. When $\beta=0$,
+(6) reduces to $\gamma S_d(I)\subseteq S_{d+1}(K)$ for every $d$.
+\end{thm}
+\noindent
+The last inclusion follows by setting $\beta_d=0$ in (6) and using surjectivity in (5). It implies all three tests.
+
+\newpage
+\begin{proof}[Proof of Theorem \ref{flag}]
+Necessity of (6) follows from Proposition \ref{split} and naturality of (5). For a generator
+$v$ of length $d$, choose $b\in K[r^d]$ representing $\beta(\bar v)$ by the first test. By
+the two remaining tests
+\[
+            \gamma(r^{d-1}v)+r^{d-1}b=r^dh\in S_{d+1}(K).
+\]
+All preimages may be homogeneous. Set $g(v)=b+rh$. Then $r^{d-1}g(v)=\gamma(r^{d-1}v)$, so
+$r^dg(v)=0$. For each free birth choose any representative of its top value. Extend by right
+linearity on the direct sum. This gives the map of Proposition \ref{split}. Equivalently,
+for any original lift in (4), the displayed left side equals $a$ modulo $r^dK$. Correcting
+that lift by a preimage of $a$ gives an actual right section, and its existence forces $a\in
+r^dK$.
+\end{proof}
+
+\hd{Separate sections}
+Let $I$ have one basis vector $v$ of degree zero, $rv=0$, and $K$ be generated by $y$ of
+degree zero and length two. Take $\ell w=0$, $rw=ry$. The lifts $w$ and $w+y$ give left and
+right sections respectively. No common section exists since $\gamma(v)=ry\ne0$.
+
+\sect{5. The missing condition at infinite depth}
+\hd{Unbounded intervals}
+Set $S_\infty(J)=\bigcap_{d\ge1} S_d(J)$. Let $D(J)\subseteq J[r]$ consist of those $z=z_0$
+admitting a sequence $rz_{i+1}=z_i$ for all $i\ge0$. For homogeneous $z$ use $|z_i|=|z|-i$,
+obtainable by projection. Always $D(J)\subseteq S_\infty(J)$.
+\begin{thm}\label{infty}
+If $I$ is a direct sum of arbitrary integer intervals and $K$ is arbitrary, the exact
+right-section test is (6) together with
+\[
+                    \gamma S_\infty(I)\subseteq D(K).                 \tag{7}
+\]
+If $K$ has finite-dimensional graded pieces, (6) alone suffices even for arbitrary graded $I$.
+\end{thm}
+\begin{proof}
+In an interval sum, $S_\infty$ is spanned by the endpoints of $(-\infty,p]$ summands, by
+projection to each summand and finite support. Thus $S_\infty(I)=D(I)$ and (7) is necessary.
+Such an interval has zero top. A compatible sequence of roots of the prescribed endpoint
+defines $g$ on it. A two-sided infinite interval has zero top and socle, so take zero there.
+The other intervals were treated above.
+
+For the last assertion seek $g$ as in Proposition \ref{split} in the compact product
+$\prod_{v}K_{|v|+1}$ over a homogeneous basis of $I$ with finite discrete factors. Linearity
+over $r$ and both prescribed induced maps are closed equations on finitely many entries
+each. Any finite subsystem involves finitely many basis vectors. Their graded $\RR$-span $J$
+is bounded below. The pair pulled back along $J\to I$ via $\bar J\to\bar I$ and $J[r]\to
+I[r]$ satisfies (6) by naturality, so gives a solution on $J$, extendible as a graded
+$F$-linear map to $I$. Compactness gives a solution of all equations.
+\end{proof}
+
+\newpage
+\sect{6. Finite roots need not be compatible}
+For an unbounded graded $I$ with finite-dimensional pieces, the interval hypothesis in
+Theorem \ref{infty} follows from \href{https://arxiv.org/pdf/1210.0819}{Crawley-Boevey,
+Theorem 1.1}, applied to $I_j\xrightarrow{r}I_{j+1}$ over $\Z$. This order is countable, and
+the maps for $i\le j$ are $r^{j-i}$. If $K$ also has finite-dimensional pieces, every
+element of $S_\infty(K)$ has compatible roots by compactness of the product of its possible
+root spaces. The following example isolates the failure for larger $K$.
+
+\begin{ex}\label{bad}
+Take $I=(-\infty,0]$ with basis $v_i$ in degree $-i$ for $i\ge0$, $rv_0=0$, $rv_{i+1}=v_i$.
+For $K$ take a vector $y$ in degree one, killed by $r$, and independent vectors
+\[
+ e_{n,j}\text{ of degree }1-j\quad (1\le j\le n,\ n\ge1),\qquad
+ re_{n,1}=y,\quad re_{n,j+1}=e_{n,j}.
+\]
+Use the algebraic span. All branches have the same endpoint. Then
+$y\in S_\infty(K)$ since $r^ne_{n,n}=y$ for every $n$. Yet $y\notin D(K)$. A homogeneous
+first root, in degree zero, is a finite sum of $e_{n,1}$ with odd support. For it to have
+$m$ further roots, every index in its support must be at least $m+1$, by independence in
+degree zero. No such nonempty support works for all $m$.
+\end{ex}
+
+\noindent
+Put $B=0$, $Cv_0=y$, $Cv_i=0$ for $i>0$. Equation (2) holds. This extension is left split,
+with $\beta=0$ and $\gamma(v_0)=y$. Even $\gamma S_d(I)\subseteq S_{d+1}(K)$ holds, since
+$y\in S_{d+1}(K)$ for every $d$. On the submodule spanned by $v_0,\dots,v_m$ take
+$g(v_0)=y$, $g(v_j)=e_{m,j}$ for $1\le j\le m$ if $m>0$. Proposition \ref{split} gives a
+right section there. A global $g$ would give compatible roots, which is impossible. The
+obstruction is visible in $\gamma$ together with the target module. It supplies no extra
+$\Ext^1_{\gr\A}$ coordinate.
+
+\hd{What fails}
+This $K$ admits no interval decomposition. Every interval sum has $D=S_\infty$ by the
+projection argument. Also the quotient $I$ here has zero top despite being nonzero. With a
+two-sided infinite interval both top and socle vanish, and every extension (1) splits. Thus
+the top need not generate the module through chosen representatives.
+
+\hd{A finite cutoff can change the question}
+Take $I=[0,\infty)$, $K=[1,\infty)$, with generators $v,y$, and $\ell w=y$ over $v$. The
+extension is right split by the translates of $w$. Replace $I$ by $I/r^dI$ and ask for the
+\emph{same} top value with kernel $K$ unchanged. Formula (4) forces $a=r^{d-1}y$ since
+$K[r]=0$. No such extension is right split. This operation replaces the quotient. The map
+$I\to I/r^dI$ induces pullback in the reverse direction.
+
+\hd{Changing the base}
+Vector-space complements matter. Over $\mathbb Z$ with both actions zero, the sequence
+\[
+ 0\to\mathbb Z/2\xrightarrow{1\mapsto 2}\mathbb Z/4
+ \longrightarrow\mathbb Z/2\to0
+\]
+in degree zero has both coordinates zero and no additive section. Dropping the end actions
+over $F$ can even destroy the formulas. If $\ell_I v\ne0$, then $\ell w$ need not lie in
+$K$. If $T_K\ne0$, then $Tw$ can depend on the lift. Neither variant contradicts Theorem
+\ref{main}.
+
+\newpage
+\subsect{6.1. Forgetting the left action}
+The obstruction to a right section is an ordinary extension class.
+Recovering that class from individual top and socle tests can require
+more information than the class itself contains.
+
+Put $S=F[r]$ and $K(1)_j=K_{j+1}$. Let $\RS\subseteq\Rep$
+consist of the classes admitting a right section. Forgetting $\ell$
+gives a natural map
+\[
+ \Phi:\Rep\longrightarrow\Ext^1_{\gr S}(I,K).
+\]
+Its kernel is $\RS$, and its image is the kernel of pushout along
+$r_K:K\to K(1)$. More precisely, there is an exact sequence
+\[
+ 0\longrightarrow
+ \frac{\Hom_S^1(I,K)}{r_K\Hom_S^0(I,K)}
+ \longrightarrow\Rep\xrightarrow{\ \Phi\ }
+ \ker\!\left(\Ext^1_{\gr S}(I,K)\xrightarrow{(r_K)_*}
+                 \Ext^1_{\gr S}(I,K(1))\right)\longrightarrow0.
+\]
+
+\begin{proof}
+An $S$-extension with a graded linear splitting has an arbitrary
+off-diagonal entry $a:I\to K$ of degree one for $r$. A change of
+splitting adds $r_Kh+hr_I$. Thus $\Phi$ sends $(B,C)$ to the class of
+$a=B+C$. A right splitting makes $a=0$. Then $B=C=g$ is $S$-linear
+by (2). Two such diagonal pairs differ by (3) exactly when their
+difference has both entries $r_Kh$ for some $h$ with $r_Kh=hr_I$.
+This gives the injection at the left, sending $g$ to the class
+with coordinates $\bar g$ and $g|_{I[r]}$.
+
+The pushout of $a$ has entry $r_Ka$. It splits precisely when
+\[
+ r_Ka=r_KB+Br_I
+\]
+for some linear $B:I\to K$ of degree one, since $B$ has degree zero
+as a map into $K(1)$. This is (2) with $C=a+B$. Hence the pushout
+splits exactly when the given $S$-extension admits the prescribed
+left action. Precomposition and postcomposition by degree-zero
+$S$-maps commute with these formulas and give naturality.
+\end{proof}
+
+\hd{Two readings for one bit}
+Take $I=[0,1)$ and $K=[1,2)$. Then $\Rep=F^2$ and
+$\RS=\{(0,0),(1,1)\}$. The right extension is measured by the
+single bit $\beta+\gamma$. Neither nonconstant unmixed test can
+be decoded from it, since both change between $(0,0)$ and $(1,1)$.
+Conversely, reading only one coordinate leaves the other free to
+change the answer. Thus the coarsest permitted reading deciding right
+splitting is the full pair, while the reading of all permitted tests
+decodable from the obstruction is constant.
+
+We next determine when this mismatch occurs. All comparisons are
+between reports of presentations with \emph{fixed} ends, using
+all worlds in $W$.
+
+\newpage
+\subsect{6.2. The coarsest report deciding right splitting}
+For $L\le\Rep$, let $j_L:W\twoheadrightarrow\Rep/L$ be the composite of
+$\pi$ with the quotient map. The frame $j_\RS$ records the underlying
+$S$-extension by \S6.1. A frame decides right splitting when the truth
+of $\pi(w)\in\RS$ is constant on every fibre. Call one frame coarser
+than another if the former factors through the latter.
+
+\begin{obs}
+Suppose $I$ is a direct sum of integer intervals, or $K$ has
+finite-dimensional graded pieces. Among frames $q_A$ for fixed subsets
+of the tests in \S1, the coarsest one deciding right splitting is,
+up to unique isomorphism, $j_\Strict$, where
+\[
+\begin{aligned}
+ \Strict&=\Strict_\beta\oplus\Strict_\gamma,\\
+ \Strict_\beta&=\{b'\in\B\mid b' P_d(I)\subseteq P_{d-1}(K)
+                                      \text{ for all }d\ge1\},\\
+ \Strict_\gamma&=\{c\in\G\mid c S_d(I)\subseteq S_{d+1}(K)
+                                      \text{ for all }d\ge1,\
+                              c S_\infty(I)\subseteq D(K)\}.
+\end{aligned}
+\]
+The frame $j_\RS$ itself is attainable by such a subset if and only if
+there are no $d\ge1$, $j\in\Z$ for which both
+\[
+ \layer d(I)_j\ne0,\qquad \layer d(K)_{j+1}\ne0,\qquad
+ \layer d(J)=P_d(J)/P_{d-1}(J).
+\]
+\end{obs}
+
+\begin{proof}
+Each test $x$ defines a form $t_x$ on $\Rep$. A subset $A$ decides
+membership in $\RS$ exactly when $N_A=\bigcap_{x\in A}\ker t_x$
+lies in $\RS$. Compare the zero class with every element of $N_A$
+for necessity. For sufficiency, translation by $N_A$ preserves $\RS$.
+
+Since each form uses one coordinate, $N_A$ is a product of two
+subspaces. The largest such product in $\RS$ is
+$(\RS\cap\B)\oplus(\RS\cap\G)$. Apply (6) to $(b',0)$ and $(0,c)$
+separately. The isomorphisms (5) force the corresponding layer maps
+to vanish, giving exactly the displayed shifts of the flags. Condition
+(7) supplies the last inclusion. When $K$ has finite-dimensional
+pieces it follows already from $D(K)=S_\infty(K)$. Thus the product
+is $\Strict$.
+
+The probe adjunction identifies the tests decodable from $j_\Strict$
+by their factorization through it. They are exactly the permitted forms killing
+$\Strict$. Their common kernel is $\Strict$. Indeed, for any failed
+inclusion take a homogeneous input witnessing failure and a functional
+on the target degree vanishing on the prescribed subspace and detecting
+the value. This is an allowed test. For the last inclusion use that
+$D(K)$ is a graded subspace, by addition and projection of root sequences.
+
+The frame adjunction now identifies $q_{\Tests(j_\Strict)}$ with
+$j_\Strict$. For every deciding subset $A$, the inclusion
+$N_A\subseteq\Strict$ gives $\Tests(j_\Strict)\subseteq\Tests(q_A)$,
+hence a unique arrow $q_A\to q_{\Tests(j_\Strict)}$. This proves
+the asserted coarseness.
+
+The frame $j_\RS$ is therefore attainable exactly when $\RS=\Strict$.
+If the layers never match, all $\beta_d$ vanish for pairs in $\RS$, and
+(6) forces all $\gamma_d$ to vanish as well. Conversely, choose
+$v\in I_j$ and $y\in K_{j+1}$ killed by $r^d$ representing nonzero
+classes on matching layers. By (5), $r^{d-1}v\notin r^d I_{j-1}$.
+Choose a functional $\alpha$ on $I_{j+d-1}$ taking this vector to one
+and killing $r^d I_{j-1}$. Define a degree-one map by
+\[
+ g(x)=\alpha(r^{d-1-k}x)\,r^k y\quad(x\in I_{j+k},\ 0\le k<d),
+\]
+and put $g=0$ elsewhere. This map commutes with $r$ inside the indicated
+range, at entry by the condition on $\alpha$ and at exit by $r^dy=0$.
+Since $g(v)=y$, the pair $(g,g)$ in (2) gives a class in
+$\RS\setminus\Strict$.
+\end{proof}
+
+\newpage
+\hd{The exact number of tests}
+Under the hypotheses of Theorem A with $\Rep$ finite-dimensional, the least number of unmixed tests
+needed in the worst case is $\operatorname{codim}_{\Rep}\Strict$.
+With arbitrary linear forms on $\Rep$ the minimum is
+$\operatorname{codim}_{\Rep}\RS$. Both statements hold for deterministic
+exact procedures even when the next test depends on earlier answers.
+Indeed, every class in the joint kernel of the tests asked at zero gives
+the same answers along that path. This kernel is contained in $\RS$,
+and for unmixed tests in $\Strict$. Each query reduces dimension by
+at most one. Conversely, choose a basis of $\Strict^\perp$ from the forms
+given by $\Tests(j_\Strict)$, or a basis of $\RS^\perp$ in the
+unrestricted linear case.
+
+\subsect{6.3. What the right extension determines}
+There is also a best approximation in the other direction. Suppose $I$
+is a direct sum of intervals. Let $\Weak=\Weak_\beta\oplus\Weak_\gamma$
+be given by the two inclusions in (6) and by (7), omitting the equality
+in (6). Put
+\[
+ \mathcal H=\prod_{d\ge1}
+ \Hom_F^1\bigl(\layer d(I),\layer d(K)\bigr).
+\]
+
+\begin{exact}
+The frame of all unmixed tests decodable from $j_\RS$ is $j_\Weak$
+up to unique isomorphism. The two comparisons
+\[
+ \Rep/\Strict\twoheadrightarrow\Rep/\RS\twoheadrightarrow\Rep/\Weak
+ \qquad\text{have kernels}\qquad
+ \RS/\Strict\cong\mathcal H,\quad \Weak/\RS\cong\mathcal H.
+\]
+\end{exact}
+\begin{proof}
+The maps
+\[
+ a:\Weak_\beta\to\mathcal H,\quad b'\mapsto(b'_d)_d,\qquad
+ c:\Weak_\gamma\to\mathcal H,\quad
+ u\mapsto\bigl((\delta_d^K)^{-1}u_d\delta_d^I\bigr)_d
+\]
+are both onto. For each finite source interval of length $d$, lift
+the prescribed top value into $P_d(K)$. Independently lift the
+corresponding socle value, transported by (5), into $S_d(K)$.
+Assign zero on the free births and on endpoints of intervals unbounded
+to the left. Each choice respects the inclusions and the second satisfies
+(7). The chosen generators on tops and endpoints on socles form bases
+of those spaces, so arbitrary families of layer maps are allowed.
+
+Now $\RS$ is the locus $a(b')=c(u)$ by (6)--(7). Both projections from
+$\RS$ onto the factors of $\Weak$ are surjective. Hence an unmixed test
+kills $\RS$ precisely when it kills $\Weak$. Each failed inclusion
+defining $\Weak$ is detected by a test killing $\Weak$, using the same
+separation argument as in Theorem A. Thus $\Tests(j_\RS)$ has common
+kernel $\Weak$, proving the assertion about frames.
+
+The common value of $a$ and $c$ on $\RS$ has kernel $\Strict$, and
+their sum on $\Weak$ has kernel $\RS$. Both maps onto $\mathcal H$
+are surjective, giving the two isomorphisms.
+\end{proof}
+
+\hd{A free quotient}
+For free $I$ all three subspaces equal $\Rep$. No test is needed for
+right splitting. Deciding common splitting is different. It asks whether
+$\beta=0$, so a sufficient subset of the linear tests must separate all
+values of $\beta$. This distinction applies to the infinite Hopf image in
+\S9, when we compare all extensions of its fixed ends.
+
+\newpage
+\sect{7. Full Hopf modules of the lambda algebra}
+We work on the algebraic second page. In the mod-two lambda algebra
+let $C_N(s,f)$ have basis the admissible words $(i_1,\ldots,i_f)$
+with nonnegative indices summing to $s$, first index $i_1<N$ and
+$i_{j+1}\le2i_j$. Include the empty word at $(0,0)$ and use zero
+in negative bidegrees. We take the differential algebra and its
+admissible basis as in
+\href{https://math.mit.edu/~hrm/palestine/bousfield-curtis-spectral-sequence.pdf\#page=3}{Bousfield
+and Curtis, \S2.3} and
+\href{https://www.boletin.math.org.mx/pdf/2/37/BSMM(2).37.339-353.pdf}{Lin, \S1}.
+The differential has bidegree $(-1,1)$ and is a derivation. The formulas
+for $a,e\ge0$ are
+\[
+\begin{aligned}
+ d\lambda_a&=\sum_{j=1}^{\lfloor a/2\rfloor}
+          \binom{a-j}{j}\lambda_{a-j}\lambda_{j-1},\\
+ \lambda_a\lambda_{2a+1+e}&=\sum_{0\le 2k<e}
+          \binom{e-k-1}{k}\lambda_{a+e-k}\lambda_{2a+1+k}.
+\end{aligned}
+\]
+An empty sum is zero. Write $M_N(s)_f=H^{s,f}(C_N)$ and retain the stem
+$s$ in all interval decompositions for right multiplication. Let $L,R$
+multiply by $\lambda_0$ on the left and right and $\ell,r$ be the induced
+actions. The inclusion $E$ raises the sphere bound. For $N\ge2$ put
+$m=N-1$. The Hopf map $H_N$ deletes an initial $m$ and kills all other
+words. With the shifts shown, the sequence of complexes is
+\[
+ 0\longrightarrow C_{N-1}(s,f)\xrightarrow E C_N(s,f)
+ \xrightarrow{H_N} C_{2N-1}(s-m,f-1)\longrightarrow0.
+\]
+The connecting map is
+$\partial_N:M_{2N-1}(t)_g\to M_{N-1}(t+N-2)_{g+2}$.
+It is computed by prefixing $m$ to a cycle and differentiating.
+All three maps commute with right multiplication.
+
+\hd{The Hopf extension}
+Set $V=M_N(s)$, $K=\ker H_N$ and
+\[
+ I_f=\im\bigl(H_N:V_f\to M_{2N-1}(s-m)_{f-1}\bigr).
+\]
+Give $I$ the \emph{source} filtration $f$. Even the sum over all stems
+at fixed $N,f$ is finite-dimensional. Indeed $i_j\le2^{j-1}(N-1)$, so
+$s\le(N-1)(2^f-1)$. The same finiteness holds for the kernel and image.
+
+The identities from the
+\href{\baseurl\pin/docs/experiments/sphere_adams_comparison.md}{sphere guide}
+and \href{\baseurl\pin/docs/development/Gemini4-Nano-Batch13-Report.md}{Batch 13 report, \S3} are
+\[
+ \begin{gathered}
+ H_N\ell=0,\qquad H_Nr=rH_N,\qquad
+ T=\ell+r=UH_N,\qquad H_N U=(m\bmod 2)\ell_{2N-1},\\
+ U=\partial_{N+1} E^2:M_{2N-1}(s-m)_{f-1}\longrightarrow M_N(s)_{f+1}.
+ \end{gathered} \tag{8}
+\]
+Here $E^2$ denotes two suspensions. We give the chain calculations
+to specify the domains on which these identities hold.
+
+\newpage
+\subsect{7.1. The chain identities}
+\hd{Bounds and exactness}
+Consider words satisfying $i_j\le B_j=n-1+\sum_{h<j}(i_h+1)$.
+The admissible words of $C_n$ satisfy these bounds by induction.
+In a violating pair $(a,2a+1+e)$ at position $j$ the second bound gives
+$a+e\le B_j$. Every surviving replacement has first index
+$c=a+e-k\le B_j$ and second index $2a+1+k\le2c\le B_j+c+1$.
+Later bounds do not change. Straightening terminates since each step
+increases lexicographic order at fixed length and sum. Prefixing zero
+to a word of $C_N$ satisfies the bounds for $n=N-1$. Thus
+$LC_N\subseteq C_{N-1}$.
+
+A word beginning with $m$ has an arbitrary admissible tail in $C_{2N-1}$.
+Deleting $m$ therefore gives exactness on bases. For such a tail $w$,
+each term $(m-j,j-1)w$ in $(d\lambda_m)w$ satisfies the bounds for
+$n=N-1$ since the bound at the start of $w$ is $2m$.
+Hence $H_Nd=dH_N$. Appending zero commutes with inclusion, deletion,
+prefixing and differentiation, which gives the asserted right linearity.
+
+\hd{The derivation raising indices}
+On the free algebra put $D\lambda_i=\lambda_{i+1}$ and extend as a derivation.
+To check descent, let $\rho_{a,e}$ be the sum of the two sides of the
+straightening formula. Put
+$F_e(t)=\sum_{0\le2k<e}\binom{e-k-1}{k}t^k$.
+Pascal's identity gives $F_0=0$, $F_1=1$ and
+$F_{e+1}=F_e+tF_{e-1}$ for $e\ge1$. Thus for $e\ge2$
+\[
+ (1+t)F_e=F_{e+1}+t^2F_{e-2},\qquad
+ D\rho_{a,e}=\rho_{a,e+1}+\rho_{a+1,e-2}.
+\]
+For the second identity send $t^k$ in the first to
+$\lambda_{a+e+1-k}\lambda_{2a+1+k}$ and add the derivative of
+the unstraightened product. For $e=0,1$ direct expansion gives
+$D\rho_{a,e}=\rho_{a,e+1}$. This proves descent.
+
+The sum $dD+Dd$ is the commutator of two derivations in characteristic
+two, and $L+R$ is the inner derivation given by $\lambda_0$.
+On $\lambda_i$ for $i>0$ the coefficient of $\lambda_i\lambda_0$
+on the left is one. At $\lambda_{i-k}\lambda_k$ for $1\le k<i$ it is
+\[
+ \binom{i-k}{k+1}+\binom{i-k-1}{k+1}+\binom{i-k}{k}
+   =\binom{i-1-k}{k-1}\pmod2 .
+\]
+These are exactly the coefficients in the straightening of
+$\lambda_0\lambda_i$ with the additional right product. Both derivations
+vanish at $\lambda_0$, proving the identity.
+
+Raising a noninitial index in an admissible word either preserves
+admissibility or produces a pair $(a,2a+1)$, which vanishes. Raising the
+first index preserves admissibility. Hence $D C_N\subseteq C_{N+1}$ and
+$H_{N+1}D=E^2H_N$. For a cycle $x$, $Dx$ lifts $E^2H_Nx$ with
+$dDx=(L+R)x$. This proves $T=UH_N$.
+
+\newpage
+\subsect{7.2. The action on the image}
+\hd{The second Hopf identity}
+For a cycle $w$ in $C_{2N-1}$, the class $U[w]$ is represented by
+$(d\lambda_N)w$. Each term with $j\ge2$ satisfies the bounds for
+$C_{N-1}$. The first index $N-j$ is at most $N-2$, the second
+$j-1$ is at most $N-2+(N-j+1)$ and the bound at the start of $w$
+is $2N-1$. Thus $H_N$ kills these terms after straightening.
+The term with $j=1$ is
+\[
+ (m\bmod 2)\lambda_m(\lambda_0w).
+\]
+The lowering result puts $Lw$ in $C_{2N-2}$, so prefixing $m$ to its
+admissible expansion requires no further straightening. Deletion yields
+$(m\bmod2)Lw$, proving the last identity in (8).
+
+\hd{Two left actions}
+By (8), $T$ vanishes on $K$, and $H_N\ell=0$ gives $\ell_I=0$
+for the action induced from $V$. Also $T\ell=0$. Associativity gives
+$\ell r=r\ell$, so $\ell^2=\ell r$ and the extension has exactly the
+form (1). Applying $H_N$ to $T$ yields
+\[
+ r H_N=(m\bmod 2)\ell_{2N-1}H_N.
+\]
+For even $N$ the ordinary target left action agrees with $r$ on $I$.
+It agrees with the induced action there precisely when $rI=0$.
+For odd $N$ the equation gives $rI=0$.
+
+\hd{Changing the source}
+Theorems \ref{main} and \ref{flag} apply to the full source and to
+every graded submodule stable under both actions, each with its own
+kernel and image. For $v\in I[r]$ and a lift $w$ in that source,
+\[
+ \gamma(v)=Tw=Uv.
+\]
+Enlarging the source within $M_N(s)$ includes the old kernel in the new
+one, so nonzero socle values persist. A top value maps modulo the new
+$rK$ and can disappear in an abstract extension. For example,
+take $w,y$ of degree zero and $k$ of degree one. On the span of $w,k$
+put $rw=0$, $\ell w=k$, $rk=\ell k=0$ with kernel spanned by $k$.
+Enlarge the kernel by $y$ with $ry=\ell y=k$. Then the old nonzero top
+value becomes zero. This construction makes no sphere realization claim.
+
+\hd{Odd spheres}
+Here $P_1(I)=S_1(I)=I$ and $S_2(I)=0$. The isomorphism $\delta_1^K$
+identifies the top classes represented by elements killed by $r$ with
+$K[r]/(K[r]\cap rK)$. Thus a right section exists precisely when
+$\beta(v)=\overline{Uv}$ for every $v\in I$. Indeed $rw=Uv+\ell w$
+belongs to $K$, and the equality says exactly that one can correct
+the lift to kill $rw$. Choose these corrections on a homogeneous basis.
+
+\newpage
+\subsect{7.3. Which classes occur inside a fixed source?}
+Fix $N,s$ and denote the full Hopf extension by $\xi_0$, with kernel
+$K^\circ$ and image $I^\circ$. Fix actual graded $F[r]$-submodules
+$i:K\hookrightarrow K^\circ$ and $u:I\hookrightarrow I^\circ$.
+Use the induced end actions of (1). A realization of an extension class
+on $I,K$ is a graded submodule of $M_N(s)$ stable under both actions
+and inducing that class with precisely these ends.
+
+\begin{realization}
+A class $\xi$ is realizable if and only if $i_*\xi=u^*\xi_0$.
+In the coordinates of Theorem~\ref{main} this says
+\[
+ \bar i\,\beta=\beta^\circ\bar u,\qquad
+ i\,\gamma=Uu|_{I[r]}.
+\]
+Solutions exist exactly when the right sides land in $\im\bar i$
+and $i(K[r])$, respectively. Then $\gamma$ is fixed and the possible
+reports form an affine space under
+\[
+ \mathcal L=\Hom_F^1(\bar I,\ker\bar i),\qquad
+ \ker\bar i=(K\cap rK^\circ)/rK,
+\]
+acting on $\beta$ alone.
+\end{realization}
+\begin{proof}
+Write $V'$ for the inverse image of $I$ in $M_N(s)$.
+For a realization $V$ the top row maps to the bottom row by inclusion.
+\[
+ \begin{tikzcd}[column sep=1.65em,row sep=1.4em]
+ 0\arrow[r]&K\arrow[r]\arrow[d,hook,"i"'] & V\arrow[r]\arrow[d,hook] & I\arrow[r]\arrow[d,equal] &0\\
+ 0\arrow[r]&K^\circ\arrow[r]& V'\arrow[r]& I\arrow[r]&0
+ \end{tikzcd}
+\]
+Pushing out the top row along $i$ gives a map to the bottom row
+which is the identity on both ends, hence an isomorphism. Conversely
+the middle term of any representative of $\xi$ embeds in its pushout
+along $i$. Indeed, an element in the kernel must map to zero in $I$
+and then lies in $\ker i=0$. An equivalence with the bottom row gives
+the required embedding in $V'$. Naturality and (8) give the two
+equations. Lift the first map degreewise and use injectivity of $i$
+for the second. Taking differences gives the asserted space.
+\end{proof}
+
+\hd{Restricting the worlds}
+Restrict $W$ to presentations of realizable classes, assuming there is
+at least one. The top tests now classify the realized extension classes, which need not specify their embeddings. If no class is right split,
+the answer is constant. Otherwise choose a right-split report as origin.
+Its translates by $b'\in\mathcal L$ are right split exactly for
+$b'\in\mathcal L\cap\Strict_\beta$. Thus the least worst-case number
+of unmixed tests is
+\[
+ \dim\mathcal L-\dim(\mathcal L\cap\Strict_\beta).
+\]
+Indeed the socle tests are constant, and the separating top tests of
+Theorem A restrict to forms cutting out this intersection after
+subtracting the value at the origin. The same kernel argument on the
+path of the origin gives the lower bound even for arbitrary linear queries. The dimensions are finite.
+By \S8 the ambient maps eventually identify consecutive degrees
+with one finite-dimensional space. The images of the submodule
+pieces then form increasing chains in that space and stabilize too, possibly later.
+
+\newpage
+\subsect{7.4. Two Hopf sequences in stem three}
+In stem $3$ on $S^3$ the entire Hopf sequence has ends
+$I=[2,3)$ and $K=[3,4)$. Let $w$ be the class of $(2,1)$
+and $k$ that of $(1,1,1)$. Then
+\[
+ H_3 w=[(1)],\qquad H_3 k=0,\qquad
+ \ell w=rw=k,\qquad (\beta,\gamma)=(1,0)
+\]
+in the bases $H_3w,k$.
+
+\begin{proof}
+The source in stem three has no words in filtrations zero and one.
+The complete calculation in the next two filtrations is
+\[
+\begin{array}{@{}cll@{}}
+\toprule
+ f & \text{basis of } C_3(3,f)&\text{differentials in order}\\
+\midrule
+ 2 &(1,2),\ (2,1)&(1,1,0),\ 0\\
+ 3 &(1,1,1),\ (1,2,0),\ (2,1,0)&0,\ (1,1,0,0),\ 0\\
+\bottomrule
+\end{array}
+\]
+There is no incoming word in filtration two. The only incoming
+word in filtration three is $(2,2)$, with
+\[
+ d(2,2)=(1,1,1)+(2,1,0).
+\]
+Thus the two homology groups have bases $w$ and $k$.
+The group in filtration four and all higher groups vanish by
+Theorem~\ref{full}. Deleting the initial two of $(2,1)$ gives a nonzero
+class since $(1)$ is a cycle in $C_5$ and has no incoming word.
+The left product straightens to $(1,1,1)$ and the right product is
+$(2,1,0)$. Their sum is the displayed boundary, giving the two
+coordinates.
+\end{proof}
+
+\hd{What has to be observed?}
+Over all abstract extensions of these ends the obstruction to a right
+section is $\beta+\gamma$. Two unmixed tests or one arbitrary linear
+test are necessary and sufficient, as in \S6.1. In the fixed source
+the ends are already the full kernel and image. Only the class $(1,0)$
+occurs, so no further test is needed once the ambient action is known.
+The sequence admits neither a left nor a right section.
+
+\hd{One test on the four-sphere}
+Now take $N=4$ in the same stem. Prefixing $3$ is a chain section
+because $d\lambda_3=0$. Thus $E$ identifies the preceding $w,k$
+with a basis of the full kernel $K^\circ$ and $H_4$ maps onto the
+unit tower. Put $x=[(3)]$. Straightening gives $\ell x=w$ and
+$\ell w=rw=k$. Take $I=rI^\circ$ and $K=Fk$. The two sums of right modules
+\[
+ F[r](rx)\oplus Fk,\qquad F[r](rx+w)\oplus Fk
+\]
+both have these ends. Indeed their displayed generators map to the same
+birth of a free tail, and their left products are $k$ and $0$ respectively.
+Also $\ell k=rk=0$. The two top values exhaust the possibilities since
+$\bar I$ and $\bar K$ are lines in consecutive degrees. Thus exactly one
+test is needed to decide common splitting among the realizations.
+Enlarging $K$ to $K^\circ$ kills the first obstruction because $k=rw$.
+The distinction between a tail with the full kernel and the same tail
+with a smaller kernel will recur in \S9.
+
+\newpage
+\subsect{7.5. A right section detected by one top value}
+On $S^8$ in stem ten take
+\[
+ a=[(7,1,1,1)],\qquad c=[(2,2,3,3)],\qquad
+ v=H_8a,\qquad z=rc.
+\]
+In source filtration $v$ has degree four and $z$ has degree five.
+Prescribe $I=Fv$ and $K=Fz$. Both are lines killed by $r$. Among
+realizations of these ends, one top test is necessary and sufficient
+to decide whether a right section exists.
+
+\begin{proof}
+Write $A,C,V,Z$ for the words representing $a,c,v,z$, respectively.
+Thus $V=(1,1,1)$ and $Z=(2,2,3,3,0)$. Direct differentiation gives
+$dA=dC=0$, and $H_8C=0$. To see that $v$ and $z$ are nonzero,
+sum coefficients modulo two on the following supports, respectively.
+In these lists a string of digits denotes a word.
+\[
+\begin{aligned}
+ D_v={}&\{111,210,300\},\\
+ D_z={}&\{11224,11233,12331,22231,22321,22330,\\
+        &\hspace{1.4em}23311,23410,43111,43210,43300\}.
+\end{aligned}
+\]
+Each functional takes value one on the indicated word and zero on
+each incoming differential. The finite test for the latter assertion
+is to differentiate each admissible word in $C_{15}(4,2)$ or
+$C_8(11,4)$, respectively, and count the terms in the support
+after straightening. The script checks every parity. Independently,
+adjoining $V$ and $Z$ to the corresponding boundary matrices raises
+their ranks from $2$ to $3$ and from $45$ to $46$.
+
+The other required identities have short primitives in $C_8$.
+With the same convention for words they are
+\[
+\begin{aligned}
+ RA       &=d(7112),\\
+ LA+RC    &=d(4322+4430+6122+6230),\\
+ LC+RC    &=d(2234+2243),\\
+ R^2 C    &=d(11234+11243+22340+22430).
+\end{aligned}
+\]
+Consequently $ra=0$, $\ell a=\ell c=rc=z$ and $rz=0$.
+It follows that $rv=H_8ra=0$ and $\ell z=r\ell c=0$.
+
+The two planes spanned by $z$ and the indicated lift are therefore
+stable under both actions. They have the prescribed kernel and image.
+In the bases $v,z$ we obtain
+\[
+\begin{array}{@{}lcccccl@{}}
+\toprule
+ w& \ell w & rw & Tw & \beta & \gamma &\text{right section}\\
+\midrule
+ a   & z & 0 & z & 1 & 1 & \text{yes}\\
+ a+c & 0 & z & z & 0 & 1 & \text{no}\\
+\bottomrule
+\end{array}
+\]
+No change of lift by $z$ alters these values. By Proposition C every
+realization has this same $\gamma$. Both possible values of $\beta$
+occur, and right splitting is equivalent to $\beta=1$.
+\end{proof}
+
+\noindent
+Here $z\in rK^\circ$ since $H_8c=0$, whereas $rK=0$. Thus
+$\dim\mathcal L=1$ and $\mathcal L\cap\Strict_\beta=0$.
+The example attains the positive bound of \S7.3 inside a single Hopf source.
+
+\newpage
+\sect{8. Which towers actually occur?}
+\begin{thm}\label{full}
+For fixed $N\ge1$, decompose each $M_N(s)$ into intervals for the right
+action. The only free intervals are the unit tower in stem zero and,
+for even $N$, one further tower in stem $N-1$. For $N\ge2$ the Hopf
+image has one free interval in stem $N-1$ if $N$ is even and no
+others. All its remaining intervals are finite. For $s\ge0$,
+\[
+ \dim_F M_N(s)_f=
+ \begin{cases}
+ 1 & s=0\text{ or }(N\text{ even and }s=N-1),\\
+ 0 & \text{otherwise}
+ \end{cases}
+ \qquad(f\ge s+1).
+\]
+In that range $r$ is an isomorphism to the next filtration.
+\end{thm}
+\begin{proof}
+A zero forces all later indices to vanish. Thus appending zero is a
+bijection of word bases in stem $s$ from length $f$ to $f+1$ for
+$f\ge s$. For $f\ge s+1$ it is bijective on the middle and outgoing
+spaces of the homology calculation. On incoming spaces
+\[
+ R:C_N(s+1,f-1)\longrightarrow C_N(s+1,f)
+\]
+it is bijective for $f\ge s+2$. At $f=s+1$ the only possible missing
+word is $(1,\ldots,1)$, which has zero differential. Since $R$ commutes
+with $d$, boundaries still correspond. Thus $r$ is bijective from
+$f=s+1$ on. The dimension there counts free intervals.
+
+Let $M_N^\st(s)$ be the direct limit along $r$. The long exact homology sequence passes to
+this limit by exactness of filtered colimits of vector spaces. Fixed filtration shifts
+disappear since every tail is cofinal. The unit tower survives because every word of stem
+one is $(1,0,\dots,0)$ and has differential zero. Also $M_1$ consists solely of the unit
+tower.
+
+Induct on $s>0$, and for this $s$ increase $N$ from $2$. If $N$ is even, the target
+$M_{2N-1}^\st(s-N+1)$ is zero by induction or negative stem unless $s=N-1$. If $N$ is odd
+the stable image vanishes by $rI=0$. Consequently the only possible new source of classes is
+$N=s+1$ even. Before that step the group is zero by exactness at $M_N^\st(s)$, since it is
+an image of the preceding zero group. For even $s$ this proves vanishing throughout.
+
+For odd $s$, put $n=s+1$. On target stem zero, $H_nU=\ell_{2n-1}=r$ by (8), an isomorphism
+in the limit. Hence $H_n$ is onto there and injective since $M_{n-1}^\st(s)=0$. The
+resulting one-dimensional group is generated by the image of $U=\partial_{n+1}E^2$. Exactness gives
+$EU=0$. Thus the map into $M_{n+1}^\st(s)$ is zero, and the Hopf image at $n+1$ vanishes as
+well. Exactness forces $M_{n+1}^\st(s)=0$. Thereafter no new classes can enter. This
+completes the induction.
+\end{proof}
+
+\noindent
+The bound is sharp among uniform integer bounds $f\ge s+c$.
+At $N=3$, $s=f=1$, the class $[\lambda_1]$ is nonzero but
+$r[\lambda_1]=[d\lambda_2]=0$ in $C_3$ homology.
+
+The stable image counts the free intervals in $I$ by exactness of the direct limit.
+In stem $N-1$ the target is the unit tower. Any nonzero graded submodule is a
+single tail, so the free image there is intrinsic.
+
+\hd{Computing the full report}
+For $N\ge2$ put $b=s+1$. At $f=b$ the target has filtration
+$b-1\ge(s-m)+1$ or negative stem. The commuting squares give
+isomorphisms on $I,K$ from $b$ on. All tops occur through $b$ and
+all socles below it. Hence homology and maps through $b$ suffice.
+At a birth in degree $b$ the value of $\beta$ lies in $\bar K_{b+1}=0$.
+The computation of homology at $b$ still uses the outgoing differential
+to filtration $b+1$. Every string surviving at $b$ continues freely.
+
+\newpage
+\sect{9. The class of the infinite Hopf tower}
+\begin{thm}\label{beta}
+Let $N\ge2$ be even, $m=N-1$, and let $1$ denote the target unit. In stem $m$ the full Hopf
+image, its generator lift and the class of (1) are as follows. The submodule notation in the
+second column uses target filtration.
+\[
+\begin{array}{@{}llll@{}}
+\toprule
+ N & I\subseteq F[r]1 & w & \beta\text{ on the birth}\\
+\midrule
+ 2 & F[r]1 & [\lambda_1] &0\\
+ 2^a,\ a\ge2 & F[r]1 & [\lambda_m] &
+                 \overline{[\lambda_0\lambda_m]}\ne0\\
+ \text{other even }N & rF[r]1 & [d\lambda_N]\text{ in }C_N &0\\
+\bottomrule
+\end{array}
+\]
+The source birth is in filtration one in the first two rows and two in the last. All three
+have a right section. A common section exists precisely in the first and third rows.
+\end{thm}
+\begin{proof}
+The only possible lift of the unit in filtration one is $\lambda_m$. It is a cycle exactly
+when $N$ is a power of two. Indeed $\binom{m-j}{j}$ is odd precisely when the bits of $j$
+occur in $m-j$, by factoring $(1+t)^{m-j}$ into binary powers over $F$. For $N=2^a$ the two
+bit patterns are complementary within $a$ bits. Otherwise $j=2^{\nu_2(N)}$ satisfies $2j\le
+m$ and $m-j\equiv-1\bmod 2j$, giving a nonzero term among distinct admissible pairs.
+
+For every even $N$, $d\lambda_N$ lies in $C_N$, is a cycle there and maps to $\lambda_0$.
+The term with $j=1$ has odd coefficient and only that term starts with $m$. The primitive
+$\lambda_N$ lies outside $C_N$. Thus the image contains $r1$ and the stated alternatives
+exhaust the possible births. When this is the first lift,
+\[
+ L(d\lambda_N)=d(L\lambda_N),\qquad L\lambda_N\in C_N
+\]
+by the lowering identity $LC_{N+1}\subset C_N$. Hence its $\beta$ vanishes.
+
+For the unit lift, $K_1=0$ in stem $m$ and $C_N(m+1,1)=0$. Thus no boundary or element of
+$rK_1$ can remove a nonzero $L\lambda_m$. The relation $\lambda_0\lambda_1=0$ gives the
+first row. For $m\ge3$ the straightening
+\[
+ \lambda_0\lambda_m=\sum_{0\le2k<m-1}
+ \binom{m-2-k}{k}\lambda_{m-1-k}\lambda_{1+k}
+\]
+contains the admissible pair $(m-1,1)$ exactly once. This proves the remaining value. The
+free-interval calculation finishes the proof.
+\end{proof}
+
+\noindent
+The pullback along $r^k I\hookrightarrow I$ for $k\ge1$ keeps $K$ fixed. It has zero class
+since the inclusion induces zero on tops and the tail has zero socle. For $N=2^a\ge4$ the
+full sequence in stem $m$ therefore has no left section even though its restriction to the
+first proper tail has a common section. In the zero rows other stems still require their own
+tests. These assertions concern algebraic $E_2$, with no inference about later differentials
+or homotopy groups.
+
+\hd{Prescribing the kernel}
+Let $u:I\hookrightarrow I^\circ$ include the free image itself or a
+nonzero tail. Fix $K\subseteq K^\circ$. By Proposition C, a realization with
+a common section exists exactly when $\beta^\circ\bar u=0$.
+Indeed this is precisely the condition for the zero class to occur,
+since $I[r]=0$. In this case the realized classes form the space
+$\mathcal L$ of \S7.3. Deciding common splitting requires
+$\dim\mathcal L$ top tests in the worst case, by the kernel argument
+at zero. Right splitting requires none.
+
+\newpage
+\sect{10. Reproduction and scope}
+Run the accompanying standard-library script from \texttt{tex/HopfTowers} with Python 3.10
+or later. It needs no network access, chart data or external packages.
+\begin{verbatim}
+python3 -I check.py > replay.txt
+diff -u results.txt replay.txt
+\end{verbatim}
+\noindent
+The recorded run used Python 3.12.16. These checks have finite ranges.
+
+\hd{Fixed ends}
+For every pair of $2\times2$ matrices $r_I,r_K$ over $F$, the script constructs all
+candidate $4\times4$ action matrices and tests the relations directly. It compares full sets
+of triangular changes with invariant fibres, checks addition on ordered pairs of orbits and
+changes one end at a time along every intertwiner to or from another two-dimensional module.
+It tries all $16$ linear sections per representative and verifies the kernels and image in
+the exact sequence of \S6.1.
+\begin{center}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Family & Presentations & Orbits & Left & Right & Common\\
+\midrule
+All $256$ operator pairs & 6496 & 1024 & 406 & 406 & 256\\
+Mixed graded example & 512 & 128 & 2 & 16 & 1\\
+\bottomrule
+\end{tabular}
+\end{center}
+\noindent
+Section columns count orbits admitting that type of section. There were $97\,472$ changes of
+ends and $71\,596$ additions in the first row. The second row uses
+\[
+ I=[0,\infty)\oplus[0,2),\quad
+ K=[0,\infty)\oplus[1,3)\oplus[1,4)\oplus[1,\infty).
+\]
+The script records free translates by the defining rule $w_i=r^iw_0$, with no artificial
+terminal relation. On the free summand a corrected initial lift killed by $\ell$ supplies
+all its left-linear translates.
+
+\hd{Splitting}
+The cyclic tests use lengths $1\le d\le8$, target lengths $1$ through $9$ or infinity, and
+target births $-9$ through $10$. Of $2164$ compatible presentations, $2076$ admit right
+sections. Direct propagation agrees with (6). For Example \ref{bad} truncated to branches
+$1,\ldots,n$, $1\le n\le12$, the script enumerates first roots extendible to depth $d$,
+finding $2^{n-d}$ for $1\le d\le n$ and zero for $d=n+1$.
+
+\hd{Reports in the mixed example}
+Write the top values at the free and finite births as $x,y\in F^3$,
+using the last three target intervals in the displayed order.
+The single socle value $z\in F$ belongs to the length-two target.
+Right splitting requires $y=(z,0,0)$ and leaves $x$ arbitrary.
+The subspaces $\Strict,\RS,\Weak$ have sizes $8,16,32$, respectively.
+The minimum is four unmixed tests ($y_1,y_2,y_3,z$), or three linear
+tests ($y_1+z,y_2,y_3$).
+
+There are $22$ distinct nonzero unmixed tests. The three nonzero
+top inputs each admit seven nonzero functionals and there is one
+nonzero socle test. Intersecting their kernels in all possible ways
+gives $2180$ distinct kernels, of which $16$ decide right splitting.
+The calculation compares them with the classes found by solving the
+section equations directly. For the one-step example of \S6.1, the
+script compares decoders and lifts for all $16$ maps of the four classes
+to $F$ and all four subsets of the two nonconstant tests.
+
+\newpage
+\subsect{10.1. Checks in the lambda algebra}
+For $2\le N\le15$, $0\le s\le8$ and $0\le f\le3$, the script checks
+the chain identities in \S7 on $1205$ source words and $1355$ target
+words. The calculation on target words uses the commutator of
+prefixing $N$ with the differential, so it includes noncycles.
+
+For $1\le N\le10$ and $0\le s\le9$ the script generates the word
+bases, straightens pairs, differentiates and eliminates binary columns.
+It compares differentials before and after appending zero.
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Filtration & Groups & Incoming columns & Extra incoming words of length $f$\\
+\midrule
+$s+1$ & 100 & 4214 & 90\\
+$s+2,\ s+3$ & 200 & 8608 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+\noindent
+Every incoming column maps to zero under the next differential.
+At the first filtration the comparison uses word labels, since the missing
+word need not occupy the last column. In each of the $90$ exceptional
+cases the extra column is zero.
+
+In stem three the script checks the bases and products on $S^3$ and the
+two left products modulo boundaries on $S^4$. For $S^8$ it checks the
+primitives, both functionals and the ranks in \S7.5. It also checks
+every even $N$ through $32$ in Theorem~\ref{beta},
+including the primitive in the non-power case. The nonzero $\beta$
+values occur at $4,8,16,32$. For $N=6$, for instance, $\lambda_5$ fails
+to be a cycle because $d\lambda_5=(3,1)$. The length-two lift
+$(5,0)+(3,2)$ is a cycle since each term has differential $(3,1,0)$.
+It maps to $(0)$, and its left product is a boundary in $C_6$.
+
+\hd{Realizations with prescribed ends}
+As a finite test of Proposition C, take $I=[0,1)$ and ambient kernel
+$[0,2)^{\oplus2}\oplus[1,2)$. For each of the $64$ pairs of values of
+$\ell w,Tw$ on a fixed lift, the script tries all $33$ graded kernel
+submodules. It enumerates lifts, compares the realized classes with
+the two coordinate equations and minimizes the number of tests directly.
+Among $2112$ cases, $1212$ have no realization. Of the rest, $588$, $264$
+and $48$ require respectively zero, one and two tests for right splitting.
+These are abstract modules.
+
+\hd{Scope of the computation}
+The interval and compactness arguments in \S\S3--6, the induction in
+\S8 and the parity argument in \S9 prove the unbounded statements.
+The finite calculations check the formulas within the ranges given.
+In particular a finite collection of compatible roots does not prove
+the existence of an infinite branch.
+
+\hd{Sources}
+The \href{\baseurl\rev/docs/development/Gemini4-Nano-Batch14.md}{Batch 14 assignment, \S3}
+poses the finite flag problem. Here the target module may be arbitrary
+when the source is a sum of intervals. The unbounded example explains
+the additional condition (7). The observation datum and the two decoder
+bijections in \S2.1 are the set-theoretic case of Reflexive Mathematics.
+Sections 6.1--6.3 use them to compare the obstruction with the readings
+that decide it.
+
+\smallskip\noindent
+The accompanying \texttt{README.md} links the
+\href{\baseurl\pin/docs/development/Gemini4-Nano-Batch13-Report.md}{Batch 13 report},
+the \href{\baseurl\rev/docs/development/Gemini4-Nano-Batch13-Review.md}{review}
+and the guide at fixed revisions. It gives the build and replay commands.
+\end{document}
