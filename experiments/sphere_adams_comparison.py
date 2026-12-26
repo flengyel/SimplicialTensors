@@ -304,6 +304,7 @@ class S14ModuleResult:
     small_homology_parity_checks: int
     direct_products: S14DirectProductWitnesses
     lift_diagnostics: tuple[tuple[tuple[int, ...], tuple[int, ...], tuple[int, ...]], ...] = ()
+    primitive_w_r2b: frozenset[tuple[int, ...]] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -3258,20 +3259,40 @@ def verify_s14_module_full() -> S14ModuleResult:
         )
         derivation_primitives[label] = dv
 
-    # Check translates via commutation and both L, R on the last class R^2 p (no truncation assumption at f=9!).
+    # Verify all 10 supplementary inventory primitives (sphere, bidegree, and exact boundary).
+    _validate_bidegree_chain(w69, 15, 34, 5, label="W in C_15(34,5)")
+    _require(lambda_differential(w69) == right_h0(REP_S15_B, 2), "dW != R^2 B")
+    _validate_bidegree_chain(BATCH10_PRIMITIVE_Q, 27, 21, 4, label="Q in C_27(21,4)")
     _require(
-        lambda_differential(right_h0(derivation_primitives["A"], 1))
-        == (left_h0(ra) ^ r2a),
+        lambda_differential(BATCH10_PRIMITIVE_Q) == (left_h0(REP_G27) ^ right_h0(REP_G27, 1)),
+        "dQ != L_0 G + RG",
+    )
+    _validate_bidegree_chain(direct.dg_plus_q_primitive, 27, 22, 3, label="prim(DG+Q) in C_27(22,3)")
+    _require(lambda_differential(direct.dg_plus_q_primitive) == direct.dg_plus_q, "d(prim(DG+Q)) != DG + Q")
+    r_dg = right_h0(direct.dg_chain, 1)
+    _validate_bidegree_chain(r_dg, 27, 21, 5, label="R DG in C_27(21,5)")
+    _require(
+        lambda_differential(r_dg) == (right_h0(left_h0(REP_G27), 1) ^ right_h0(REP_G27, 2)),
+        "d(R DG) != R L_0 G + R^2 G",
+    )
+
+    # Check translates via commutation and both L, R on the last class R^2 p (no truncation assumption at f=9!).
+    r_da = right_h0(derivation_primitives["A"], 1)
+    _validate_bidegree_chain(r_da, 14, 34, 5, label="R DA in C_14(34,5)")
+    _require(
+        lambda_differential(r_da) == (left_h0(ra) ^ r2a),
         "d(R DA) != L(RA) + R^2 A",
     )
+    r2_da = right_h0(derivation_primitives["A"], 2)
+    _validate_bidegree_chain(r2_da, 14, 34, 6, label="R^2 DA in C_14(34,6)")
     _require(
-        lambda_differential(right_h0(derivation_primitives["A"], 2))
-        == (left_h0(r2a) ^ r3a),
+        lambda_differential(r2_da) == (left_h0(r2a) ^ r3a),
         "d(R^2 DA) != L(R^2 A) + R^3 A",
     )
+    r_dc = right_h0(derivation_primitives["c"], 1)
+    _validate_bidegree_chain(r_dc, 14, 34, 7, label="R Dc in C_14(34,7)")
     _require(
-        lambda_differential(right_h0(derivation_primitives["c"], 1))
-        == (left_h0(rc) ^ r2c),
+        lambda_differential(r_dc) == (left_h0(rc) ^ r2c),
         "d(R Dc) != L(Rc) + R^2 c",
     )
     _require(
@@ -3282,16 +3303,22 @@ def verify_s14_module_full() -> S14ModuleResult:
         lambda_differential(right_h0(direct.j15_g_chain, 2)) == left_h0(r2p),
         "d(R^2 J_15 G) != L(R^2 p)",
     )
+    db_plus_prim_rb = derivation_primitives["b"] ^ prim_rb
+    _validate_bidegree_chain(db_plus_prim_rb, 14, 34, 7, label="Db + prim_rb in C_14(34,7)")
     _require(
-        lambda_differential(derivation_primitives["b"] ^ prim_rb) == left_h0(cycle_b),
+        lambda_differential(db_plus_prim_rb) == left_h0(cycle_b),
         "d(Db + prim_rb) != L(b)",
     )
+    dz_plus_v = derivation_primitives["Z"] ^ v_chain
+    _validate_bidegree_chain(dz_plus_v, 14, 34, 5, label="DZ + V in C_14(34,5)")
     _require(
-        lambda_differential(derivation_primitives["Z"] ^ v_chain) == left_h0(z_cyc),
+        lambda_differential(dz_plus_v) == left_h0(z_cyc),
         "d(DZ + V) != L(Z)",
     )
+    r2da_plus_prim_r3a = r2_da ^ prim_r3a
+    _validate_bidegree_chain(r2da_plus_prim_r3a, 14, 34, 6, label="R^2 DA + prim_r3a in C_14(34,6)")
     _require(
-        lambda_differential(right_h0(derivation_primitives["A"], 2) ^ prim_r3a) == left_h0(r2a),
+        lambda_differential(r2da_plus_prim_r3a) == left_h0(r2a),
         "d(R^2 DA + prim_r3a) != L(R^2 A)",
     )
 
@@ -3559,6 +3586,7 @@ def verify_s14_module_full() -> S14ModuleResult:
         small_homology_parity_checks=parity_checks,
         direct_products=direct,
         lift_diagnostics=tuple(lift_diagnostics),
+        primitive_w_r2b=w69,
     )
 
 
@@ -4348,6 +4376,34 @@ def format_s14_module_report(mod: S14ModuleResult) -> str:
     )
     for cand, lw, r2w in mod.lift_diagnostics:
         lines.append(f"    w={list(cand)}: l(w)={list(lw)}, r^2(w)={list(r2w)}")
+    # Complete supplementary primitive inventory (Batch 14 §2.5), keeping all prior lines intact.
+    w69 = mod.primitive_w_r2b
+    r_dg = right_h0(d.dg_chain, 1) if d.dg_chain else frozenset()
+    da = mod.derivation_primitives.get("A", frozenset())
+    dz = mod.derivation_primitives.get("Z", frozenset())
+    dc = mod.derivation_primitives.get("c", frozenset())
+    db = mod.derivation_primitives.get("b", frozenset())
+    r_da = right_h0(da, 1) if da else frozenset()
+    r2_da = right_h0(da, 2) if da else frozenset()
+    r_dc = right_h0(dc, 1) if dc else frozenset()
+    db_plus_prim_rb = db ^ mod.primitive_rb
+    dz_plus_v = dz ^ mod.primitive_v_rz
+    r2da_plus_prim_r3a = r2_da ^ mod.primitive_r3a
+    lines.extend(
+        [
+            "  Supplementary verified primitive inventory (sphere, bidegree, boundary, sorted support):",
+            f"    W in C_15(34,5) with dW = R^2 B ({len(w69)} terms): {sorted(w69)}",
+            f"    Q in C_27(21,4) with dQ = L_0 G + RG ({len(BATCH10_PRIMITIVE_Q)} terms): {sorted(BATCH10_PRIMITIVE_Q)}",
+            f"    Primitive for DG + Q in C_27(22,3) with d(prim) = DG + Q ({len(d.dg_plus_q_primitive)} terms): {sorted(d.dg_plus_q_primitive)}",
+            f"    R DG in C_27(21,5) with d(R DG) = R L_0 G + R^2 G ({len(r_dg)} terms): {sorted(r_dg)}",
+            f"    R DA in C_14(34,5) with d(R DA) = L_0(RA) + R^2 A ({len(r_da)} terms): {sorted(r_da)}",
+            f"    R^2 DA in C_14(34,6) with d(R^2 DA) = L_0(R^2 A) + R^3 A ({len(r2_da)} terms): {sorted(r2_da)}",
+            f"    R Dc in C_14(34,7) with d(R Dc) = L_0(Rc) + R^2 c ({len(r_dc)} terms): {sorted(r_dc)}",
+            f"    Db + prim_Rb in C_14(34,7) with d(Db + prim_Rb) = L_0 b ({len(db_plus_prim_rb)} terms): {sorted(db_plus_prim_rb)}",
+            f"    DZ + V in C_14(34,5) with d(DZ + V) = L_0 Z ({len(dz_plus_v)} terms): {sorted(dz_plus_v)}",
+            f"    R^2 DA + prim_R3A in C_14(34,6) with d(R^2 DA + prim_R3A) = L_0(R^2 A) ({len(r2da_plus_prim_r3a)} terms): {sorted(r2da_plus_prim_r3a)}",
+        ]
+    )
     return "\n".join(lines)
 
 
@@ -4841,33 +4897,126 @@ def build_cyclic_extension_matrices(
     return left_t, right_t, q_mat, r_i
 
 
+def validate_extension_matrices(
+    left_v: Iterable[Iterable[int]],
+    right_v: Iterable[Iterable[int]],
+    q_mat: Iterable[Iterable[int]],
+    r_i: Iterable[Iterable[int]],
+    *,
+    degrees_v: Iterable[int] | None = None,
+    degrees_i: Iterable[int] | None = None,
+) -> tuple[
+    tuple[tuple[int, ...], ...],
+    tuple[tuple[int, ...], ...],
+    tuple[tuple[int, ...], ...],
+    tuple[tuple[int, ...], ...],
+    tuple[tuple[int, ...], ...],
+    tuple[int, ...] | None,
+    tuple[int, ...] | None,
+]:
+    """Validate matrices, A-extension relations (including zero spaces), and optional gradings before use."""
+    left_rows = tuple(tuple(row) for row in left_v)
+    right_rows = tuple(tuple(row) for row in right_v)
+    q_rows = tuple(tuple(row) for row in q_mat)
+    ri_rows = tuple(tuple(row) for row in r_i)
+
+    dim_v = len(left_rows)
+    dim_i = len(ri_rows)
+    if len(right_rows) != dim_v:
+        raise ValueError(f"right_v must have {dim_v} rows matching left_v, got {len(right_rows)}")
+    if len(q_rows) != dim_i:
+        raise ValueError(f"q_mat must have {dim_i} rows matching r_i, got {len(q_rows)}")
+
+    l_v = _gf2_validate_bit_mat(left_rows, dim_v, dim_v, label="left_v")
+    r_v = _gf2_validate_bit_mat(right_rows, dim_v, dim_v, label="right_v")
+    q = _gf2_validate_bit_mat(q_rows, dim_i, dim_v, label="q_mat")
+    ri = _gf2_validate_bit_mat(ri_rows, dim_i, dim_i, label="r_i")
+
+    if _gf2_dense_rank(q) != dim_i:
+        raise ValueError(
+            f"Quotient map q is not surjective: rank(q)={_gf2_dense_rank(q)} != dim(I)={dim_i}"
+        )
+
+    deg_v_out: tuple[int, ...] | None = None
+    deg_i_out: tuple[int, ...] | None = None
+    if degrees_v is not None or degrees_i is not None:
+        if degrees_v is None or degrees_i is None:
+            raise ValueError("degrees_v and degrees_i must both be provided when grading is specified")
+        deg_v_out = tuple(degrees_v)
+        deg_i_out = tuple(degrees_i)
+        if len(deg_v_out) != dim_v or len(deg_i_out) != dim_i:
+            raise ValueError(
+                f"degrees_v (len {len(deg_v_out)}) and degrees_i (len {len(deg_i_out)}) "
+                f"must match dim_v={dim_v} and dim_i={dim_i}"
+            )
+        for idx, deg in enumerate(deg_v_out):
+            if type(deg) is not int:
+                raise ValueError(f"degrees_v[{idx}] must be an exact int, got {deg!r}")
+        for idx, deg in enumerate(deg_i_out):
+            if type(deg) is not int:
+                raise ValueError(f"degrees_i[{idx}] must be an exact int, got {deg!r}")
+        for row in range(dim_i):
+            for col in range(dim_v):
+                if q[row][col] and deg_i_out[row] != deg_v_out[col]:
+                    raise ValueError(
+                        f"Quotient map q is not degree 0 at ({row}, {col}): "
+                        f"deg_I={deg_i_out[row]} != deg_V={deg_v_out[col]}"
+                    )
+        for row in range(dim_v):
+            for col in range(dim_v):
+                if l_v[row][col] and deg_v_out[row] != deg_v_out[col] + 1:
+                    raise ValueError(
+                        f"Left action l_V is not degree 1 at ({row}, {col}): "
+                        f"deg_out={deg_v_out[row]} != deg_in+1={deg_v_out[col] + 1}"
+                    )
+                if r_v[row][col] and deg_v_out[row] != deg_v_out[col] + 1:
+                    raise ValueError(
+                        f"Right action r_V is not degree 1 at ({row}, {col}): "
+                        f"deg_out={deg_v_out[row]} != deg_in+1={deg_v_out[col] + 1}"
+                    )
+        for row in range(dim_i):
+            for col in range(dim_i):
+                if ri[row][col] and deg_i_out[row] != deg_i_out[col] + 1:
+                    raise ValueError(
+                        f"Quotient action r_I is not degree 1 at ({row}, {col}): "
+                        f"deg_out={deg_i_out[row]} != deg_in+1={deg_i_out[col] + 1}"
+                    )
+
+    if _gf2_mat_mul(l_v, r_v, cols=dim_v) != _gf2_mat_mul(r_v, l_v, cols=dim_v):
+        raise ValueError("Extension V violates commutation l_V r_V = r_V l_V")
+    if _gf2_mat_mul(l_v, l_v, cols=dim_v) != _gf2_mat_mul(l_v, r_v, cols=dim_v):
+        raise ValueError("Extension V violates algebra relation l_V^2 = l_V r_V")
+    zero_iv = tuple(tuple(0 for _ in range(dim_v)) for _ in range(dim_i))
+    if _gf2_mat_mul(q, l_v, cols=dim_v) != zero_iv:
+        raise ValueError("Induced left action on I is not zero (q l_V != 0)")
+    if _gf2_mat_mul(q, r_v, cols=dim_v) != _gf2_mat_mul(ri, q, cols=dim_v):
+        raise ValueError("Quotient map q is not right-linear (q r_V != r_I q)")
+
+    k_basis = _gf2_nullspace_basis(q, dim_v)
+    if len(k_basis) + dim_i != dim_v:
+        raise ValueError("Rank-nullity mismatch for q")
+    for kv in k_basis:
+        if _gf2_mat_vec(l_v, kv) != _gf2_mat_vec(r_v, kv):
+            raise ValueError("Left and right actions disagree on kernel K = ker(q)")
+    return l_v, r_v, q, ri, k_basis, deg_v_out, deg_i_out
+
+
 def compute_extension_invariants_matrix(
     left_v: tuple[tuple[int, ...], ...],
     right_v: tuple[tuple[int, ...], ...],
     q_mat: tuple[tuple[int, ...], ...],
     r_i: tuple[tuple[int, ...], ...],
+    *,
+    degrees_v: tuple[int, ...] | None = None,
+    degrees_i: tuple[int, ...] | None = None,
 ) -> ExtensionInvariants:
     """Compute exact matrices of beta: I/rI -> K/rK and gamma: I[r] -> K[r] from extension matrices."""
-    dim_v = len(left_v)
-    dim_i = len(q_mat)
-    l_v = _gf2_validate_bit_mat(left_v, dim_v, dim_v, label="left_v")
-    r_v = _gf2_validate_bit_mat(right_v, dim_v, dim_v, label="right_v")
-    q = _gf2_validate_bit_mat(q_mat, dim_i, dim_v, label="q_mat")
-    ri = _gf2_validate_bit_mat(r_i, dim_i, dim_i, label="r_i")
-
-    # Verify algebra axioms and exactness.
-    _require(_gf2_mat_mul(l_v, r_v) == _gf2_mat_mul(r_v, l_v), "V fails lr = rl")
-    _require(_gf2_mat_mul(l_v, l_v) == _gf2_mat_mul(l_v, r_v), "V fails l^2 = lr")
-    _require(_gf2_dense_rank(q) == dim_i, "Quotient map q is not surjective")
-    zero_iv = tuple(tuple(0 for _ in range(dim_v)) for _ in range(dim_i))
-    _require(_gf2_mat_mul(q, l_v) == zero_iv, "Induced left action on I is not zero (q l != 0)")
-    _require(_gf2_mat_mul(q, r_v) == _gf2_mat_mul(ri, q), "q is not right-linear (q r_V != r_I q)")
-
-    k_basis = _gf2_nullspace_basis(q, dim_v)
+    l_v, r_v, q, ri, k_basis, _, _ = validate_extension_matrices(
+        left_v, right_v, q_mat, r_i, degrees_v=degrees_v, degrees_i=degrees_i
+    )
+    dim_v = len(l_v)
+    dim_i = len(ri)
     dim_k = len(k_basis)
-    _require(dim_k + dim_i == dim_v, "Rank-nullity mismatch for q")
-    for kv in k_basis:
-        _require(_gf2_mat_vec(l_v, kv) == _gf2_mat_vec(r_v, kv), "l != r on K = ker(q)")
 
     rk_basis = _gf2_colspace_basis((_gf2_mat_vec(r_v, kv) for kv in k_basis), dim_v)
     k_mod_rk_reps = _gf2_quotient_basis(k_basis, rk_basis, dim_v)
@@ -4941,7 +5090,6 @@ def compute_extension_invariants_matrix(
         coords = _gf2_solve_coords(k_quot_full, lw, dim_v)
         _require(coords is not None, "l(w) did not land in K")
         col = coords[: len(k_mod_rk_reps)]
-        # Verify lift independence against every basis vector of K!
         for kv in k_basis:
             w2 = tuple(w[idx] ^ kv[idx] for idx in range(dim_v))
             lw2 = _gf2_mat_vec(l_v, w2)
@@ -4997,22 +5145,18 @@ def enumerate_all_section_maps(
 ) -> tuple[int, int, int, int, int]:
     """Enumerate ALL linear maps s: I -> V with q o s = id_I (independent of beta, gamma formulas).
 
+    Validates all matrices, extension axioms, and optional gradings BEFORE counting.
     Returns (possible_first_images, total_maps, left_linear_maps, right_linear_maps, simultaneous_maps).
     """
-    dim_v = len(left_v)
-    dim_i = len(q_mat)
-    l_v = _gf2_validate_bit_mat(left_v, dim_v, dim_v, label="left_v")
-    r_v = _gf2_validate_bit_mat(right_v, dim_v, dim_v, label="right_v")
-    q = _gf2_validate_bit_mat(q_mat, dim_i, dim_v, label="q_mat")
-    ri = _gf2_validate_bit_mat(r_i, dim_i, dim_i, label="r_i")
-    graded = degrees_v is not None or degrees_i is not None
-    if graded:
-        if degrees_v is None or degrees_i is None or len(degrees_v) != dim_v or len(degrees_i) != dim_i:
-            raise ValueError("degrees_v and degrees_i must both be provided with matching lengths")
-
-    # Build lift sets for each basis vector e_j of I.
-    k_basis = _gf2_nullspace_basis(q, dim_v)
+    l_v, r_v, q, ri, k_basis, deg_v, deg_i = validate_extension_matrices(
+        left_v, right_v, q_mat, r_i, degrees_v=degrees_v, degrees_i=degrees_i
+    )
+    dim_v = len(l_v)
+    dim_i = len(ri)
     dim_k = len(k_basis)
+    graded = deg_v is not None
+    if dim_i == 0:
+        return 1, 1, 1, 1, 1
     zero_v = (0,) * dim_v
 
     # Particular lifts for each basis vector of I.
@@ -5045,10 +5189,8 @@ def enumerate_all_section_maps(
             tcomb ^= pc
         part = tuple((tcomb >> idx) & 1 for idx in range(dim_v))
         if graded:
-            assert degrees_v is not None and degrees_i is not None
-            deg = degrees_i[j]
-            # Restrict to homogeneous lifts in degree deg.
-            # Generate all lifts part + k and keep those supported only on degree-deg coordinates.
+            assert deg_v is not None and deg_i is not None
+            deg = deg_i[j]
             opts: list[tuple[int, ...]] = []
             for mask in range(1 << dim_k):
                 cand = list(part)
@@ -5057,7 +5199,7 @@ def enumerate_all_section_maps(
                         kv = k_basis[bit_idx]
                         for c_idx in range(dim_v):
                             cand[c_idx] ^= kv[c_idx]
-                if all(cand[c_idx] == 0 or degrees_v[c_idx] == deg for c_idx in range(dim_v)):
+                if all(cand[c_idx] == 0 or deg_v[c_idx] == deg for c_idx in range(dim_v)):
                     opts.append(tuple(cand))
             lift_lists.append(opts)
         else:
@@ -5336,140 +5478,169 @@ SMALL_REALIZATION_SPECS = (
 )
 
 
-def verify_four_small_realizations() -> tuple[SmallRealizationWitness, ...]:
-    """Verify Batch 13 §5 four small realizations of all four 1-dim kernel/quotient extension classes."""
-    witnesses: list[SmallRealizationWitness] = []
-    seen_classes: set[tuple[int, int]] = set()
-    for (
+def verify_small_realization_spec(spec) -> SmallRealizationWitness:
+    """Verify one small realization: derive action/obstruction bits from detectors BEFORE checking expectations."""
+    (
         n,
         s,
         f,
         w_raw,
         c_raw,
         hw_raw,
-        (li, rj),
+        (li_exp, rj_exp),
         (beta_exp, gamma_exp),
         (exp_dims_f, exp_ranks_f),
         (exp_dims_f1, exp_ranks_f1),
-    ) in SMALL_REALIZATION_SPECS:
-        w_chain = _validate_bidegree_chain(w_raw, n, s, f, label=f"W in C_{n}({s},{f})")
-        c_chain = _validate_bidegree_chain(c_raw, n, s, f + 1, label=f"C in C_{n}({s},{f + 1})")
-        hw_chain = _validate_bidegree_chain(
-            hw_raw, 2 * n - 1, s - (n - 1), f - 1, label=f"H_{n}(W) in C_{2 * n - 1}({s - (n - 1)},{f - 1})"
-        )
-        _require(lambda_differential(w_chain) == frozenset(), f"W not a cycle at ({n},{s},{f})")
-        _require(lambda_differential(c_chain) == frozenset(), f"C not a cycle at ({n},{s},{f})")
-        _require(hopf_map(n, w_chain) == hw_chain, f"H_{n}(W) mismatch at ({n},{s},{f})")
-        _require(hopf_map(n, c_chain) == frozenset(), f"H_{n}(C) != 0 at ({n},{s},{f})")
+    ) = spec
+    for label, val in (
+        ("expected_lw", li_exp),
+        ("expected_rw", rj_exp),
+        ("expected_beta", beta_exp),
+        ("expected_gamma", gamma_exp),
+    ):
+        if type(val) is not int or val not in (0, 1):
+            raise ValueError(f"{label} must be an exact int bit 0/1, got {val!r}")
 
-        d0 = compute_lambda_e2(n, s, f)
-        d1_data = compute_lambda_e2(n, s, f + 1)
-        dims_f = (d0.source_dim, d0.middle_dim, d0.target_dim)
-        ranks_f = (d0.rank_in, d0.rank_out)
-        dims_f1 = (d1_data.source_dim, d1_data.middle_dim, d1_data.target_dim)
-        ranks_f1 = (d1_data.rank_in, d1_data.rank_out)
-        _require((dims_f, ranks_f) == (exp_dims_f, exp_ranks_f), f"Unexpected ({n},{s},{f}) dims/ranks")
-        _require((dims_f1, ranks_f1) == (exp_dims_f1, exp_ranks_f1), f"Unexpected ({n},{s},{f + 1}) dims/ranks")
-        _require(d0.dim_e2 == 1 and d1_data.dim_e2 == 1, f"Expected 1-dim groups at ({n},{s},{f}..{f + 1})")
-        _require(rank_with_extra_cycles(d0, [w_chain]) == d0.rank_in + 1, f"W failed aug rank at ({n},{s},{f})")
-        _require(rank_with_extra_cycles(d1_data, [c_chain]) == d1_data.rank_in + 1, f"C failed aug rank at ({n},{s},{f + 1})")
+    w_chain = _validate_bidegree_chain(w_raw, n, s, f, label=f"W in C_{n}({s},{f})")
+    c_chain = _validate_bidegree_chain(c_raw, n, s, f + 1, label=f"C in C_{n}({s},{f + 1})")
+    hw_chain = _validate_bidegree_chain(
+        hw_raw, 2 * n - 1, s - (n - 1), f - 1, label=f"H_{n}(W) in C_{2 * n - 1}({s - (n - 1)},{f - 1})"
+    )
+    _require(lambda_differential(w_chain) == frozenset(), f"W not a cycle at ({n},{s},{f})")
+    _require(lambda_differential(c_chain) == frozenset(), f"C not a cycle at ({n},{s},{f})")
+    _require(hopf_map(n, w_chain) == hw_chain, f"H_{n}(W) mismatch at ({n},{s},{f})")
+    _require(hopf_map(n, c_chain) == frozenset(), f"H_{n}(C) != 0 at ({n},{s},{f})")
 
-        # Target S^{2n-1} groups containing v and rv: dimensions 1 and 0 respectively.
-        tv0 = compute_lambda_e2(2 * n - 1, s - (n - 1), f - 1)
-        tv1 = compute_lambda_e2(2 * n - 1, s - (n - 1), f)
-        _require(tv0.dim_e2 == 1 and tv1.dim_e2 == 0, f"Unexpected target dims at ({n},{s},{f})")
-        _require(rank_with_extra_cycles(tv0, [hw_chain]) == tv0.rank_in + 1, f"H_{n}(W) failed target aug rank")
+    d0 = compute_lambda_e2(n, s, f)
+    d1_data = compute_lambda_e2(n, s, f + 1)
+    dims_f = (d0.source_dim, d0.middle_dim, d0.target_dim)
+    ranks_f = (d0.rank_in, d0.rank_out)
+    dims_f1 = (d1_data.source_dim, d1_data.middle_dim, d1_data.target_dim)
+    ranks_f1 = (d1_data.rank_in, d1_data.rank_out)
+    _require((dims_f, ranks_f) == (exp_dims_f, exp_ranks_f), f"Unexpected ({n},{s},{f}) dims/ranks")
+    _require((dims_f1, ranks_f1) == (exp_dims_f1, exp_ranks_f1), f"Unexpected ({n},{s},{f + 1}) dims/ranks")
+    _require(d0.dim_e2 == 1 and d1_data.dim_e2 == 1, f"Expected 1-dim groups at ({n},{s},{f}..{f + 1})")
+    _require(rank_with_extra_cycles(d0, [w_chain]) == d0.rank_in + 1, f"W failed aug rank at ({n},{s},{f})")
+    _require(rank_with_extra_cycles(d1_data, [c_chain]) == d1_data.rank_in + 1, f"C failed aug rank at ({n},{s},{f + 1})")
 
-        # Detectors verified independently against ALL original incoming columns.
-        det_w = compute_functional_witnesses(d0, [w_chain])[0]
-        det_c = compute_functional_witnesses(d1_data, [c_chain])[0]
-        det_v = compute_functional_witnesses(tv0, [hw_chain])[0]
-        verify_sparse_detector(n, s, f, det_w, w_chain, expected_value=1)
-        verify_sparse_detector(n, s, f + 1, det_c, c_chain, expected_value=1)
-        verify_sparse_detector(2 * n - 1, s - (n - 1), f - 1, det_v, hw_chain, expected_value=1)
+    # Target S^{2n-1} groups containing v and rv: dimensions 1 and 0 respectively.
+    tv0 = compute_lambda_e2(2 * n - 1, s - (n - 1), f - 1)
+    tv1 = compute_lambda_e2(2 * n - 1, s - (n - 1), f)
+    _require(tv0.dim_e2 == 1 and tv1.dim_e2 == 0, f"Unexpected target dims at ({n},{s},{f})")
+    _require(rank_with_extra_cycles(tv0, [hw_chain]) == tv0.rank_in + 1, f"H_{n}(W) failed target aug rank")
 
-        # Closure in f + 2: explicit primitives for LC and RC.
-        d2_data = compute_lambda_e2(n, s, f + 2)
-        prim_lc = find_boundary_primitive(d2_data, left_h0(c_chain))
-        prim_rc = find_boundary_primitive(d2_data, right_h0(c_chain, 1))
-        _require(prim_lc is not None and lambda_differential(prim_lc) == left_h0(c_chain), f"LC primitive failed at ({n},{s},{f})")
-        _require(prim_rc is not None and lambda_differential(prim_rc) == right_h0(c_chain, 1), f"RC primitive failed at ({n},{s},{f})")
+    # Detectors verified independently against ALL original incoming columns.
+    det_w = compute_functional_witnesses(d0, [w_chain])[0]
+    det_c = compute_functional_witnesses(d1_data, [c_chain])[0]
+    det_v = compute_functional_witnesses(tv0, [hw_chain])[0]
+    verify_sparse_detector(n, s, f, det_w, w_chain, expected_value=1)
+    verify_sparse_detector(n, s, f + 1, det_c, c_chain, expected_value=1)
+    verify_sparse_detector(2 * n - 1, s - (n - 1), f - 1, det_v, hw_chain, expected_value=1)
 
-        # Action primitives for LW + li*C and RW + rj*C (zero chain if equal on chains).
-        tgt_l = left_h0(w_chain) ^ (c_chain if li else frozenset())
-        tgt_r = right_h0(w_chain, 1) ^ (c_chain if rj else frozenset())
-        prim_lw = frozenset() if not tgt_l else find_boundary_primitive(d1_data, tgt_l)
-        prim_rw = frozenset() if not tgt_r else find_boundary_primitive(d1_data, tgt_r)
-        _require(prim_lw is not None and lambda_differential(prim_lw) == tgt_l, f"LW primitive failed at ({n},{s},{f})")
-        _require(prim_rw is not None and lambda_differential(prim_rw) == tgt_r, f"RW primitive failed at ({n},{s},{f})")
-        # Cross-check coefficients directly via det_c!
-        _require(len(det_c & left_h0(w_chain)) % 2 == li, f"det_c(LW) != {li}")
-        _require(len(det_c & right_h0(w_chain, 1)) % 2 == rj, f"det_c(RW) != {rj}")
+    # Closure in f + 2 (primitives lie in C_N(s+1, f+1), differentials in C_N(s, f+2)).
+    d2_data = compute_lambda_e2(n, s, f + 2)
+    prim_lc = find_boundary_primitive(d2_data, left_h0(c_chain))
+    prim_rc = find_boundary_primitive(d2_data, right_h0(c_chain, 1))
+    _require(prim_lc is not None and lambda_differential(prim_lc) == left_h0(c_chain), f"LC primitive failed at ({n},{s},{f})")
+    _require(prim_rc is not None and lambda_differential(prim_rc) == right_h0(c_chain, 1), f"RC primitive failed at ({n},{s},{f})")
 
-        # Explicit boundary comparing Theta_{N+1}(H_N W) to gamma*C.
-        th_hw = theta_map(n + 1, hw_chain)
-        tgt_th = th_hw ^ (c_chain if gamma_exp else frozenset())
-        prim_theta = frozenset() if not tgt_th else find_boundary_primitive(d1_data, tgt_th)
-        _require(prim_theta is not None and lambda_differential(prim_theta) == tgt_th, f"Theta boundary failed at ({n},{s},{f})")
-        _require(len(det_c & th_hw) % 2 == gamma_exp, f"det_c(Theta(HW)) != {gamma_exp}")
-        _require((li ^ rj) == gamma_exp and li == beta_exp, f"(beta, gamma) mismatch at ({n},{s},{f})")
+    # Derive action coefficients and Theta obstruction DIRECTLY by verified detector evaluation!
+    measured_lw = len(det_c & left_h0(w_chain)) % 2
+    measured_rw = len(det_c & right_h0(w_chain, 1)) % 2
+    th_hw = theta_map(n + 1, hw_chain)
+    measured_gamma = len(det_c & th_hw) % 2
 
-        # Build 2-dim A-module matrices on basis (k, w) and check §4 invariants vs direct section search!
-        left_2 = ((0, li), (0, 0))
-        right_2 = ((0, rj), (0, 0))
-        q_2 = ((0, 1),)
-        r_i_1 = ((0,),)
-        inv = compute_extension_invariants_matrix(left_2, right_2, q_2, r_i_1)
-        _require(inv.beta_matrix == ((beta_exp,),), f"Matrix beta mismatch at ({n},{s},{f})")
-        _require(inv.gamma_matrix == ((gamma_exp,),), f"Matrix gamma mismatch at ({n},{s},{f})")
-        counts_g = enumerate_all_section_maps(
-            left_2, right_2, q_2, r_i_1, degrees_v=(f + 1, f), degrees_i=(f,)
-        )
-        counts_u = enumerate_all_section_maps(left_2, right_2, q_2, r_i_1)
-        # Graded lift of v in deg f is unique (w itself); ungraded lifts are w and w+k (2 lifts).
-        _require(counts_g[0] == 1 and counts_g[1] == 1, f"Unexpected graded lift count at ({n},{s},{f})")
-        _require(counts_u[0] == 2 and counts_u[1] == 2, f"Unexpected ungraded lift count at ({n},{s},{f})")
-        _require((counts_g[2] > 0) == (beta_exp == 0) == (counts_u[2] > 0), f"Left section mismatch at ({n},{s},{f})")
-        _require((counts_g[3] > 0) == (rj == 0) == (counts_u[3] > 0), f"Right section mismatch at ({n},{s},{f})")
-        _require(
-            (counts_g[4] > 0) == (beta_exp == 0 and gamma_exp == 0) == (counts_u[4] > 0),
-            f"Simultaneous section mismatch at ({n},{s},{f})",
-        )
-        seen_classes.add((beta_exp, gamma_exp))
-        witnesses.append(
-            SmallRealizationWitness(
-                n=n,
-                stem=s,
-                filtration=f,
-                w_chain=w_chain,
-                c_chain=c_chain,
-                hw_chain=hw_chain,
-                lw_coeff=li,
-                rw_coeff=rj,
-                beta_bit=beta_exp,
-                gamma_bit=gamma_exp,
-                dims_f=dims_f,
-                ranks_f=ranks_f,
-                dims_f1=dims_f1,
-                ranks_f1=ranks_f1,
-                target_dims_0=(tv0.source_dim, tv0.middle_dim, tv0.target_dim),
-                target_ranks_0=(tv0.rank_in, tv0.rank_out),
-                target_dims_1=(tv1.source_dim, tv1.middle_dim, tv1.target_dim),
-                target_ranks_1=(tv1.rank_in, tv1.rank_out),
-                det_w=det_w,
-                det_c=det_c,
-                det_v=det_v,
-                prim_lw=prim_lw,
-                prim_rw=prim_rw,
-                prim_theta=prim_theta,
-                prim_lc=prim_lc,
-                prim_rc=prim_rc,
-                section_counts_graded=counts_g,
-                section_counts_ungraded=counts_u,
-            )
-        )
+    # Build and redifferentiate primitives from MEASURED values.
+    tgt_l = left_h0(w_chain) ^ (c_chain if measured_lw else frozenset())
+    tgt_r = right_h0(w_chain, 1) ^ (c_chain if measured_rw else frozenset())
+    prim_lw = frozenset() if not tgt_l else find_boundary_primitive(d1_data, tgt_l)
+    prim_rw = frozenset() if not tgt_r else find_boundary_primitive(d1_data, tgt_r)
+    _require(prim_lw is not None and lambda_differential(prim_lw) == tgt_l, f"LW primitive failed at ({n},{s},{f})")
+    _require(prim_rw is not None and lambda_differential(prim_rw) == tgt_r, f"RW primitive failed at ({n},{s},{f})")
+
+    tgt_th = th_hw ^ (c_chain if measured_gamma else frozenset())
+    prim_theta = frozenset() if not tgt_th else find_boundary_primitive(d1_data, tgt_th)
+    _require(prim_theta is not None and lambda_differential(prim_theta) == tgt_th, f"Theta boundary failed at ({n},{s},{f})")
+
+    # Build 2-dim A-module matrices from MEASURED action coefficients and compute invariants.
+    left_2 = ((0, measured_lw), (0, 0))
+    right_2 = ((0, measured_rw), (0, 0))
+    q_2 = ((0, 1),)
+    r_i_1 = ((0,),)
+    inv = compute_extension_invariants_matrix(
+        left_2, right_2, q_2, r_i_1, degrees_v=(f + 1, f), degrees_i=(f,)
+    )
+    measured_beta = inv.beta_matrix[0][0]
+    measured_gamma_mat = inv.gamma_matrix[0][0]
+    _require(
+        measured_gamma_mat == measured_gamma,
+        f"Matrix gamma={measured_gamma_mat} disagrees with Theta detector gamma={measured_gamma} at ({n},{s},{f})",
+    )
+
+    # Compare measured values against expectations separately with specific diagnostics!
+    _require(
+        (measured_lw, measured_rw) == (li_exp, rj_exp),
+        f"Measured action (lw, rw) = {(measured_lw, measured_rw)} != expected {(li_exp, rj_exp)} at ({n},{s},{f})",
+    )
+    _require(
+        measured_beta == beta_exp,
+        f"Measured beta = {measured_beta} != expected {beta_exp} at ({n},{s},{f})",
+    )
+    _require(
+        measured_gamma == gamma_exp,
+        f"Measured gamma = {measured_gamma} != expected {gamma_exp} at ({n},{s},{f})",
+    )
+
+    counts_g = enumerate_all_section_maps(
+        left_2, right_2, q_2, r_i_1, degrees_v=(f + 1, f), degrees_i=(f,)
+    )
+    counts_u = enumerate_all_section_maps(left_2, right_2, q_2, r_i_1)
+    _require(counts_g[0] == 1 and counts_g[1] == 1, f"Unexpected graded lift count at ({n},{s},{f})")
+    _require(counts_u[0] == 2 and counts_u[1] == 2, f"Unexpected ungraded lift count at ({n},{s},{f})")
+    _require((counts_g[2] > 0) == (measured_beta == 0) == (counts_u[2] > 0), f"Left section mismatch at ({n},{s},{f})")
+    _require((counts_g[3] > 0) == (measured_rw == 0) == (counts_u[3] > 0), f"Right section mismatch at ({n},{s},{f})")
+    _require(
+        (counts_g[4] > 0) == (measured_beta == 0 and measured_gamma == 0) == (counts_u[4] > 0),
+        f"Simultaneous section mismatch at ({n},{s},{f})",
+    )
+    return SmallRealizationWitness(
+        n=n,
+        stem=s,
+        filtration=f,
+        w_chain=w_chain,
+        c_chain=c_chain,
+        hw_chain=hw_chain,
+        lw_coeff=measured_lw,
+        rw_coeff=measured_rw,
+        beta_bit=measured_beta,
+        gamma_bit=measured_gamma,
+        dims_f=dims_f,
+        ranks_f=ranks_f,
+        dims_f1=dims_f1,
+        ranks_f1=ranks_f1,
+        target_dims_0=(tv0.source_dim, tv0.middle_dim, tv0.target_dim),
+        target_ranks_0=(tv0.rank_in, tv0.rank_out),
+        target_dims_1=(tv1.source_dim, tv1.middle_dim, tv1.target_dim),
+        target_ranks_1=(tv1.rank_in, tv1.rank_out),
+        det_w=det_w,
+        det_c=det_c,
+        det_v=det_v,
+        prim_lw=prim_lw,
+        prim_rw=prim_rw,
+        prim_theta=prim_theta,
+        prim_lc=prim_lc,
+        prim_rc=prim_rc,
+        section_counts_graded=counts_g,
+        section_counts_ungraded=counts_u,
+    )
+
+
+def verify_four_small_realizations() -> tuple[SmallRealizationWitness, ...]:
+    """Verify Batch 13 §5 four small realizations of all four 1-dim kernel/quotient extension classes."""
+    witnesses = tuple(verify_small_realization_spec(spec) for spec in SMALL_REALIZATION_SPECS)
+    seen_classes = {(w.beta_bit, w.gamma_bit) for w in witnesses}
     _require(seen_classes == {(0, 0), (1, 0), (0, 1), (1, 1)}, f"Did not realize all 4 classes: {seen_classes}")
-    return tuple(witnesses)
+    return witnesses
 
 
 def verify_s15_odd_sphere_extension(

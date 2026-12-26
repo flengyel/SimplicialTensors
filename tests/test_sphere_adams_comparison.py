@@ -28,6 +28,7 @@ from experiments.sphere_adams_comparison import (
     REP_X,
     REP_XI,
     REP_Z,
+    SMALL_REALIZATION_SPECS,
     WITNESS_Y,
     S14DirectProductWitnesses,
     S14ExtensionsResult,
@@ -38,6 +39,7 @@ from experiments.sphere_adams_comparison import (
     _construct_sparse_dual_basis,
     _expand_sparse_trace,
     _find_primitive_traced,
+    _gf2_mat_mul,
     _sparse_elim_traced,
     bidegree,
     build_cyclic_extension_matrices,
@@ -79,6 +81,7 @@ from experiments.sphere_adams_comparison import (
     suspend_chain,
     targets,
     theta_map,
+    validate_extension_matrices,
     validate_retained_charts,
     verify_derivation_identities,
     verify_finite_extension_orbits,
@@ -94,6 +97,7 @@ from experiments.sphere_adams_comparison import (
     verify_s14_direct_product_identities,
     verify_s15_lifting_obstruction,
     verify_s15_odd_sphere_extension,
+    verify_small_realization_spec,
     verify_sparse_detector,
     verify_sparse_dual_basis,
     verify_stem33_chain_identities,
@@ -1497,13 +1501,18 @@ def test_sparse_basis_recovery_traced_dependencies_duals_and_section_negatives()
     expanded = sorted([dep_col] + _expand_sparse_trace(used, log_syn))
     assert expanded == [0, 1, 2, 3]
 
-    # Nested cancellation in trace: col0={0}, col1={0,1}, col2={0,2}, col3={1,2}.
-    # Reducing col3 uses col2 (trace [0]) and col1 (trace [0]); creator 0 appears twice and cancels mod 2!
-    pivs_cancel, log_cancel, deps_cancel = _sparse_elim_traced([{0}, {0, 1}, {0, 2}, {1, 2}])
-    assert len(pivs_cancel) == 3 and len(deps_cancel) == 1
+    # Batch 14 §2.4 nested cancellation with maximum pivots: [{2}, {2,1}, {2,0}, {1,0}].
+    # col0={2} -> piv 2 (log ()); col1={2,1} reduces via col0 -> piv 1 (log (0,));
+    # col2={2,0} reduces via col0 -> piv 0 (log (0,));
+    # col3={1,0} reduces via col1 then col2 -> dep (3, (1, 2)); expanding (1, 2) enters creator 0 twice and cancels!
+    pivs_cancel, log_cancel, deps_cancel = _sparse_elim_traced([{2}, {2, 1}, {2, 0}, {1, 0}])
+    assert len(pivs_cancel) == 3
+    assert log_cancel == [(), (0,), (0,), (1, 2)]
+    assert deps_cancel == [(3, (1, 2))]
     dep_c, used_c = deps_cancel[0]
-    assert dep_c == 3
-    assert sorted([dep_c] + _expand_sparse_trace(used_c, log_cancel)) == [1, 2, 3]
+    expanded_c = _expand_sparse_trace(used_c, log_cancel)
+    assert expanded_c == [2, 1]
+    assert sorted([dep_c] + expanded_c) == [1, 2, 3]
 
     # Batch 13 §2.3 S^2 traced primitive control: (1,1,2) -> (1,1,1,0) and (1,2,1) -> 0.
     # Build trace, solve nonzero target, then swap source list AFTER tracing and demand redifferentiation failure.
@@ -1934,6 +1943,7 @@ def test_module_formatter_completeness_and_shared_row8_coordinator() -> None:
         small_homology_parity_checks=30,
         direct_products=fake_direct,
         lift_diagnostics=lifts,
+        primitive_w_r2b=frozenset({(14, 5, 7, 7, 1)}),
     )
     rendered = format_s14_module_report(fake_mod)
     for snippet in (
@@ -1957,6 +1967,16 @@ def test_module_formatter_completeness_and_shared_row8_coordinator() -> None:
         "K = A_15(R^3 G) + d(A_15 Y) in C_14(34,8)",
         "w=[1, 0, 0, 0, 0]: l(w)=[0, 0, 0, 0, 0], r^2(w)=[0, 0, 0, 0, 1]",
         "w=[1, 1, 0, 0, 0]: l(w)=[0, 0, 0, 1, 0], r^2(w)=[0, 0, 0, 0, 0]",
+        "W in C_15(34,5) with dW = R^2 B (1 terms): [(14, 5, 7, 7, 1)]",
+        "Q in C_27(21,4) with dQ = L_0 G + RG (16 terms):",
+        "Primitive for DG + Q in C_27(22,3) with d(prim) = DG + Q (1 terms): [(6, 9, 7)]",
+        "R DG in C_27(21,5) with d(R DG) = R L_0 G + R^2 G (1 terms): [(3, 5, 9, 4, 0)]",
+        "R DA in C_14(34,5) with d(R DA) = L_0(RA) + R^2 A (1 terms): [(8, 7, 11, 8, 0)]",
+        "R^2 DA in C_14(34,6) with d(R^2 DA) = L_0(R^2 A) + R^3 A (1 terms): [(8, 7, 11, 8, 0, 0)]",
+        "R Dc in C_14(34,7) with d(R Dc) = L_0(Rc) + R^2 c (1 terms): [(2, 3, 5, 9, 7, 8, 0)]",
+        "Db + prim_Rb in C_14(34,7) with d(Db + prim_Rb) = L_0 b (2 terms):",
+        "DZ + V in C_14(34,5) with d(DZ + V) = L_0 Z (0 terms): []",
+        "R^2 DA + prim_R3A in C_14(34,6) with d(R^2 DA + prim_R3A) = L_0(R^2 A) (2 terms):",
     ):
         assert snippet in rendered, snippet
     assert rendered.index("(14, 33, 6)[0] x [p]") < rendered.index("(14, 33, 6)[1] y [c]")
@@ -2064,13 +2084,87 @@ def test_finite_extension_orbits_and_negative_controls() -> None:
         build_cyclic_extension_matrices(r_k, 2, (1, 0, 0, 0), (0, 0, 0, 0))
     # Wrong degree lengths rejected.
     lv, rv, qm, ri = build_cyclic_extension_matrices(r_k, 1, (0, 0, 0, 1), (0, 0, 0, 0))
-    with pytest.raises(ValueError, match="matching lengths"):
+    with pytest.raises(ValueError, match="must match dim_v=5 and dim_i=1"):
         enumerate_all_section_maps(lv, rv, qm, ri, degrees_v=(1, 2), degrees_i=(1,))
-    # Corrupted matrix failing q l = 0 or l^2 = lr rejected.
+    # Corrupted matrix failing l^2 = lr rejected with specific ValueError.
     bad_lv = ((0, 1), (1, 0))
     bad_rv = ((0, 0), (0, 0))
-    with pytest.raises(AssertionError, match="fails l\\^2 = lr"):
+    with pytest.raises(ValueError, match="violates algebra relation l_V\\^2 = l_V r_V"):
         compute_extension_invariants_matrix(bad_lv, bad_rv, ((0, 1),), ((0,),))
+
+    # Batch 14 §2.2: Strict matrix & grading validation BEFORE counting or computing invariants.
+    # 1. Degree-preserving l w = k counterexample from Batch 13 review (basis (k, w), q=(0,1), degrees (1,1) and (1,)).
+    l_deg0 = ((0, 1), (0, 0))
+    z2 = ((0, 0), (0, 0))
+    q_kw = ((0, 1),)
+    z1 = ((0,),)
+    for fn in (validate_extension_matrices, compute_extension_invariants_matrix, enumerate_all_section_maps):
+        with pytest.raises(ValueError, match="Left action l_V is not degree 1"):
+            fn(l_deg0, z2, q_kw, z1, degrees_v=(1, 1), degrees_i=(1,))
+    # Same extension with valid shifted exact-int degrees (e.g. (-3, -4) and (-4,)) succeeds!
+    assert enumerate_all_section_maps(l_deg0, z2, q_kw, z1, degrees_v=(-3, -4), degrees_i=(-4,)) == (1, 1, 0, 1, 0)
+
+    # 2. Wrong shifts for EACH map separately: q, l_V, r_V, r_I.
+    with pytest.raises(ValueError, match="Quotient map q is not degree 0"):
+        enumerate_all_section_maps(z2, z2, q_kw, z1, degrees_v=(2, 1), degrees_i=(2,))
+    with pytest.raises(ValueError, match="Left action l_V is not degree 1"):
+        enumerate_all_section_maps(l_deg0, z2, q_kw, z1, degrees_v=(5, 1), degrees_i=(1,))
+    with pytest.raises(ValueError, match="Right action r_V is not degree 1"):
+        enumerate_all_section_maps(z2, l_deg0, q_kw, z1, degrees_v=(5, 1), degrees_i=(1,))
+    r2_shift = ((0, 0), (1, 0))
+    id2 = ((1, 0), (0, 1))
+    with pytest.raises(ValueError, match="Quotient action r_I is not degree 1"):
+        enumerate_all_section_maps(z2, z2, id2, r2_shift, degrees_v=(1, 3), degrees_i=(1, 3))
+    with pytest.raises(ValueError, match="Right action r_V is not degree 1"):
+        enumerate_all_section_maps(z2, r2_shift, id2, r2_shift, degrees_v=(1, 3), degrees_i=(1, 3))
+
+    # 3. Booleans, floats, unpaired gradings, wrong shapes, nonsurjection, and algebra violations.
+    for bad_dv, bad_di in (
+        ((True, 0), (0,)),
+        ((1, 0), (False,)),
+        ((1.0, 0), (0,)),
+        ((1, 0), (0.0,)),
+    ):
+        with pytest.raises(ValueError, match="exact int"):
+            enumerate_all_section_maps(z2, z2, q_kw, z1, degrees_v=bad_dv, degrees_i=bad_di)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="must both be provided"):
+        enumerate_all_section_maps(z2, z2, q_kw, z1, degrees_v=(1, 0))
+    with pytest.raises(ValueError, match="must both be provided"):
+        enumerate_all_section_maps(z2, z2, q_kw, z1, degrees_i=(0,))
+    with pytest.raises(ValueError, match="must have 2 rows matching left_v"):
+        enumerate_all_section_maps(z2, z1, q_kw, z1)
+    with pytest.raises(ValueError, match="must have 1 rows matching r_i"):
+        enumerate_all_section_maps(z2, z2, id2, z1)
+    with pytest.raises(ValueError, match="q_mat row must have length 2"):
+        enumerate_all_section_maps(z2, z2, ((1,),), z1)
+    # Nonsurjection q = ((0,),) raises specific ValueError (NOT KeyError!).
+    with pytest.raises(ValueError, match="Quotient map q is not surjective"):
+        enumerate_all_section_maps(z1, z1, z1, z1)
+    with pytest.raises(ValueError, match="Quotient map q is not surjective"):
+        compute_extension_invariants_matrix(z1, z1, z1, z1)
+    # Other extension axiom violations raise specific ValueError diagnostics.
+    with pytest.raises(ValueError, match="violates commutation"):
+        validate_extension_matrices(((0, 1), (0, 0)), ((1, 0), (0, 0)), q_kw, z1)
+    with pytest.raises(ValueError, match="Induced left action on I is not zero"):
+        validate_extension_matrices(((0, 0), (0, 1)), ((0, 0), (0, 1)), q_kw, z1)
+    with pytest.raises(ValueError, match="not right-linear"):
+        validate_extension_matrices(z2, z2, q_kw, ((1,),))
+    with pytest.raises(ValueError, match="disagree on kernel"):
+        validate_extension_matrices(z2, ((1, 0), (0, 0)), q_kw, z1)
+
+    # 4. Zero quotient (dim_i = 0), zero spaces (dim_v = dim_i = 0), zero kernel (dim_k = 0),
+    #    and zero-dimensional intermediate matrix product.
+    inv_zero_q = compute_extension_invariants_matrix(r2_shift, r2_shift, (), (), degrees_v=(0, 1), degrees_i=())
+    assert inv_zero_q.beta_zero and inv_zero_q.gamma_zero and len(inv_zero_q.k_basis) == 2
+    assert enumerate_all_section_maps(r2_shift, r2_shift, (), (), degrees_v=(0, 1), degrees_i=()) == (1, 1, 1, 1, 1)
+    inv_zero_all = compute_extension_invariants_matrix((), (), (), (), degrees_v=(), degrees_i=())
+    assert inv_zero_all.beta_zero and inv_zero_all.gamma_zero
+    assert enumerate_all_section_maps((), (), (), (), degrees_v=(), degrees_i=()) == (1, 1, 1, 1, 1)
+    inv_zero_k = compute_extension_invariants_matrix(z2, r2_shift, id2, r2_shift, degrees_v=(0, 1), degrees_i=(0, 1))
+    assert inv_zero_k.beta_zero and inv_zero_k.gamma_zero and inv_zero_k.k_basis == ()
+    assert enumerate_all_section_maps(z2, r2_shift, id2, r2_shift, degrees_v=(0, 1), degrees_i=(0, 1)) == (1, 1, 1, 1, 1)
+    assert _gf2_mat_mul(((), ()), (), cols=3) == ((0, 0, 0), (0, 0, 0))
+
     # Changing a coefficient flips beta/gamma predictably.
     lv0, rv0, q0, ri0 = build_cyclic_extension_matrices(((0,),), 1, (0,), (0,))
     inv0 = compute_extension_invariants_matrix(lv0, rv0, q0, ri0)
@@ -2100,9 +2194,39 @@ def test_four_small_realizations_and_corrupted_witness_controls() -> None:
     # In (4, 4, 2), right section exists even though gamma = 1!
     assert w_442.section_counts_graded == (1, 1, 0, 1, 0)
     assert w_442.section_counts_ungraded == (2, 2, 0, 2, 0)
-    # Corrupted primitive fails redifferentiation.
-    bad_prim = set(w_673.prim_rw) - {(2, 2, 4)}
-    assert lambda_differential(bad_prim) != (right_h0(w_673.w_chain, 1) ^ w_673.c_chain)
+    # Batch 14 §2.3: Retain submitted primitive fixture at (6, 7, 3), remove (2, 2, 4),
+    # and require verify_primitive_witness against actual RW + C to fail!
+    submitted_prim_673 = frozenset({(2, 2, 4), (4, 2, 2), (5, 1, 2)})
+    d1_673 = compute_lambda_e2(6, 7, 4)
+    actual_rw_plus_c = right_h0(w_673.w_chain, 1) ^ w_673.c_chain
+    assert verify_primitive_witness(d1_673, submitted_prim_673, actual_rw_plus_c) == submitted_prim_673
+    with pytest.raises(AssertionError, match="Primitive witness failed"):
+        verify_primitive_witness(d1_673, submitted_prim_673 - {(2, 2, 4)}, actual_rw_plus_c)
+
+    # Batch 14 §2.3: Force false action, false beta, false gamma, (False, 0), and (0, 0.0)
+    # through the REAL verifier verify_small_realization_spec with intended diagnostics.
+    spec0 = list(SMALL_REALIZATION_SPECS[0])  # (4, 9, 3), actual lw=0, rw=0, beta=0, gamma=0
+    bad_action = list(spec0)
+    bad_action[6] = (1, 0)
+    with pytest.raises(AssertionError, match="Measured action \\(lw, rw\\) = \\(0, 0\\) != expected \\(1, 0\\)"):
+        verify_small_realization_spec(tuple(bad_action))
+    bad_beta = list(spec0)
+    bad_beta[7] = (1, 0)
+    with pytest.raises(AssertionError, match="Measured beta = 0 != expected 1"):
+        verify_small_realization_spec(tuple(bad_beta))
+    bad_gamma = list(spec0)
+    bad_gamma[7] = (0, 1)
+    with pytest.raises(AssertionError, match="Measured gamma = 0 != expected 1"):
+        verify_small_realization_spec(tuple(bad_gamma))
+    bad_bool = list(spec0)
+    bad_bool[6] = (False, 0)
+    with pytest.raises(ValueError, match="expected_lw must be an exact int bit"):
+        verify_small_realization_spec(tuple(bad_bool))
+    bad_float = list(spec0)
+    bad_float[6] = (0, 0.0)
+    with pytest.raises(ValueError, match="expected_rw must be an exact int bit"):
+        verify_small_realization_spec(tuple(bad_float))
+
     # Wrong bit on verified detector rejected.
     with pytest.raises(AssertionError, match="pairing with cycle was 1, expected 0"):
         verify_sparse_detector(4, 4, 3, w_442.det_c, w_442.c_chain, expected_value=0)
