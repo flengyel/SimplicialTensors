@@ -5922,19 +5922,2403 @@ def format_s14_extensions_report(ext: S14ExtensionsResult) -> str:
     return "\n".join(lines)
 
 
+@dataclass(frozen=True)
+class RModuleFlags:
+    dim: int
+    max_length: int
+    r_mat: tuple[tuple[int, ...], ...]
+    degrees: tuple[int, ...] | None
+    top_reps: tuple[tuple[int, ...], ...]
+    r_image_basis: tuple[tuple[int, ...], ...]
+    socle_basis: tuple[tuple[int, ...], ...]
+    p_flags: dict[int, tuple[tuple[int, ...], ...]]
+    s_flags: dict[int, tuple[tuple[int, ...], ...]]
+    p_quot_reps: dict[int, tuple[tuple[int, ...], ...]]
+    s_quot_reps: dict[int, tuple[tuple[int, ...], ...]]
+    delta_matrices: dict[int, tuple[tuple[int, ...], ...]]
+    string_generators: tuple[tuple[tuple[int, ...], int], ...]
+
+
+@dataclass(frozen=True)
+class RightSectionFlagResult:
+    invariants: ExtensionInvariants
+    flags_i: RModuleFlags
+    flags_k: RModuleFlags
+    beta_in_flags: tuple[tuple[int, ...], ...]
+    gamma_in_flags: tuple[tuple[int, ...], ...]
+    beta_preserves_p: bool
+    gamma_preserves_s: bool
+    deltas_agree: bool
+    strict_gamma_flag: bool
+    right_section_exists: bool
+    left_section_exists: bool
+    common_section_exists: bool
+    right_section_matrix: tuple[tuple[int, ...], ...] | None
+    b_map_matrix: tuple[tuple[int, ...], ...] | None
+    per_d_checks: tuple[tuple[int, bool, bool, bool], ...]
+
+
+@dataclass(frozen=True)
+class LeftSplitNormalFormResult:
+    source_lengths: tuple[int, ...]
+    target_lengths: tuple[int, ...]
+    source_socle_degrees: tuple[int, ...] | None
+    target_socle_degrees: tuple[int, ...] | None
+    ranks_rho: tuple[tuple[int, int, int], ...]
+    multiplicities: tuple[tuple[int, int, int], ...]
+    per_degree_multiplicities: tuple[tuple[int, tuple[tuple[int, int, int], ...]], ...] | None
+    matched_pairs: tuple[tuple[int, int, int | None], ...]
+    p_mat: tuple[tuple[int, ...], ...]
+    p_inv: tuple[tuple[int, ...], ...]
+    q_mat: tuple[tuple[int, ...], ...]
+    q_inv: tuple[tuple[int, ...], ...]
+    reduced_gamma: tuple[tuple[int, ...], ...]
+    strict_right_split: bool
+    unmatched_i_lengths: tuple[int, ...]
+    unmatched_k_lengths: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class MatchedBlockResult:
+    d: int
+    e: int
+    top_degree: int | None
+    left_v: tuple[tuple[int, ...], ...]
+    right_v: tuple[tuple[int, ...], ...]
+    q_mat: tuple[tuple[int, ...], ...]
+    r_i: tuple[tuple[int, ...], ...]
+    degrees_v: tuple[int, ...] | None
+    degrees_i: tuple[int, ...] | None
+    dual_basis_labels: tuple[str, ...]
+    dual_left_matches: bool
+    dual_right_matches: bool
+    common_socle_dim: int
+    right_section_exists: bool
+    right_lift_vec: tuple[int, ...] | None
+    common_section_exists: bool
+
+
+@dataclass(frozen=True)
+class J1J2ExhaustiveResult:
+    total_pairs: int
+    sections_per_pair: int
+    histogram: tuple[tuple[tuple[int, int, int], int], ...]
+
+
+@dataclass(frozen=True)
+class J1J2J3SocleOrbitsResult:
+    total_matrices: int
+    automorphism_group_size: int
+    orbit_count: int
+    orbit_size_histogram: tuple[tuple[int, int], ...]
+    strict_matrix_count: int
+    strict_orbit_count: int
+    matched_blocks_checked: tuple[tuple[int, int, bool, bool], ...]
+
+
+@dataclass(frozen=True)
+class SphereTailWitness:
+    n: int
+    j: int
+    d: int
+    e: int
+    left_v: tuple[tuple[int, ...], ...]
+    right_v: tuple[tuple[int, ...], ...]
+    q_mat: tuple[tuple[int, ...], ...]
+    r_i: tuple[tuple[int, ...], ...]
+    degrees_v: tuple[int, ...]
+    degrees_i: tuple[int, ...]
+    left_lift_vec: tuple[int, ...]
+    right_lift_vec: tuple[int, ...]
+    invariants: ExtensionInvariants
+    flag_result: RightSectionFlagResult
+    normal_form: LeftSplitNormalFormResult
+    sections_graded: tuple[int, int, int, int, int]
+    sections_ungraded: tuple[int, int, int, int, int]
+
+
+@dataclass(frozen=True)
+class SphereHopfSubmoduleWitness:
+    n: int
+    m: int
+    stem: int
+    length_d: int
+    a_chain: frozenset[tuple[int, ...]]
+    y_chain: frozenset[tuple[int, ...]]
+    v_chain: frozenset[tuple[int, ...]]
+    source_rows: dict[tuple[int, int, int], SparseLambdaE2Summary]
+    target_rows: dict[tuple[int, int, int], SparseLambdaE2Summary]
+    selected_cycles: dict[tuple[int, int, int], tuple[tuple[str, frozenset[tuple[int, ...]]], ...]]
+    separating_detectors: dict[tuple[int, int, int], tuple[frozenset[tuple[int, ...]], ...]]
+    primitive_z: frozenset[tuple[int, ...]]
+    primitive_sn_z: frozenset[tuple[int, ...]]
+    primitive_lsn_z: frozenset[tuple[int, ...]]
+    primitive_ly_plus_ry: frozenset[tuple[int, ...]]
+    primitive_theta_plus_ry: frozenset[tuple[int, ...]]
+    full_left_v: tuple[tuple[int, ...], ...]
+    full_right_v: tuple[tuple[int, ...], ...]
+    full_q_mat: tuple[tuple[int, ...], ...]
+    full_r_i: tuple[tuple[int, ...], ...]
+    full_degrees_v: tuple[int, ...]
+    full_degrees_i: tuple[int, ...]
+    full_invariants: ExtensionInvariants
+    full_flag_result: RightSectionFlagResult
+    full_sections_graded: tuple[int, int, int, int, int]
+    full_sections_ungraded: tuple[int, int, int, int, int]
+    tails: tuple[SphereTailWitness, ...]
+
+
+@dataclass(frozen=True)
+class S14FlagsResult:
+    j1_j2_exhaustive: J1J2ExhaustiveResult
+    j1_j2_j3_orbits: J1J2J3SocleOrbitsResult
+    sphere_witnesses: tuple[SphereHopfSubmoduleWitness, ...]
+    s8_control_ly_ry: frozenset[tuple[int, ...]]
+    s15_control_r3_v8: frozenset[tuple[int, ...]]
+    m23_to_s14_iso_shift: int
+    m23_dual_algebra_iso_checked: bool
+    compared_to_computed_module: bool
+
+
+STEM33_M_LEFT_FIXTURE: tuple[tuple[int, ...], ...] = (
+    (0, 0, 0, 0, 0),
+    (0, 0, 0, 0, 0),
+    (0, 0, 0, 0, 0),
+    (0, 1, 0, 0, 0),
+    (0, 0, 0, 1, 0),
+)
+STEM33_M_RIGHT_FIXTURE: tuple[tuple[int, ...], ...] = (
+    (0, 0, 0, 0, 0),
+    (0, 0, 0, 0, 0),
+    (1, 0, 0, 0, 0),
+    (0, 1, 0, 0, 0),
+    (0, 0, 1, 1, 0),
+)
+STEM33_M_Q_FIXTURE: tuple[tuple[int, ...], ...] = (
+    (1, 0, 0, 0, 0),
+    (0, 0, 1, 0, 0),
+)
+STEM33_M_RI_FIXTURE: tuple[tuple[int, ...], ...] = (
+    (0, 0),
+    (1, 0),
+)
+STEM33_M_DEGREES_V: tuple[int, ...] = (6, 6, 7, 7, 8)
+STEM33_M_DEGREES_I: tuple[int, ...] = (6, 7)
+
+
+def _gf2_solve_linear_system(
+    rows_a: list[int], rhs_b: list[int], num_vars: int
+) -> tuple[int, ...] | None:
+    """Solve A x = b over F_2 (rows_a[i] is bitmask over 0..num_vars-1), returning one solution or None."""
+    pivots: dict[int, tuple[int, int]] = {}
+    for mask, bit in zip(rows_a, rhs_b):
+        m = mask
+        b = bit & 1
+        while m:
+            p = m.bit_length() - 1
+            entry = pivots.get(p)
+            if entry is None:
+                pivots[p] = (m, b)
+                break
+            pm, pb = entry
+            m ^= pm
+            b ^= pb
+        else:
+            if b:
+                return None
+    sol = [0] * num_vars
+    for p in sorted(pivots):
+        pm, pb = pivots[p]
+        val = pb
+        rest = pm ^ (1 << p)
+        while rest:
+            lsb = rest & -rest
+            j = lsb.bit_length() - 1
+            val ^= sol[j]
+            rest ^= lsb
+        sol[p] = val
+    return tuple(sol)
+
+
+def _gf2_invert_square(mat: tuple[tuple[int, ...], ...]) -> tuple[tuple[int, ...], ...] | None:
+    """Exact inverse of an n x n F_2 matrix, or None if singular."""
+    n = len(mat)
+    if n == 0:
+        return ()
+    aug = [
+        (
+            sum((mat[i][j] & 1) << j for j in range(n)),
+            1 << i,
+        )
+        for i in range(n)
+    ]
+    for col in range(n):
+        piv = None
+        for r in range(col, n):
+            if (aug[r][0] >> col) & 1:
+                piv = r
+                break
+        if piv is None:
+            return None
+        if piv != col:
+            aug[col], aug[piv] = aug[piv], aug[col]
+        pm, pi = aug[col]
+        for r in range(n):
+            if r != col and ((aug[r][0] >> col) & 1):
+                aug[r] = (aug[r][0] ^ pm, aug[r][1] ^ pi)
+    return tuple(
+        tuple((aug[i][1] >> j) & 1 for j in range(n)) for i in range(n)
+    )
+
+
+def _gf2_subspace_contains(
+    subspace_basis: tuple[tuple[int, ...], ...], vec: tuple[int, ...], dim: int
+) -> bool:
+    """Return True iff vec lies in the F_2-span of subspace_basis."""
+    return _gf2_solve_coords(subspace_basis, vec, dim) is not None
+
+
+def _gf2_subspace_intersection(
+    basis_a: tuple[tuple[int, ...], ...],
+    basis_b: tuple[tuple[int, ...], ...],
+    dim: int,
+) -> tuple[tuple[int, ...], ...]:
+    """Compute an exact basis of span(basis_a) intersect span(basis_b) in F_2^dim."""
+    ka = len(basis_a)
+    kb = len(basis_b)
+    if ka == 0 or kb == 0:
+        return ()
+    # Solve sum_i x_i a_i + sum_j y_j b_j = 0.
+    mat = tuple(
+        tuple(basis_a[i][row] for i in range(ka)) + tuple(basis_b[j][row] for j in range(kb))
+        for row in range(dim)
+    )
+    ns = _gf2_nullspace_basis(mat, ka + kb)
+    vecs = []
+    for sol in ns:
+        v = tuple(
+            sum(sol[i] * basis_a[i][row] for i in range(ka)) % 2 for row in range(dim)
+        )
+        if any(v):
+            vecs.append(v)
+    return _gf2_colspace_basis(vecs, dim)
+
+
+def _gf2_homogeneous_check(vec: tuple[int, ...], degrees: tuple[int, ...]) -> int | None:
+    """Return the unique degree of nonzero coordinates of vec, None if zero, or raise ValueError if inhomogeneous."""
+    deg: int | None = None
+    for idx, bit in enumerate(vec):
+        if bit:
+            if deg is None:
+                deg = degrees[idx]
+            elif degrees[idx] != deg:
+                raise ValueError(f"Vector {vec} is not homogeneous under degrees {degrees}")
+    return deg
+
+
+def _gf2_homogeneous_basis(
+    vectors: Iterable[tuple[int, ...]], dim: int, degrees: tuple[int, ...] | None
+) -> tuple[tuple[int, ...], ...]:
+    """Extract an F_2 basis preserving homogeneity when degrees are provided."""
+    vec_list = list(vectors)
+    if degrees is None:
+        return _gf2_colspace_basis(vec_list, dim)
+    by_deg: dict[int, list[tuple[int, ...]]] = defaultdict(list)
+    for v in vec_list:
+        d = _gf2_homogeneous_check(v, degrees)
+        if d is not None:
+            by_deg[d].append(v)
+    out: list[tuple[int, ...]] = []
+    for d in sorted(by_deg):
+        out.extend(_gf2_colspace_basis(by_deg[d], dim))
+    return tuple(out)
+
+
+def _gf2_homogeneous_nullspace(
+    mat: tuple[tuple[int, ...], ...], cols: int, degrees: tuple[int, ...] | None
+) -> tuple[tuple[int, ...], ...]:
+    """Extract an F_2 nullspace basis that is guaranteed homogeneous when mat is homogeneous."""
+    if degrees is None:
+        return _gf2_nullspace_basis(mat, cols)
+    by_deg: dict[int, list[int]] = defaultdict(list)
+    for j, d in enumerate(degrees):
+        by_deg[d].append(j)
+    out: list[tuple[int, ...]] = []
+    for d in sorted(by_deg):
+        idxs = by_deg[d]
+        sub_mat = tuple(tuple(row[j] for j in idxs) for row in mat)
+        for sub_v in _gf2_nullspace_basis(sub_mat, len(idxs)):
+            full = [0] * cols
+            for pos, bit in zip(idxs, sub_v):
+                full[pos] = bit
+            out.append(tuple(full))
+    return tuple(out)
+
+
+def compute_r_flags_and_deltas(
+    r_mat: Iterable[Iterable[int]],
+    *,
+    degrees: Iterable[int] | None = None,
+) -> RModuleFlags:
+    """Compute top/socle flags P_d(J), S_d(J), canonical isomorphisms delta_d^J, and string basis."""
+    rows = tuple(tuple(row) for row in r_mat)
+    dim = len(rows)
+    r = _gf2_validate_bit_mat(rows, dim, dim, label="r_mat")
+    deg_t: tuple[int, ...] | None = None
+    if degrees is not None:
+        deg_t = tuple(degrees)
+        if len(deg_t) != dim:
+            raise ValueError(f"degrees length {len(deg_t)} != dim {dim}")
+        for idx, d in enumerate(deg_t):
+            if type(d) is not int:
+                raise ValueError(f"degrees[{idx}] must be exact int, got {d!r}")
+        for row in range(dim):
+            for col in range(dim):
+                if r[row][col] and deg_t[row] != deg_t[col] + 1:
+                    raise ValueError(
+                        f"r_mat is not degree 1 at ({row}, {col}): deg_out={deg_t[row]} != deg_in+1={deg_t[col] + 1}"
+                    )
+
+    # Check nilpotency and find exact maximum string length D.
+    zero_mat = tuple(tuple(0 for _ in range(dim)) for _ in range(dim))
+    if dim == 0:
+        return RModuleFlags(
+            dim=0,
+            max_length=0,
+            r_mat=(),
+            degrees=deg_t,
+            top_reps=(),
+            r_image_basis=(),
+            socle_basis=(),
+            p_flags={0: ()},
+            s_flags={1: ()},
+            p_quot_reps={},
+            s_quot_reps={},
+            delta_matrices={},
+            string_generators=(),
+        )
+
+    r_pows: list[tuple[tuple[int, ...], ...]] = [_gf2_mat_pow(r, 0)]
+    max_len = 0
+    for k in range(1, dim + 1):
+        pk = _gf2_mat_mul(r_pows[-1], r, cols=dim)
+        r_pows.append(pk)
+        if pk == zero_mat:
+            max_len = k
+            break
+    else:
+        raise ValueError("Operator r_mat is not nilpotent")
+
+    std = tuple(tuple(1 if i == j else 0 for j in range(dim)) for i in range(dim))
+    r_img_basis = _gf2_homogeneous_basis(
+        (_gf2_mat_vec(r, e) for e in std), dim, deg_t
+    )
+    top_reps = _gf2_quotient_basis(std, r_img_basis, dim)
+    if deg_t is not None:
+        for v in top_reps:
+            _gf2_homogeneous_check(v, deg_t)
+    socle_basis = _gf2_homogeneous_nullspace(r, dim, deg_t)
+
+    top_dim = len(top_reps)
+    soc_dim = len(socle_basis)
+    top_full = top_reps + r_img_basis
+
+    def _to_top_coords(vec: tuple[int, ...]) -> tuple[int, ...]:
+        coords = _gf2_solve_coords(top_full, vec, dim)
+        _require(coords is not None, "Vector not expressible in top_reps + rJ")
+        return coords[:top_dim]
+
+    def _to_soc_coords(vec: tuple[int, ...]) -> tuple[int, ...]:
+        coords = _gf2_solve_coords(socle_basis, vec, dim)
+        _require(coords is not None, "Vector not in socle J[r]")
+        return coords
+
+    # P_d(J) = (J[r^d] + rJ) / rJ in top_reps coordinates; S_d(J) = J[r] intersect r^{d-1} J in socle coords.
+    ker_r_pows: dict[int, tuple[tuple[int, ...], ...]] = {0: ()}
+    p_flags: dict[int, tuple[tuple[int, ...], ...]] = {0: ()}
+    for d in range(1, max_len + 1):
+        kd = _gf2_homogeneous_nullspace(r_pows[d], dim, deg_t)
+        ker_r_pows[d] = kd
+        p_vecs = [_to_top_coords(v) for v in kd]
+        p_flags[d] = _gf2_colspace_basis(p_vecs, top_dim)
+
+    s_ambient: dict[int, tuple[tuple[int, ...], ...]] = {}
+    s_flags: dict[int, tuple[tuple[int, ...], ...]] = {}
+    for d in range(1, max_len + 2):
+        if d > max_len:
+            s_ambient[d] = ()
+            s_flags[d] = ()
+        else:
+            img_d = _gf2_homogeneous_basis(
+                (_gf2_mat_vec(r_pows[d - 1], e) for e in std), dim, deg_t
+            )
+            inter = _gf2_subspace_intersection(socle_basis, img_d, dim)
+            if deg_t is not None:
+                # Re-extract homogeneous intersection basis.
+                inter = _gf2_homogeneous_basis(
+                    _gf2_subspace_intersection(socle_basis, img_d, dim), dim, deg_t
+                ) if all(_gf2_homogeneous_check(v, deg_t) is not None for v in inter) else inter
+                # Solve intersection degree by degree to guarantee homogeneity!
+                hom_inter: list[tuple[int, ...]] = []
+                for deg_val in sorted(set(deg_t)):
+                    soc_d = tuple(v for v in socle_basis if _gf2_homogeneous_check(v, deg_t) == deg_val)
+                    img_dg = tuple(v for v in img_d if _gf2_homogeneous_check(v, deg_t) == deg_val)
+                    hom_inter.extend(_gf2_subspace_intersection(soc_d, img_dg, dim))
+                inter = tuple(hom_inter)
+            s_ambient[d] = inter
+            s_flags[d] = _gf2_colspace_basis([_to_soc_coords(v) for v in inter], soc_dim)
+
+    # Compute quotient bases P_d/P_{d-1} (via reps in J[r^d]), S_d/S_{d+1} (via reps in S_d), and delta_d^J.
+    p_quot_reps: dict[int, tuple[tuple[int, ...], ...]] = {}
+    s_quot_reps: dict[int, tuple[tuple[int, ...], ...]] = {}
+    delta_matrices: dict[int, tuple[tuple[int, ...], ...]] = {}
+    string_gens: list[tuple[tuple[int, ...], int]] = []
+
+    for d in range(1, max_len + 1):
+        # Choose reps x in J[r^d] whose projections span P_d(J) modulo P_{d-1}(J).
+        prev_p = p_flags[d - 1]
+        chosen_p_ambient: list[tuple[int, ...]] = []
+        running_p: list[tuple[int, ...]] = list(prev_p)
+        for cand in ker_r_pows[d]:
+            tc = _to_top_coords(cand)
+            if not _gf2_subspace_contains(tuple(running_p), tc, top_dim):
+                chosen_p_ambient.append(cand)
+                running_p.append(tc)
+        p_quot_reps[d] = tuple(chosen_p_ambient)
+
+        # Choose reps z in S_d(J) forming a basis modulo S_{d+1}(J).
+        next_s = s_flags[d + 1]
+        chosen_s_ambient: list[tuple[int, ...]] = []
+        running_s: list[tuple[int, ...]] = list(next_s)
+        for cand in s_ambient[d]:
+            sc = _to_soc_coords(cand)
+            if not _gf2_subspace_contains(tuple(running_s), sc, soc_dim):
+                chosen_s_ambient.append(cand)
+                running_s.append(sc)
+        s_quot_reps[d] = tuple(chosen_s_ambient)
+
+        _require(
+            len(chosen_p_ambient) == len(chosen_s_ambient),
+            f"dim(P_{d}/P_{d-1})={len(chosen_p_ambient)} != dim(S_{d}/S_{d+1})={len(chosen_s_ambient)}",
+        )
+        m_d = len(chosen_p_ambient)
+        s_quot_soc = tuple(_to_soc_coords(z) for z in chosen_s_ambient)
+        s_full_basis = s_quot_soc + next_s
+
+        # Verify ambiguity of representative differing by an element of rJ intersect J[r^d]!
+        r_img_in_kd = _gf2_subspace_intersection(r_img_basis, ker_r_pows[d], dim)
+        for ry in r_img_in_kd:
+            im_ry = _gf2_mat_vec(r_pows[d - 1], ry)
+            sc_ry = _to_soc_coords(im_ry)
+            _require(
+                _gf2_subspace_contains(next_s, sc_ry, soc_dim),
+                f"Representative ambiguity check failed at d={d}: r^{d-1}(ry) not in S_{d+1}",
+            )
+
+        delta_cols: list[tuple[int, ...]] = []
+        for x in chosen_p_ambient:
+            rx = _gf2_mat_vec(r_pows[d - 1], x)
+            sc = _to_soc_coords(rx)
+            coords = _gf2_solve_coords(s_full_basis, sc, soc_dim)
+            _require(coords is not None, f"r^{d-1} x did not land in S_{d}")
+            col = coords[:m_d]
+            if deg_t is not None:
+                dx = _gf2_homogeneous_check(x, deg_t)
+                assert dx is not None
+                for row_idx, bit in enumerate(col):
+                    if bit:
+                        dz = _gf2_homogeneous_check(chosen_s_ambient[row_idx], deg_t)
+                        _require(
+                            dz == dx + d - 1,
+                            f"delta_{d} degree mismatch: {dz} != {dx} + {d - 1}",
+                        )
+            delta_cols.append(col)
+        delta_mat = tuple(
+            tuple(delta_cols[col][row] for col in range(m_d)) for row in range(m_d)
+        )
+        _require(
+            _gf2_dense_rank(delta_mat) == m_d,
+            f"delta_{d} is not an isomorphism (rank={_gf2_dense_rank(delta_mat)} != {m_d})",
+        )
+        delta_matrices[d] = delta_mat
+
+        # Build homogeneous string generators of exact length d by lifting chosen_s_ambient along r^{d-1}.
+        for z in chosen_s_ambient:
+            rows_eq: list[int] = []
+            rhs_eq: list[int] = []
+            for row_idx in range(dim):
+                mask = sum((r_pows[d - 1][row_idx][j] & 1) << j for j in range(dim))
+                rows_eq.append(mask)
+                rhs_eq.append(z[row_idx])
+            if deg_t is not None:
+                dz = _gf2_homogeneous_check(z, deg_t)
+                assert dz is not None
+                target_deg = dz - (d - 1)
+                for j in range(dim):
+                    if deg_t[j] != target_deg:
+                        rows_eq.append(1 << j)
+                        rhs_eq.append(0)
+            gen = _gf2_solve_linear_system(rows_eq, rhs_eq, dim)
+            _require(gen is not None, f"Failed to lift depth-{d-1} socle vector along r^{d-1}")
+            _require(_gf2_mat_vec(r_pows[d - 1], gen) == z, "String lift failed r^{d-1} g = z")
+            _require(_gf2_mat_vec(r_pows[d], gen) == (0,) * dim, "String lift failed r^d g = 0")
+            string_gens.append((gen, d))
+
+    # Verify the translates of string_gens form a full basis of J!
+    all_translates: list[tuple[int, ...]] = []
+    for gen, length in string_gens:
+        cur = gen
+        for _ in range(length):
+            all_translates.append(cur)
+            cur = _gf2_mat_vec(r, cur)
+    _require(
+        len(all_translates) == dim and len(_gf2_colspace_basis(all_translates, dim)) == dim,
+        "Constructed string translates failed to form a basis of J",
+    )
+
+    return RModuleFlags(
+        dim=dim,
+        max_length=max_len,
+        r_mat=r,
+        degrees=deg_t,
+        top_reps=top_reps,
+        r_image_basis=r_img_basis,
+        socle_basis=socle_basis,
+        p_flags=p_flags,
+        s_flags=s_flags,
+        p_quot_reps=p_quot_reps,
+        s_quot_reps=s_quot_reps,
+        delta_matrices=delta_matrices,
+        string_generators=tuple(string_gens),
+    )
+
+
+def solve_right_section_linear(
+    left_v: Iterable[Iterable[int]],
+    right_v: Iterable[Iterable[int]],
+    q_mat: Iterable[Iterable[int]],
+    r_i: Iterable[Iterable[int]],
+    *,
+    degrees_v: Iterable[int] | None = None,
+    degrees_i: Iterable[int] | None = None,
+) -> tuple[tuple[int, ...], ...] | None:
+    """Solve the exact F_2 linear system for a right section s: I -> V (q s = id, r_V s = s r_I, deg 0 if graded)."""
+    _, r_v, q, ri, _, deg_v, deg_i = validate_extension_matrices(
+        left_v, right_v, q_mat, r_i, degrees_v=degrees_v, degrees_i=degrees_i
+    )
+    dim_v = len(r_v)
+    dim_i = len(ri)
+    if dim_i == 0:
+        return tuple(() for _ in range(dim_v))
+    num_vars = dim_v * dim_i
+
+    def _var(v_idx: int, i_idx: int) -> int:
+        return v_idx * dim_i + i_idx
+
+    rows_eq: list[int] = []
+    rhs_eq: list[int] = []
+
+    # 1. q s = I_{dim_i}: sum_v q[a, v] s[v, b] = delta_{a, b}.
+    for a in range(dim_i):
+        for b in range(dim_i):
+            mask = 0
+            for v in range(dim_v):
+                if q[a][v]:
+                    mask |= 1 << _var(v, b)
+            rows_eq.append(mask)
+            rhs_eq.append(1 if a == b else 0)
+
+    # 2. r_V s + s r_I = 0: sum_u r_V[v, u] s[u, b] + sum_c s[v, c] r_I[c, b] = 0.
+    for v in range(dim_v):
+        for b in range(dim_i):
+            mask = 0
+            for u in range(dim_v):
+                if r_v[v][u]:
+                    mask ^= 1 << _var(u, b)
+            for c in range(dim_i):
+                if ri[c][b]:
+                    mask ^= 1 << _var(v, c)
+            if mask:
+                rows_eq.append(mask)
+                rhs_eq.append(0)
+
+    # 3. Degree 0 if graded: s[v, b] = 0 whenever deg_v[v] != deg_i[b].
+    if deg_v is not None and deg_i is not None:
+        for v in range(dim_v):
+            for b in range(dim_i):
+                if deg_v[v] != deg_i[b]:
+                    rows_eq.append(1 << _var(v, b))
+                    rhs_eq.append(0)
+
+    sol = _gf2_solve_linear_system(rows_eq, rhs_eq, num_vars)
+    if sol is None:
+        return None
+    s_mat = tuple(
+        tuple(sol[_var(v, b)] for b in range(dim_i)) for v in range(dim_v)
+    )
+    # Independently verify every section equation!
+    id_i = tuple(tuple(1 if a == b else 0 for b in range(dim_i)) for a in range(dim_i))
+    _require(_gf2_mat_mul(q, s_mat, cols=dim_i) == id_i, "Solved right section failed q s = id")
+    _require(
+        _gf2_mat_mul(r_v, s_mat, cols=dim_i) == _gf2_mat_mul(s_mat, ri, cols=dim_i),
+        "Solved right section failed r_V s = s r_I",
+    )
+    if deg_v is not None and deg_i is not None:
+        for v in range(dim_v):
+            for b in range(dim_i):
+                if s_mat[v][b]:
+                    _require(deg_v[v] == deg_i[b], "Solved right section failed degree 0")
+    return s_mat
+
+
+def check_right_section_flag_criterion(
+    left_v: Iterable[Iterable[int]],
+    right_v: Iterable[Iterable[int]],
+    q_mat: Iterable[Iterable[int]],
+    r_i: Iterable[Iterable[int]],
+    *,
+    degrees_v: Iterable[int] | None = None,
+    degrees_i: Iterable[int] | None = None,
+) -> RightSectionFlagResult:
+    """Verify Batch 14 §3 right-section flag criterion on actual subspaces/quotients and construct b and s."""
+    l_v, r_v, q, ri, k_basis, deg_v, deg_i = validate_extension_matrices(
+        left_v, right_v, q_mat, r_i, degrees_v=degrees_v, degrees_i=degrees_i
+    )
+    dim_v = len(l_v)
+    dim_i = len(ri)
+    if deg_v is not None:
+        k_basis = _gf2_homogeneous_nullspace(q, dim_v, deg_v)
+    dim_k = len(k_basis)
+    deg_k: tuple[int, ...] | None = None
+    if deg_v is not None:
+        dk_list: list[int] = []
+        for kv in k_basis:
+            dk = _gf2_homogeneous_check(kv, deg_v)
+            assert dk is not None
+            dk_list.append(dk)
+        deg_k = tuple(dk_list)
+
+    # Express r|_K in k_basis coordinates.
+    rk_cols: list[tuple[int, ...]] = []
+    for kv in k_basis:
+        rv_k = _gf2_mat_vec(r_v, kv)
+        coords = _gf2_solve_coords(k_basis, rv_k, dim_v)
+        _require(coords is not None, "r_V(K) did not land in K")
+        rk_cols.append(coords)
+    r_k = tuple(
+        tuple(rk_cols[col][row] for col in range(dim_k)) for row in range(dim_k)
+    )
+
+    flags_i = compute_r_flags_and_deltas(ri, degrees=deg_i)
+    flags_k = compute_r_flags_and_deltas(r_k, degrees=deg_k)
+    inv = compute_extension_invariants_matrix(
+        l_v, r_v, q, ri, degrees_v=deg_v, degrees_i=deg_i
+    )
+
+    # Helper: lift v in I to w in V with q w = v.
+    def _lift_v(v_vec: tuple[int, ...]) -> tuple[int, ...]:
+        rows_eq = [
+            sum((q[a][j] & 1) << j for j in range(dim_v)) for a in range(dim_i)
+        ]
+        rhs_eq = list(v_vec)
+        sol = _gf2_solve_linear_system(rows_eq, rhs_eq, dim_v)
+        _require(sol is not None and _gf2_mat_vec(q, sol) == v_vec, "Failed to lift v along q")
+        return sol
+
+    def _to_k_coords(v_in_k: tuple[int, ...]) -> tuple[int, ...]:
+        coords = _gf2_solve_coords(k_basis, v_in_k, dim_v)
+        _require(coords is not None, "Vector did not land in K")
+        return coords
+
+    # Express beta: I/rI -> K/rK and gamma: I[r] -> K[r] in flags_i / flags_k coordinates!
+    k_top_full = flags_k.top_reps + flags_k.r_image_basis
+    top_dim_k = len(flags_k.top_reps)
+    top_dim_i = len(flags_i.top_reps)
+    soc_dim_k = len(flags_k.socle_basis)
+    soc_dim_i = len(flags_i.socle_basis)
+
+    beta_cols: list[tuple[int, ...]] = []
+    for iv in flags_i.top_reps:
+        w = _lift_v(iv)
+        lw_k = _to_k_coords(_gf2_mat_vec(l_v, w))
+        coords = _gf2_solve_coords(k_top_full, lw_k, dim_k)
+        _require(coords is not None, "l(w) not expressible in K")
+        beta_cols.append(coords[:top_dim_k])
+    beta_mat = tuple(
+        tuple(beta_cols[col][row] for col in range(top_dim_i)) for row in range(top_dim_k)
+    )
+
+    t_v = _gf2_mat_add(l_v, r_v)
+    gamma_cols: list[tuple[int, ...]] = []
+    for iv in flags_i.socle_basis:
+        w = _lift_v(iv)
+        tw_k = _to_k_coords(_gf2_mat_vec(t_v, w))
+        coords = _gf2_solve_coords(flags_k.socle_basis, tw_k, dim_k)
+        _require(coords is not None, "(l+r)w did not land in K[r]")
+        gamma_cols.append(coords)
+    gamma_mat = tuple(
+        tuple(gamma_cols[col][row] for col in range(soc_dim_i)) for row in range(soc_dim_k)
+    )
+
+    beta_zero = all(bit == 0 for row in beta_mat for bit in row)
+    gamma_zero = all(bit == 0 for row in gamma_mat for bit in row)
+    _require(beta_zero == inv.beta_zero and gamma_zero == inv.gamma_zero, "Invariant zero check mismatch")
+
+    max_d = max(flags_i.max_length, flags_k.max_length)
+    beta_preserves_p = True
+    gamma_preserves_s = True
+    deltas_agree = True
+    strict_gamma_flag = True
+    per_d_checks: list[tuple[int, bool, bool, bool]] = []
+
+    def _p_flag(fl: RModuleFlags, d_val: int) -> tuple[tuple[int, ...], ...]:
+        if d_val <= 0:
+            return ()
+        if d_val >= fl.max_length:
+            return fl.p_flags[fl.max_length]
+        return fl.p_flags[d_val]
+
+    def _s_flag(fl: RModuleFlags, d_val: int) -> tuple[tuple[int, ...], ...]:
+        if d_val > fl.max_length:
+            return ()
+        return fl.s_flags[d_val]
+
+    i_top_full = flags_i.top_reps + flags_i.r_image_basis
+
+    for d in range(1, max_d + 1):
+        p_i_d = _p_flag(flags_i, d)
+        p_k_d = _p_flag(flags_k, d)
+        s_i_d = _s_flag(flags_i, d)
+        s_k_d = _s_flag(flags_k, d)
+        s_k_next = _s_flag(flags_k, d + 1)
+
+        # Actual subspace test: beta(P_d(I)) <= P_d(K).
+        bp_ok = all(
+            _gf2_subspace_contains(p_k_d, _gf2_mat_vec(beta_mat, v), top_dim_k)
+            for v in p_i_d
+        )
+        # Actual subspace test: gamma(S_d(I)) <= S_d(K).
+        gs_ok = all(
+            _gf2_subspace_contains(s_k_d, _gf2_mat_vec(gamma_mat, v), soc_dim_k)
+            for v in s_i_d
+        )
+        # Strict test: gamma(S_d(I)) <= S_{d+1}(K).
+        if not all(
+            _gf2_subspace_contains(s_k_next, _gf2_mat_vec(gamma_mat, v), soc_dim_k)
+            for v in s_i_d
+        ):
+            strict_gamma_flag = False
+
+        if not bp_ok:
+            beta_preserves_p = False
+        if not gs_ok:
+            gamma_preserves_s = False
+
+        # Actual quotient map agreement test: delta_d^K beta_d == gamma_d delta_d^I.
+        d_ok = False
+        if bp_ok and gs_ok:
+            p_i_qreps = flags_i.p_quot_reps.get(d, ())
+            p_k_qreps = flags_k.p_quot_reps.get(d, ())
+            s_i_qreps = flags_i.s_quot_reps.get(d, ())
+            s_k_qreps = flags_k.s_quot_reps.get(d, ())
+            dim_pi_d = len(p_i_qreps)
+            dim_pk_d = len(p_k_qreps)
+            dim_si_d = len(s_i_qreps)
+            dim_sk_d = len(s_k_qreps)
+            _require(dim_pi_d == dim_si_d and dim_pk_d == dim_sk_d, "Quotient dim mismatch")
+
+            p_k_prev = _p_flag(flags_k, d - 1)
+            p_k_qbasis = tuple(
+                (_gf2_solve_coords(k_top_full, x, dim_k) or ())[:top_dim_k]
+                for x in p_k_qreps
+            )
+            p_k_quot_full = p_k_qbasis + p_k_prev
+
+            beta_d_cols: list[tuple[int, ...]] = []
+            for x in p_i_qreps:
+                x_top = (_gf2_solve_coords(i_top_full, x, dim_i) or ())[:top_dim_i]
+                bx = _gf2_mat_vec(beta_mat, x_top)
+                coords = _gf2_solve_coords(p_k_quot_full, bx, top_dim_k)
+                _require(coords is not None, f"beta(P_{d}(I)) failed containment in P_{d}(K)")
+                beta_d_cols.append(coords[:dim_pk_d])
+            beta_d = tuple(
+                tuple(beta_d_cols[c][r] for c in range(dim_pi_d)) for r in range(dim_pk_d)
+            )
+
+            s_k_qbasis = tuple(
+                _gf2_solve_coords(flags_k.socle_basis, z, dim_k) or ()
+                for z in s_k_qreps
+            )
+            s_k_quot_full = s_k_qbasis + s_k_next
+
+            gamma_d_cols: list[tuple[int, ...]] = []
+            for z in s_i_qreps:
+                z_soc = _gf2_solve_coords(flags_i.socle_basis, z, dim_i) or ()
+                gz = _gf2_mat_vec(gamma_mat, z_soc)
+                coords = _gf2_solve_coords(s_k_quot_full, gz, soc_dim_k)
+                _require(coords is not None, f"gamma(S_{d}(I)) failed containment in S_{d}(K)")
+                gamma_d_cols.append(coords[:dim_sk_d])
+            gamma_d = tuple(
+                tuple(gamma_d_cols[c][r] for c in range(dim_si_d)) for r in range(dim_sk_d)
+            )
+
+            delta_i_d = flags_i.delta_matrices.get(d, ())
+            delta_k_d = flags_k.delta_matrices.get(d, ())
+            lhs = _gf2_mat_mul(delta_k_d, beta_d, cols=dim_pi_d)
+            rhs = _gf2_mat_mul(gamma_d, delta_i_d, cols=dim_pi_d)
+            d_ok = lhs == rhs
+            if not d_ok:
+                deltas_agree = False
+        else:
+            deltas_agree = False
+        per_d_checks.append((d, bp_ok, gs_ok, d_ok))
+
+    criterion_holds = beta_preserves_p and gamma_preserves_s and deltas_agree
+    if beta_zero:
+        _require(
+            criterion_holds == strict_gamma_flag,
+            f"When beta=0, flag criterion ({criterion_holds}) disagreed with strict condition ({strict_gamma_flag})",
+        )
+
+    # Construct the explicit r-linear map b: I -> K when the criterion holds, and solve for right section s!
+    b_map_matrix: tuple[tuple[int, ...], ...] | None = None
+    if criterion_holds:
+        # Express string bases of I and K.
+        k_str_gens = flags_k.string_generators
+        k_top_from_str = tuple(
+            (_gf2_solve_coords(k_top_full, gen, dim_k) or ())[:top_dim_k]
+            for gen, _ in k_str_gens
+        )
+        k_soc_from_str = tuple(
+            _gf2_solve_coords(flags_k.socle_basis, _gf2_mat_vec(_gf2_mat_pow(r_k, ln - 1), gen), dim_k) or ()
+            for gen, ln in k_str_gens
+        )
+        i_trans_vecs: list[tuple[int, ...]] = []
+        b_trans_imgs: list[tuple[int, ...]] = []
+        for v_gen, d_len in flags_i.string_generators:
+            v_top = (_gf2_solve_coords(i_top_full, v_gen, dim_i) or ())[:top_dim_i]
+            bv_top = _gf2_mat_vec(beta_mat, v_top)
+            beta_str_coords = _gf2_solve_coords(k_top_from_str, bv_top, top_dim_k)
+            _require(beta_str_coords is not None, "String top basis failed to span K/rK")
+
+            v_soc = _gf2_solve_coords(
+                flags_i.socle_basis, _gf2_mat_vec(_gf2_mat_pow(ri, d_len - 1), v_gen), dim_i
+            ) or ()
+            gv_soc = _gf2_mat_vec(gamma_mat, v_soc)
+            gamma_str_coords = _gf2_solve_coords(k_soc_from_str, gv_soc, soc_dim_k)
+            _require(gamma_str_coords is not None, "String socle basis failed to span K[r]")
+
+            img = [0] * dim_k
+            for idx_k, (k_gen, e_len) in enumerate(k_str_gens):
+                if e_len <= d_len:
+                    if beta_str_coords[idx_k]:
+                        for c in range(dim_k):
+                            img[c] ^= k_gen[c]
+                    if e_len == d_len:
+                        _require(
+                            beta_str_coords[idx_k] == gamma_str_coords[idx_k],
+                            "Equal-length coefficients disagreed despite delta_d^K beta_d = gamma_d delta_d^I",
+                        )
+                else:
+                    if gamma_str_coords[idx_k]:
+                        shifted = _gf2_mat_vec(_gf2_mat_pow(r_k, e_len - d_len), k_gen)
+                        for c in range(dim_k):
+                            img[c] ^= shifted[c]
+            img_t = tuple(img)
+            _require(
+                _gf2_mat_vec(_gf2_mat_pow(r_k, d_len), img_t) == (0,) * dim_k,
+                "Constructed b(v_gen) failed r^d b(v_gen) = 0",
+            )
+            cur_v = v_gen
+            cur_b = img_t
+            for _ in range(d_len):
+                i_trans_vecs.append(cur_v)
+                b_trans_imgs.append(cur_b)
+                cur_v = _gf2_mat_vec(ri, cur_v)
+                cur_b = _gf2_mat_vec(r_k, cur_b)
+
+        # Convert b to standard basis of I -> K.
+        b_cols: list[tuple[int, ...]] = []
+        for j in range(dim_i):
+            ej = tuple(1 if a == j else 0 for a in range(dim_i))
+            coords = _gf2_solve_coords(tuple(i_trans_vecs), ej, dim_i)
+            _require(coords is not None, "I string translates failed to span I")
+            col = [0] * dim_k
+            for idx_t, bit in enumerate(coords):
+                if bit:
+                    for c in range(dim_k):
+                        col[c] ^= b_trans_imgs[idx_t][c]
+            b_cols.append(tuple(col))
+        b_map_matrix = tuple(
+            tuple(b_cols[c][r] for c in range(dim_i)) for r in range(dim_k)
+        )
+        # Verify r-linearity and degree 1 of b!
+        _require(
+            _gf2_mat_mul(b_map_matrix, ri, cols=dim_i) == _gf2_mat_mul(r_k, b_map_matrix, cols=dim_i),
+            "Constructed b failed r-linearity b r_I = r_K b",
+        )
+        if deg_k is not None and deg_i is not None:
+            for r_idx in range(dim_k):
+                for c_idx in range(dim_i):
+                    if b_map_matrix[r_idx][c_idx]:
+                        _require(
+                            deg_k[r_idx] == deg_i[c_idx] + 1,
+                            "Constructed b failed degree 1",
+                        )
+
+    s_mat = solve_right_section_linear(
+        l_v, r_v, q, ri, degrees_v=deg_v, degrees_i=deg_i
+    )
+    _require(
+        (s_mat is not None) == criterion_holds,
+        f"Flag criterion ({criterion_holds}) disagreed with linear right-section solver ({s_mat is not None})",
+    )
+
+    return RightSectionFlagResult(
+        invariants=inv,
+        flags_i=flags_i,
+        flags_k=flags_k,
+        beta_in_flags=beta_mat,
+        gamma_in_flags=gamma_mat,
+        beta_preserves_p=beta_preserves_p,
+        gamma_preserves_s=gamma_preserves_s,
+        deltas_agree=deltas_agree,
+        strict_gamma_flag=strict_gamma_flag,
+        right_section_exists=criterion_holds,
+        left_section_exists=beta_zero,
+        common_section_exists=beta_zero and gamma_zero,
+        right_section_matrix=s_mat,
+        b_map_matrix=b_map_matrix,
+        per_d_checks=tuple(per_d_checks),
+    )
+
+
+def validate_socle_flag_automorphism(
+    mat: Iterable[Iterable[int]],
+    lengths: Iterable[int],
+    *,
+    degrees: Iterable[int] | None = None,
+    label: str = "socle flag automorphism",
+) -> tuple[tuple[int, ...], ...]:
+    """Validate an invertible F_2 matrix preserving the descending socle flag S_d (and degree 0 if graded)."""
+    lens = tuple(lengths)
+    n = len(lens)
+    for idx, ln in enumerate(lens):
+        if type(ln) is not int or ln < 1:
+            raise ValueError(f"{label} lengths[{idx}] must be exact int >= 1, got {ln!r}")
+    m = _gf2_validate_bit_mat(tuple(tuple(r) for r in mat), n, n, label=label)
+    if _gf2_dense_rank(m) != n:
+        raise ValueError(f"{label} is not invertible (rank={_gf2_dense_rank(m)} != {n})")
+    deg_t: tuple[int, ...] | None = None
+    if degrees is not None:
+        deg_t = tuple(degrees)
+        if len(deg_t) != n:
+            raise ValueError(f"{label} degrees length {len(deg_t)} != {n}")
+        for idx, d in enumerate(deg_t):
+            if type(d) is not int:
+                raise ValueError(f"{label} degrees[{idx}] must be exact int, got {d!r}")
+    for row in range(n):
+        for col in range(n):
+            if m[row][col]:
+                if lens[row] < lens[col]:
+                    raise ValueError(
+                        f"{label} violates descending socle flag at ({row}, {col}): "
+                        f"target length {lens[row]} < source length {lens[col]}"
+                    )
+                if deg_t is not None and deg_t[row] != deg_t[col]:
+                    raise ValueError(
+                        f"{label} is not degree 0 at ({row}, {col}): "
+                        f"deg_out={deg_t[row]} != deg_in={deg_t[col]}"
+                    )
+    return m
+
+
+def lift_socle_flag_automorphism(
+    mat: Iterable[Iterable[int]],
+    lengths: Iterable[int],
+    *,
+    degrees: Iterable[int] | None = None,
+) -> tuple[tuple[tuple[int, ...], ...], tuple[tuple[int, ...], ...]]:
+    """Lift a flag-preserving socle automorphism on bigoplus J_{d_i} to an r-automorphism (returns (lift, r_mat))."""
+    lens = tuple(lengths)
+    deg_t = None if degrees is None else tuple(degrees)
+    phi = validate_socle_flag_automorphism(mat, lens, degrees=deg_t, label="socle map to lift")
+    n = len(lens)
+    dim = sum(lens)
+    offsets: list[int] = []
+    cur = 0
+    for ln in lens:
+        offsets.append(cur)
+        cur += ln
+    r_mat = [[0] * dim for _ in range(dim)]
+    for i, ln in enumerate(lens):
+        off = offsets[i]
+        for k in range(ln - 1):
+            r_mat[off + k + 1][off + k] = 1
+    r_t = tuple(tuple(row) for row in r_mat)
+
+    # Lift: phi_tilde(x_i) = sum_{j: d_j >= d_i} phi[j][i] r^{d_j - d_i} x_j, extended r-linearly.
+    lift = [[0] * dim for _ in range(dim)]
+    for i, d_i in enumerate(lens):
+        off_i = offsets[i]
+        for step in range(d_i):
+            col = off_i + step
+            for j, d_j in enumerate(lens):
+                if phi[j][i]:
+                    row = offsets[j] + (d_j - d_i) + step
+                    lift[row][col] ^= 1
+    lift_t = tuple(tuple(row) for row in lift)
+    _require(_gf2_dense_rank(lift_t) == dim, "Lifted r-automorphism is not invertible")
+    _require(
+        _gf2_mat_mul(lift_t, r_t, cols=dim) == _gf2_mat_mul(r_t, lift_t, cols=dim),
+        "Lifted r-automorphism failed r-linearity",
+    )
+    # Check restriction to socle (indices offsets[i] + lens[i] - 1).
+    for i in range(n):
+        sc_col = offsets[i] + lens[i] - 1
+        for j in range(n):
+            sc_row = offsets[j] + lens[j] - 1
+            _require(lift_t[sc_row][sc_col] == phi[j][i], "Lift disagreed on socle")
+    if deg_t is not None:
+        full_degs = [
+            deg_t[i] - (lens[i] - 1) + step
+            for i in range(n)
+            for step in range(lens[i])
+        ]
+        for row in range(dim):
+            for col in range(dim):
+                if lift_t[row][col]:
+                    _require(full_degs[row] == full_degs[col], "Lifted r-automorphism failed degree 0")
+    return lift_t, r_t
+
+
+def compute_left_split_normal_form(
+    gamma_mat: Iterable[Iterable[int]],
+    source_lengths: Iterable[int],
+    target_lengths: Iterable[int],
+    *,
+    source_socle_degrees: Iterable[int] | None = None,
+    target_socle_degrees: Iterable[int] | None = None,
+) -> LeftSplitNormalFormResult:
+    """Reduce gamma: I[r] -> K[r] (beta = 0) under flag-preserving basis changes to a partial matching."""
+    src_lens = tuple(source_lengths)
+    tgt_lens = tuple(target_lengths)
+    p_cols = len(src_lens)
+    q_rows = len(tgt_lens)
+    for idx, ln in enumerate(src_lens):
+        if type(ln) is not int or ln < 1:
+            raise ValueError(f"source_lengths[{idx}] must be exact int >= 1, got {ln!r}")
+    for idx, ln in enumerate(tgt_lens):
+        if type(ln) is not int or ln < 1:
+            raise ValueError(f"target_lengths[{idx}] must be exact int >= 1, got {ln!r}")
+    g = _gf2_validate_bit_mat(tuple(tuple(r) for r in gamma_mat), q_rows, p_cols, label="gamma_mat")
+
+    src_degs: tuple[int, ...] | None = None
+    tgt_degs: tuple[int, ...] | None = None
+    if source_socle_degrees is not None or target_socle_degrees is not None:
+        if source_socle_degrees is None or target_socle_degrees is None:
+            raise ValueError("source_socle_degrees and target_socle_degrees must both be provided")
+        src_degs = tuple(source_socle_degrees)
+        tgt_degs = tuple(target_socle_degrees)
+        if len(src_degs) != p_cols or len(tgt_degs) != q_rows:
+            raise ValueError("Socle degree list lengths must match source/target length lists")
+        for idx, d in enumerate(src_degs):
+            if type(d) is not int:
+                raise ValueError(f"source_socle_degrees[{idx}] must be exact int, got {d!r}")
+        for idx, d in enumerate(tgt_degs):
+            if type(d) is not int:
+                raise ValueError(f"target_socle_degrees[{idx}] must be exact int, got {d!r}")
+        for row in range(q_rows):
+            for col in range(p_cols):
+                if g[row][col] and tgt_degs[row] != src_degs[col] + 1:
+                    raise ValueError(
+                        f"gamma_mat is not degree 1 at ({row}, {col}): "
+                        f"target deg {tgt_degs[row]} != source deg + 1 = {src_degs[col] + 1}"
+                    )
+
+    max_d = max(src_lens, default=0)
+    max_e = max(tgt_lens, default=0)
+
+    def _compute_rho_and_mults(
+        col_filter: set[int] | None, row_filter: set[int] | None
+    ) -> tuple[dict[tuple[int, int], int], dict[tuple[int, int], int]]:
+        rho: dict[tuple[int, int], int] = {}
+        for d in range(1, max_d + 2):
+            rho[(d, 0)] = 0
+            cols_d = [
+                j for j in range(p_cols)
+                if src_lens[j] >= d and (col_filter is None or j in col_filter)
+            ]
+            for e in range(1, max_e + 1):
+                rows_e = [
+                    a for a in range(q_rows)
+                    if tgt_lens[a] <= e and (row_filter is None or a in row_filter)
+                ]
+                sub = tuple(tuple(g[a][j] for j in cols_d) for a in rows_e)
+                rho[(d, e)] = _gf2_dense_rank(sub) if sub else 0
+        mults: dict[tuple[int, int], int] = {}
+        for d in range(1, max_d + 1):
+            for e in range(1, max_e + 1):
+                m_de = rho[(d, e)] - rho[(d + 1, e)] - rho[(d, e - 1)] + rho[(d + 1, e - 1)]
+                _require(m_de >= 0, f"Negative multiplicity {m_de} at (d={d}, e={e})")
+                if m_de > 0:
+                    mults[(d, e)] = m_de
+        return rho, mults
+
+    rho_all, mults_all = _compute_rho_and_mults(None, None)
+    per_deg_mults: list[tuple[int, tuple[tuple[int, int, int], ...]]] | None = None
+    if src_degs is not None and tgt_degs is not None:
+        per_deg_mults = []
+        for h in sorted(set(src_degs)):
+            c_f = {j for j, dh in enumerate(src_degs) if dh == h}
+            r_f = {a for a, eh in enumerate(tgt_degs) if eh == h + 1}
+            _, m_h = _compute_rho_and_mults(c_f, r_f)
+            if m_h:
+                per_deg_mults.append(
+                    (h, tuple((d, e, cnt) for (d, e), cnt in sorted(m_h.items())))
+                )
+
+    # Effective row/column reduction tracking P, P^{-1}, Q, Q^{-1}!
+    work = [list(row) for row in g]
+    p_mat = [[1 if a == b else 0 for b in range(q_rows)] for a in range(q_rows)]
+    q_mat = [[1 if a == b else 0 for b in range(p_cols)] for a in range(p_cols)]
+    row_ops: list[tuple[int, int]] = []  # (target_row, source_row): add source_row into target_row
+    col_ops: list[tuple[int, int]] = []  # (target_col, source_col): add source_col into target_col
+
+    rem_cols = set(range(p_cols))
+    rem_rows = set(range(q_rows))
+    matched_pairs: list[tuple[int, int, int | None]] = []
+
+    while True:
+        # Choose a longest remaining source column j* with nonzero image (tie-break deterministically).
+        nonzero_cols = [
+            j for j in rem_cols if any(work[a][j] for a in range(q_rows))
+        ]
+        if not nonzero_cols:
+            break
+        j_star = max(nonzero_cols, key=lambda j: (src_lens[j], -j))
+        # Choose a shortest target row a* in the support of column j*.
+        supp_rows = [a for a in range(q_rows) if work[a][j_star]]
+        _require(all(a in rem_rows for a in supp_rows), "Previously matched row became nonzero")
+        a_star = min(supp_rows, key=lambda a: (tgt_lens[a], a))
+
+        # Clear all other nonzero entries in column j*: requires tgt_lens[b] >= tgt_lens[a_star].
+        for b in supp_rows:
+            if b == a_star:
+                continue
+            _require(tgt_lens[b] >= tgt_lens[a_star], "Forbidden row op direction")
+            if tgt_degs is not None:
+                _require(tgt_degs[b] == tgt_degs[a_star], "Forbidden cross-degree row op")
+            for c in range(p_cols):
+                work[b][c] ^= work[a_star][c]
+            for c in range(q_rows):
+                p_mat[b][c] ^= p_mat[a_star][c]
+            row_ops.append((b, a_star))
+
+        # Clear all other nonzero entries in row a*: requires src_lens[j_star] >= src_lens[i].
+        supp_cols = [i for i in range(p_cols) if work[a_star][i] and i != j_star]
+        for i in supp_cols:
+            _require(i in rem_cols, "Previously matched column became nonzero")
+            _require(src_lens[j_star] >= src_lens[i], "Forbidden col op direction")
+            if src_degs is not None:
+                _require(src_degs[j_star] == src_degs[i], "Forbidden cross-degree col op")
+            for r_idx in range(q_rows):
+                work[r_idx][i] ^= work[r_idx][j_star]
+            for r_idx in range(p_cols):
+                q_mat[r_idx][i] ^= q_mat[r_idx][j_star]
+            col_ops.append((i, j_star))
+
+        rem_cols.remove(j_star)
+        rem_rows.remove(a_star)
+        matched_pairs.append(
+            (src_lens[j_star], tgt_lens[a_star], None if src_degs is None else src_degs[j_star])
+        )
+
+    # Reconstruct P^{-1} and Q^{-1} by applying the inverse elementary ops in reverse order.
+    p_inv_l = [[1 if a == b else 0 for b in range(q_rows)] for a in range(q_rows)]
+    for b, a_s in reversed(row_ops):
+        for c in range(q_rows):
+            p_inv_l[b][c] ^= p_inv_l[a_s][c]
+    q_inv_l = [[1 if a == b else 0 for b in range(p_cols)] for a in range(p_cols)]
+    for i, j_s in reversed(col_ops):
+        for r_idx in range(p_cols):
+            q_inv_l[r_idx][i] ^= q_inv_l[r_idx][j_s]
+
+    p_t = validate_socle_flag_automorphism(p_mat, tgt_lens, degrees=tgt_degs, label="P")
+    p_inv_t = validate_socle_flag_automorphism(p_inv_l, tgt_lens, degrees=tgt_degs, label="P^{-1}")
+    q_t = validate_socle_flag_automorphism(q_mat, src_lens, degrees=src_degs, label="Q")
+    q_inv_t = validate_socle_flag_automorphism(q_inv_l, src_lens, degrees=src_degs, label="Q^{-1}")
+    red_t = tuple(tuple(row) for row in work)
+
+    id_q = tuple(tuple(1 if a == b else 0 for b in range(q_rows)) for a in range(q_rows))
+    id_p = tuple(tuple(1 if a == b else 0 for b in range(p_cols)) for a in range(p_cols))
+    _require(_gf2_mat_mul(p_t, p_inv_t, cols=q_rows) == id_q, "P P^{-1} != I")
+    _require(_gf2_mat_mul(p_inv_t, p_t, cols=q_rows) == id_q, "P^{-1} P != I")
+    _require(_gf2_mat_mul(q_t, q_inv_t, cols=p_cols) == id_p, "Q Q^{-1} != I")
+    _require(_gf2_mat_mul(q_inv_t, q_t, cols=p_cols) == id_p, "Q^{-1} Q != I")
+
+    # Verify P G Q = reduced_gamma and recovery P^{-1} reduced_gamma Q^{-1} = G!
+    pg = _gf2_mat_mul(p_t, g, cols=p_cols)
+    pgq = _gf2_mat_mul(pg, q_t, cols=p_cols)
+    _require(pgq == red_t, "P gamma Q != reduced_gamma")
+    rec_g = _gf2_mat_mul(_gf2_mat_mul(p_inv_t, red_t, cols=p_cols), q_inv_t, cols=p_cols)
+    _require(rec_g == g, "P^{-1} reduced_gamma Q^{-1} != gamma")
+
+    # Verify reduced_gamma is a partial permutation matrix and matches the inclusion-exclusion multiplicities!
+    for r_idx in range(q_rows):
+        _require(sum(red_t[r_idx]) <= 1, "reduced_gamma row has > 1 nonzero entry")
+    for c_idx in range(p_cols):
+        _require(sum(red_t[r_idx][c_idx] for r_idx in range(q_rows)) <= 1, "reduced_gamma col has > 1 nonzero entry")
+
+    counted_pairs = Counter((d, e) for d, e, _ in matched_pairs)
+    _require(
+        dict(counted_pairs) == mults_all,
+        f"Reduced matching {dict(counted_pairs)} != inclusion-exclusion multiplicities {mults_all}",
+    )
+    if per_deg_mults is not None:
+        by_h: dict[int, Counter[tuple[int, int]]] = defaultdict(Counter)
+        for d, e, h in matched_pairs:
+            assert h is not None
+            by_h[h][(d, e)] += 1
+        actual_per_deg = tuple(
+            (h, tuple((d, e, cnt) for (d, e), cnt in sorted(cnts.items())))
+            for h, cnts in sorted(by_h.items())
+        )
+        _require(actual_per_deg == tuple(per_deg_mults), "Graded per-degree multiplicities mismatch")
+
+    strict_ok = all(e > d for d, e, _ in matched_pairs)
+    # Cross-check strict condition directly on original g: g[a][j] == 1 => tgt_lens[a] > src_lens[j]?
+    # Equivalently, rho_{d, d} == 0 for all d >= 1!
+    _require(
+        strict_ok == all(rho_all.get((d, min(d, max_e)), 0) == 0 for d in range(1, max_d + 1)),
+        "Strict right-split check disagreed with rho_{d, d} == 0",
+    )
+
+    return LeftSplitNormalFormResult(
+        source_lengths=src_lens,
+        target_lengths=tgt_lens,
+        source_socle_degrees=src_degs,
+        target_socle_degrees=tgt_degs,
+        ranks_rho=tuple((d, e, rho_all[(d, e)]) for d in range(1, max_d + 1) for e in range(1, max_e + 1)),
+        multiplicities=tuple((d, e, cnt) for (d, e), cnt in sorted(mults_all.items())),
+        per_degree_multiplicities=None if per_deg_mults is None else tuple(per_deg_mults),
+        matched_pairs=tuple(sorted(matched_pairs)),
+        p_mat=p_t,
+        p_inv=p_inv_t,
+        q_mat=q_t,
+        q_inv=q_inv_t,
+        reduced_gamma=red_t,
+        strict_right_split=strict_ok,
+        unmatched_i_lengths=tuple(sorted(src_lens[j] for j in rem_cols)),
+        unmatched_k_lengths=tuple(sorted(tgt_lens[a] for a in rem_rows)),
+    )
+
+
+def build_matched_block_m_de(
+    d: int, e: int, *, top_degree: int | None = None
+) -> MatchedBlockResult:
+    """Construct M_{d,e} (l y = r y, l w = 0, r^d w = r^{e-1} y), verify duality with B_{d,e}^*, indecomposability, and sections."""
+    if type(d) is not int or d < 1 or type(e) is not int or e < 1:
+        raise ValueError(f"Matched block lengths d, e must be exact ints >= 1, got ({d!r}, {e!r})")
+    if top_degree is not None and type(top_degree) is not int:
+        raise ValueError(f"top_degree must be exact int or None, got {top_degree!r}")
+
+    dim_v = d + e
+    # Basis of M_{d,e}: [w, rw, ..., r^{d-1}w, y, ry, ..., r^{e-1}y].
+    # Indices 0..d-1 are translates of w; indices d..d+e-1 are translates of y (kernel K).
+    # Common socle is r^{e-1}y = r^d w at index d + e - 1.
+    l_v = [[0] * dim_v for _ in range(dim_v)]
+    r_v = [[0] * dim_v for _ in range(dim_v)]
+    for i in range(d - 1):
+        r_v[i + 1][i] = 1
+    r_v[d + e - 1][d - 1] = 1  # r^d w = r^{e-1} y
+    for j in range(e - 1):
+        r_v[d + j + 1][d + j] = 1
+        l_v[d + j + 1][d + j] = 1
+    q_mat = tuple(
+        tuple(1 if col == row else 0 for col in range(dim_v)) for row in range(d)
+    )
+    r_i = tuple(
+        tuple(1 if row == col + 1 else 0 for col in range(d)) for row in range(d)
+    )
+    l_t = tuple(tuple(row) for row in l_v)
+    r_t = tuple(tuple(row) for row in r_v)
+
+    deg_v: tuple[int, ...] | None = None
+    deg_i: tuple[int, ...] | None = None
+    if top_degree is not None:
+        # |w| + d = |y| + e - 1 = top_degree
+        w_deg = top_degree - d
+        y_deg = top_degree - (e - 1)
+        deg_v = tuple(w_deg + i for i in range(d)) + tuple(y_deg + j for j in range(e))
+        deg_i = tuple(w_deg + i for i in range(d))
+
+    validate_extension_matrices(l_t, r_t, q_mat, r_i, degrees_v=deg_v, degrees_i=deg_i)
+
+    # Verify linear duality with B_{d,e} = F[l, T] / (l T, l^e, T^{d+1})!
+    # Basis of B_{d,e} aligned to dual basis (w = (T^d)^*, ..., r^{d-1}w = T^*, y = (l^{e-1})^*, ..., r^{e-1}y = 1^*):
+    # i = 0..d-1 -> T^{d - i}; j = 0..e-1 -> l^{e - 1 - j} (with l^0 = 1 at index d + e - 1!).
+    dual_labels: list[str] = []
+    for i in range(d):
+        pow_t = d - i
+        dual_labels.append("T" if pow_t == 1 else f"T^{pow_t}")
+    for j in range(e):
+        pow_l = e - 1 - j
+        if pow_l == 0:
+            dual_labels.append("1")
+        elif pow_l == 1:
+            dual_labels.append("l")
+        else:
+            dual_labels.append(f"l^{pow_l}")
+
+    # Multiplication matrices M_l and M_T on B_{d,e} in this basis:
+    # (a . phi)(b) = phi(a b) => dual action matrix of a is the TRANSPOSE of M_a!
+    m_l = [[0] * dim_v for _ in range(dim_v)]
+    m_t = [[0] * dim_v for _ in range(dim_v)]
+    # T * 1 = T (index d+e-1 -> index d-1); T * T^k = T^{k+1} (index d-k -> d-k-1 for 1<=k<d); T * l^k = 0 (k>=1).
+    m_t[d - 1][d + e - 1] = 1
+    for i in range(1, d):
+        m_t[i - 1][i] = 1
+    # l * 1 = l (if e>=2: index d+e-1 -> d+e-2); l * l^j = l^{j+1} (index d+e-1-j -> d+e-2-j for 1<=j<e-1); l * T^k = 0.
+    for j in range(1, e):
+        m_l[d + j - 1][d + j] = 1
+
+    # Transpose of M_l is l_V, transpose of M_l + M_T is r_V (since r = l + T)!
+    m_l_tr = tuple(tuple(m_l[col][row] for col in range(dim_v)) for row in range(dim_v))
+    m_r_tr = tuple(tuple((m_l[col][row] ^ m_t[col][row]) for col in range(dim_v)) for row in range(dim_v))
+    dual_left_ok = m_l_tr == l_t
+    dual_right_ok = m_r_tr == r_t
+    _require(dual_left_ok and dual_right_ok, f"Duality M_{{{d},{e}}} ~= B_{{{d},{e}}}^* failed")
+
+    # Verify common socle ker(l) intersect ker(r) is 1-dimensional (indecomposability even ungraded!).
+    stacked = l_t + r_t
+    common_socle = _gf2_nullspace_basis(stacked, dim_v)
+    _require(len(common_socle) == 1, f"Common socle of M_{{{d},{e}}} has dim {len(common_socle)} != 1")
+    expected_soc = tuple(1 if idx == dim_v - 1 else 0 for idx in range(dim_v))
+    _require(common_socle[0] == expected_soc, "Common socle is not spanned by r^{e-1}y")
+
+    # Verify flag criterion & section existence: right section iff e > d (with lift w + r^{e-1-d}y), never common!
+    flag_res = check_right_section_flag_criterion(
+        l_t, r_t, q_mat, r_i, degrees_v=deg_v, degrees_i=deg_i
+    )
+    _require(flag_res.left_section_exists, f"M_{{{d},{e}}} must have a left section")
+    _require(not flag_res.common_section_exists, f"M_{{{d},{e}}} must NOT have a common section")
+    _require(
+        flag_res.right_section_exists == (e > d),
+        f"M_{{{d},{e}}} right section existence {flag_res.right_section_exists} != (e > d = {e > d})",
+    )
+    right_lift: tuple[int, ...] | None = None
+    if e > d:
+        lift_list = [0] * dim_v
+        lift_list[0] = 1
+        lift_list[d + (e - 1 - d)] = 1  # w + r^{e-1-d} y
+        right_lift = tuple(lift_list)
+        _require(_gf2_mat_vec(q_mat, right_lift) == tuple(1 if i == 0 else 0 for i in range(d)), "Right lift q mismatch")
+        _require(_gf2_mat_vec(_gf2_mat_pow(r_t, d), right_lift) == (0,) * dim_v, "Right lift failed r^d = 0")
+        if deg_v is not None:
+            _gf2_homogeneous_check(right_lift, deg_v)
+
+    return MatchedBlockResult(
+        d=d,
+        e=e,
+        top_degree=top_degree,
+        left_v=l_t,
+        right_v=r_t,
+        q_mat=q_mat,
+        r_i=r_i,
+        degrees_v=deg_v,
+        degrees_i=deg_i,
+        dual_basis_labels=tuple(dual_labels),
+        dual_left_matches=dual_left_ok,
+        dual_right_matches=dual_right_ok,
+        common_socle_dim=len(common_socle),
+        right_section_exists=flag_res.right_section_exists,
+        right_lift_vec=right_lift,
+        common_section_exists=flag_res.common_section_exists,
+    )
+
+
+def verify_j1_j2_exhaustive_extensions() -> J1J2ExhaustiveResult:
+    """Batch 14 §4.1: Build all 256 (beta, gamma) extensions for I = K = J_1 (+) J_2 and test all 512 sections each."""
+    # Basis of J_1 (+) J_2 (dim 3): [g1 (len 1), g2 (len 2), r g2].
+    # Top reps: [g1, g2]; socle reps: [g1, r g2].
+    r_j = (
+        (0, 0, 0),
+        (0, 0, 0),
+        (0, 1, 0),
+    )
+    # Basis of V = K (+) I (dim 6): [k1, k2, r k2, w1, w2, r w2].
+    q_mat = (
+        (0, 0, 0, 1, 0, 0),
+        (0, 0, 0, 0, 1, 0),
+        (0, 0, 0, 0, 0, 1),
+    )
+    hist: Counter[tuple[int, int, int]] = Counter()
+    total_pairs = 0
+    for b_mask in range(16):
+        b00 = (b_mask >> 0) & 1
+        b01 = (b_mask >> 1) & 1
+        b10 = (b_mask >> 2) & 1
+        b11 = (b_mask >> 3) & 1
+        beta_exp = ((b00, b01), (b10, b11))
+        for g_mask in range(16):
+            g00 = (g_mask >> 0) & 1
+            g01 = (g_mask >> 1) & 1
+            g10 = (g_mask >> 2) & 1
+            g11 = (g_mask >> 3) & 1
+            gamma_exp = ((g00, g01), (g10, g11))
+            total_pairs += 1
+
+            # Build actual 6x6 matrices using §2 string construction with one copy of K!
+            # w1 (len 1): l w1 = b1 = (b00, b10, 0); r w1 = a1 = gamma(g1) + b1 = (g00^b00, b10, g10).
+            # w2 (len 2): l w2 = b2 = (b01, b11, 0), l(r w2) = r b2 = (0, 0, b11);
+            #             r w2 = r w2, r(r w2) = a2 = gamma(r g2) + r b2 = (g01, 0, g11^b11).
+            l_v = (
+                (0, 0, 0, b00, b01, 0),
+                (0, 0, 0, b10, b11, 0),
+                (0, 1, 0, 0, 0, b11),
+                (0, 0, 0, 0, 0, 0),
+                (0, 0, 0, 0, 0, 0),
+                (0, 0, 0, 0, 0, 0),
+            )
+            r_v = (
+                (0, 0, 0, g00 ^ b00, 0, g01),
+                (0, 0, 0, b10, 0, 0),
+                (0, 1, 0, g10, 0, g11 ^ b11),
+                (0, 0, 0, 0, 0, 0),
+                (0, 0, 0, 0, 0, 0),
+                (0, 0, 0, 0, 1, 0),
+            )
+
+            # Recover invariants from the sequence and verify exact flag criterion!
+            flag_res = check_right_section_flag_criterion(l_v, r_v, q_mat, r_j)
+            _require(flag_res.beta_in_flags == beta_exp, f"Recovered beta mismatch for masks {(b_mask, g_mask)}")
+            _require(flag_res.gamma_in_flags == gamma_exp, f"Recovered gamma mismatch for masks {(b_mask, g_mask)}")
+
+            # Independently test all 512 linear sections!
+            first_c, tot_c, l_c, r_c, both_c = enumerate_all_section_maps(l_v, r_v, q_mat, r_j)
+            _require(first_c == 8 and tot_c == 512, f"Expected 512 sections, got {(first_c, tot_c)}")
+            _require((l_c > 0) == flag_res.left_section_exists, "Left section mismatch on J1+J2")
+            _require((r_c > 0) == flag_res.right_section_exists, "Right section mismatch on J1+J2")
+            _require((both_c > 0) == flag_res.common_section_exists, "Common section mismatch on J1+J2")
+            hist[(l_c, r_c, both_c)] += 1
+
+    expected_hist = {
+        (0, 0, 0): 226,
+        (64, 0, 0): 14,
+        (0, 32, 0): 14,
+        (64, 32, 0): 1,
+        (64, 32, 16): 1,
+    }
+    _require(total_pairs == 256, f"Expected 256 pairs, got {total_pairs}")
+    _require(dict(hist) == expected_hist, f"J1+J2 histogram {dict(hist)} != expected {expected_hist}")
+    return J1J2ExhaustiveResult(
+        total_pairs=total_pairs,
+        sections_per_pair=512,
+        histogram=tuple(sorted(hist.items())),
+    )
+
+
+def verify_j1_j2_j3_socle_orbits() -> J1J2J3SocleOrbitsResult:
+    """Batch 14 §4.2: Enumerate all 512 socle matrices for J_1 (+) J_2 (+) J_3, orbits, rank fibers, and matched blocks."""
+    lengths = (1, 2, 3)
+    # Generate all 8 invertible flag-preserving automorphisms on the 3-dim socle (lengths 1, 2, 3).
+    auts: list[tuple[tuple[int, ...], ...]] = []
+    for mask in range(1 << 9):
+        mat = tuple(
+            tuple((mask >> (3 * r + c)) & 1 for c in range(3)) for r in range(3)
+        )
+        if _gf2_dense_rank(mat) != 3:
+            continue
+        if all(lengths[r] >= lengths[c] for r in range(3) for c in range(3) if mat[r][c]):
+            validate_socle_flag_automorphism(mat, lengths, label="J1+J2+J3 aut")
+            auts.append(mat)
+    _require(len(auts) == 8, f"Expected 8 flag automorphisms on J1+J2+J3, got {len(auts)}")
+    # Also verify each automorphism lifts to an r-automorphism of J1 (+) J2 (+) J3.
+    for aut in auts:
+        lift_socle_flag_automorphism(aut, lengths)
+
+    # Enumerate all 512 socle matrices and group by rank data and independently by (P, Q)-orbits.
+    all_mats = [
+        tuple(tuple((mask >> (3 * r + c)) & 1 for c in range(3)) for r in range(3))
+        for mask in range(1 << 9)
+    ]
+    rank_fibers: dict[tuple[tuple[int, int, int], ...], set[tuple[tuple[int, ...], ...]]] = defaultdict(set)
+    strict_mats: set[tuple[tuple[int, ...], ...]] = set()
+    partial_perms: set[tuple[tuple[int, ...], ...]] = set()
+
+    for m in all_mats:
+        nf = compute_left_split_normal_form(m, lengths, lengths)
+        rank_fibers[nf.ranks_rho].add(m)
+        if nf.strict_right_split:
+            strict_mats.add(m)
+        if all(sum(row) <= 1 for row in m) and all(sum(m[r][c] for r in range(3)) <= 1 for c in range(3)):
+            partial_perms.add(m)
+
+    # Compute actual orbits under (P, Q) -> P G Q independently!
+    unvisited = set(all_mats)
+    orbits: list[set[tuple[tuple[int, ...], ...]]] = []
+    while unvisited:
+        seed = next(iter(unvisited))
+        orb: set[tuple[tuple[int, ...], ...]] = set()
+        for p in auts:
+            pg = _gf2_mat_mul(p, seed, cols=3)
+            for q in auts:
+                orb.add(_gf2_mat_mul(pg, q, cols=3))
+        _require(orb.issubset(unvisited), "Orbits overlapped unexpectedly")
+        unvisited -= orb
+        orbits.append(orb)
+
+    # Compare actual orbit sets against rank-data fibers as sets!
+    fiber_sets = [frozenset(f) for f in rank_fibers.values()]
+    orbit_sets = [frozenset(o) for o in orbits]
+    _require(set(orbit_sets) == set(fiber_sets), "Orbit partition != rank-data fiber partition")
+    _require(len(orbits) == 34, f"Expected 34 orbits, got {len(orbits)}")
+
+    # Verify exactly ONE partial permutation matrix per orbit!
+    strict_orbit_count = 0
+    size_hist: Counter[int] = Counter()
+    for orb in orbits:
+        size_hist[len(orb)] += 1
+        pp_in_orb = orb & partial_perms
+        _require(len(pp_in_orb) == 1, f"Orbit of size {len(orb)} has {len(pp_in_orb)} partial perm matrices")
+        strict_in_orb = orb & strict_mats
+        if strict_in_orb:
+            _require(strict_in_orb == orb, "Strict condition was not constant on an orbit")
+            strict_orbit_count += 1
+
+    expected_sizes = {1: 2, 2: 3, 4: 6, 8: 8, 16: 8, 32: 5, 64: 2}
+    _require(dict(size_hist) == expected_sizes, f"Orbit size histogram {dict(size_hist)} != {expected_sizes}")
+    _require(len(strict_mats) == 8, f"Expected 8 strict matrices, got {len(strict_mats)}")
+    _require(strict_orbit_count == 5, f"Expected 5 strict orbits, got {strict_orbit_count}")
+
+    # Check dual actions and section tests on every individual matched block M_{d, e} (1 <= d, e <= 3).
+    blocks_checked: list[tuple[int, int, bool, bool]] = []
+    for d in (1, 2, 3):
+        for e in (1, 2, 3):
+            blk = build_matched_block_m_de(d, e, top_degree=d + e)
+            blocks_checked.append((d, e, blk.right_section_exists, blk.common_section_exists))
+
+    return J1J2J3SocleOrbitsResult(
+        total_matrices=512,
+        automorphism_group_size=8,
+        orbit_count=len(orbits),
+        orbit_size_histogram=tuple(sorted(size_hist.items())),
+        strict_matrix_count=len(strict_mats),
+        strict_orbit_count=strict_orbit_count,
+        matched_blocks_checked=tuple(blocks_checked),
+    )
+
+
+THREE_SPHERE_EXPECTED_ROWS: dict[tuple[int, int, int], tuple[int, int, int, int, int, int]] = {
+    (4, 4, 2): (0, 2, 4, 0, 1, 1),
+    (4, 4, 3): (2, 5, 4, 2, 2, 1),
+    (4, 4, 4): (6, 6, 4, 4, 2, 0),
+    (7, 1, 1): (0, 1, 1, 0, 0, 1),
+    (7, 1, 2): (1, 1, 1, 1, 0, 0),
+    (8, 10, 2): (0, 4, 19, 0, 3, 1),
+    (8, 10, 3): (4, 21, 44, 4, 15, 2),
+    (8, 10, 4): (23, 54, 77, 18, 34, 2),
+    (8, 10, 5): (67, 105, 108, 45, 59, 1),
+    (8, 10, 6): (139, 162, 130, 81, 80, 1),
+    (15, 3, 1): (0, 1, 2, 0, 0, 1),
+    (15, 3, 2): (1, 3, 2, 1, 1, 1),
+    (15, 3, 3): (3, 4, 2, 2, 1, 1),
+    (15, 3, 4): (6, 4, 2, 3, 1, 0),
+    (16, 22, 2): (0, 8, 83, 0, 7, 1),
+    (16, 22, 3): (8, 86, 392, 8, 76, 2),
+    (16, 22, 4): (90, 435, 1311, 80, 351, 4),
+    (16, 22, 5): (484, 1534, 3529, 394, 1138, 2),
+    (16, 22, 6): (1784, 4305, 8105, 1340, 2964, 1),
+    (16, 22, 7): (5215, 10277, 16354, 3646, 6631, 0),
+    (31, 7, 1): (0, 1, 5, 0, 0, 1),
+    (31, 7, 2): (1, 5, 11, 1, 3, 1),
+    (31, 7, 3): (6, 14, 18, 4, 9, 1),
+    (31, 7, 4): (17, 25, 23, 10, 14, 1),
+    (31, 7, 5): (35, 36, 24, 21, 15, 0),
+}
+S8_CONTROL_PRIM_LY_RY: frozenset[tuple[int, ...]] = frozenset({(4, 3, 4), (4, 4, 3)})
+S15_CONTROL_PRIM_R3_V8: frozenset[tuple[int, ...]] = frozenset({(1, 1, 2), (2, 2, 0), (4, 0, 0)})
+
+
+def _compute_hopf_row_with_detectors_and_prim(
+    n: int,
+    stem: int,
+    filtration: int,
+    selected: tuple[tuple[str, frozenset[tuple[int, ...]]], ...],
+    *,
+    extra_vanishing: tuple[frozenset[tuple[int, ...]], ...] = (),
+    primitive_target: frozenset[tuple[int, ...]] | None = None,
+) -> tuple[
+    SparseLambdaE2Summary,
+    tuple[frozenset[tuple[int, ...]], ...],
+    frozenset[tuple[int, ...]] | None,
+]:
+    """Compute exact row (checking D_+ D_- = 0 on every incoming column), verified detectors, and optional primitive."""
+    cycles = tuple(cyc for _, cyc in selected)
+    # Use sparse path for the two largest rows (16, 22, 6) and (16, 22, 7), dense path for small rows.
+    if n == 16 and filtration >= 6:
+        if primitive_target is None and not cycles:
+            summary, _, _ = compute_lambda_e2_sparse(
+                n, stem, filtration, extra_cycles=extra_vanishing, verify_d_squared=True
+            )
+            for ar in summary.augmented_ranks:
+                _require(ar == summary.rank_in, f"Vanishing cycle raised rank at {(n, stem, filtration)}")
+            summary_clean = SparseLambdaE2Summary(
+                n=summary.n,
+                stem=summary.stem,
+                filtration=summary.filtration,
+                source_dim=summary.source_dim,
+                middle_dim=summary.middle_dim,
+                target_dim=summary.target_dim,
+                rank_in=summary.rank_in,
+                rank_out=summary.rank_out,
+                dim_e2=summary.dim_e2,
+                augmented_ranks=(),
+            )
+            return summary_clean, (), None
+        # Need traced pivots + detectors + exact outgoing rank with D_+ D_- = 0 check on every incoming column.
+        source = list(_iter_lambda_basis(n, stem + 1, filtration - 1))
+        middle = list(_iter_lambda_basis(n, stem, filtration))
+        target = list(_iter_lambda_basis(n, stem - 1, filtration + 1))
+        middle_index = {w: i for i, w in enumerate(middle)}
+        target_index = {w: i for i, w in enumerate(target)}
+
+        def _in_cols() -> Iterator[set[int]]:
+            for step, w in enumerate(source):
+                if (step & 16383) == 0:
+                    _bound_lambda_caches()
+                terms = d1(w)
+                col: set[int] = set()
+                for t in terms:
+                    idx = middle_index.get(t)
+                    if idx is None:
+                        raise AssertionError(f"d1({w}) landed outside C_{n}({stem},{filtration}): {t}")
+                    col.add(idx)
+                twice: set[tuple[int, ...]] = set()
+                for t in terms:
+                    twice ^= d1(t)
+                _require(not twice, f"D_+ D_- != 0 on {w} in C_{n}({stem},{filtration})")
+                yield col
+
+        pivs_traced, trace_log, _ = _sparse_elim_traced(_in_cols())
+        rank_in = len(pivs_traced)
+        pivs_in = {p: col for p, (col, _) in pivs_traced.items()}
+
+        # Augmented ranks for selected cycles and vanishing checks.
+        aug_pivs = dict(pivs_in)
+        aug_ranks: list[int] = []
+        for cyc in cycles:
+            _require(not lambda_differential(cyc), "Selected representative is not a cycle")
+            work = {middle_index[w] for w in cyc}
+            while work:
+                p = max(work)
+                ex = aug_pivs.get(p)
+                if ex is None:
+                    aug_pivs[p] = work
+                    break
+                work ^= ex
+            aug_ranks.append(len(aug_pivs))
+        for vcyc in extra_vanishing:
+            _require(not lambda_differential(vcyc), "Vanishing representative is not a cycle")
+            work = {middle_index[w] for w in vcyc}
+            while work:
+                p = max(work)
+                ex = pivs_in.get(p)
+                _require(ex is not None, f"Vanishing cycle did not reduce to 0 at {(n, stem, filtration)}")
+                work ^= ex
+
+        detectors: tuple[frozenset[tuple[int, ...]], ...] = ()
+        if cycles:
+            detectors, _ = _construct_sparse_dual_basis(
+                pivs_in, middle, middle_index, cycles, n, stem, filtration
+            )
+        prim: frozenset[tuple[int, ...]] | None = None
+        if primitive_target is not None:
+            prim = _find_primitive_traced(
+                n, stem, filtration, primitive_target, source, middle_index, pivs_traced, trace_log
+            )
+            _require(prim is not None, f"Failed to find traced primitive at {(n, stem, filtration)}")
+
+        # Outgoing rank.
+        pivs_out: dict[int, set[int]] = {}
+        for step, w in enumerate(middle):
+            if (step & 16383) == 0:
+                _bound_lambda_caches()
+            col_out = {target_index[t] for t in d1(w)}
+            while col_out:
+                p = max(col_out)
+                ex = pivs_out.get(p)
+                if ex is None:
+                    pivs_out[p] = col_out
+                    break
+                col_out ^= ex
+        rank_out = len(pivs_out)
+        summary = SparseLambdaE2Summary(
+            n=n,
+            stem=stem,
+            filtration=filtration,
+            source_dim=len(source),
+            middle_dim=len(middle),
+            target_dim=len(target),
+            rank_in=rank_in,
+            rank_out=rank_out,
+            dim_e2=len(middle) - rank_in - rank_out,
+            augmented_ranks=tuple(aug_ranks),
+        )
+        return summary, detectors, prim
+
+    # Dense small-row path (compute_lambda_e2 checks D_+ D_- = 0 on EVERY original incoming column!).
+    data = compute_lambda_e2(n, stem, filtration)
+    aug_ranks_d: list[int] = []
+    for k in range(1, len(cycles) + 1):
+        aug_ranks_d.append(rank_with_extra_cycles(data, cycles[:k]))
+    for vcyc in extra_vanishing:
+        _require(
+            rank_with_extra_cycles(data, [vcyc]) == data.rank_in,
+            f"Vanishing cycle raised rank at {(n, stem, filtration)}",
+        )
+    detectors_d: tuple[frozenset[tuple[int, ...]], ...] = ()
+    if cycles:
+        raw_dets = compute_functional_witnesses(data, cycles)
+        detectors_d, _ = verify_sparse_dual_basis(n, stem, filtration, raw_dets, cycles)
+    prim_d: frozenset[tuple[int, ...]] | None = None
+    if primitive_target is not None:
+        prim_d = find_boundary_primitive(data, primitive_target)
+        _require(prim_d is not None, f"Failed to find primitive at {(n, stem, filtration)}")
+        verify_primitive_witness(data, prim_d, primitive_target)
+    summary_d = SparseLambdaE2Summary(
+        n=n,
+        stem=stem,
+        filtration=filtration,
+        source_dim=data.source_dim,
+        middle_dim=data.middle_dim,
+        target_dim=data.target_dim,
+        rank_in=data.rank_in,
+        rank_out=data.rank_out,
+        dim_e2=data.dim_e2,
+        augmented_ranks=tuple(aug_ranks_d),
+    )
+    return summary_d, detectors_d, prim_d
+
+
+def verify_three_sphere_hopf_submodules(
+    *, module_result: S14ModuleResult | None = None
+) -> tuple[
+    tuple[SphereHopfSubmoduleWitness, ...],
+    frozenset[tuple[int, ...]],
+    frozenset[tuple[int, ...]],
+    int,
+    bool,
+    bool,
+]:
+    """Verify Batch 14 §5 Hopf submodules on S^4, S^8, S^16, all 25 rows, 5 proper tails, and M_{2,3} ~= M(+3)."""
+    specs = (
+        (4, 1, frozenset({(2, 1, 1)})),
+        (8, 3, frozenset({(4, 3, 3)})),
+        (16, 4, frozenset({(8, 7, 7), (14, 5, 3)})),
+    )
+    witnesses: list[SphereHopfSubmoduleWitness] = []
+    tail_m23: SphereTailWitness | None = None
+
+    for n, d_len, exp_y in specs:
+        m = n // 2 - 1
+        s = n - 1 + m
+        a_chain = _validate_bidegree_chain([(n - 1, m)], n, s, 2, label=f"A_{n}")
+        y_chain = left_h0(a_chain)
+        _require(y_chain == exp_y, f"Straightened Y_{n} = {sorted(y_chain)} != expected {sorted(exp_y)}")
+        # Y_N = L A_N lies in C_{N-1} by sphere lowering!
+        _validate_bidegree_chain(y_chain, n - 1, s, 3, label=f"Y_{n} in C_{n - 1}")
+        v_chain = _validate_bidegree_chain([(m,)], 2 * n - 1, m, 1, label=f"v_{n}")
+        _require(lambda_differential(a_chain) == frozenset(), f"A_{n} not a cycle")
+        _require(lambda_differential(y_chain) == frozenset(), f"Y_{n} not a cycle")
+        _require(lambda_differential(v_chain) == frozenset(), f"v_{n} not a cycle")
+        _require(hopf_map(n, a_chain) == v_chain, f"H_{n}(A_{n}) != v_{n}")
+        _require(hopf_map(n, y_chain) == frozenset(), f"H_{n}(Y_{n}) != 0")
+
+        # 1. Target rows (2N-1, m, f) for f = 1..D+1, and primitive Z with dZ = R^D v_N.
+        target_rows: dict[tuple[int, int, int], SparseLambdaE2Summary] = {}
+        selected_cycles: dict[tuple[int, int, int], tuple[tuple[str, frozenset[tuple[int, ...]]], ...]] = {}
+        separating_detectors: dict[tuple[int, int, int], tuple[frozenset[tuple[int, ...]], ...]] = {}
+        prim_z: frozenset[tuple[int, ...]] | None = None
+
+        for f in range(1, d_len + 2):
+            key = (2 * n - 1, m, f)
+            if f <= d_len:
+                cyc = right_h0(v_chain, f - 1)
+                sel = ((f"R^{f - 1} v_{n}", cyc),)
+                summary, dets, _ = _compute_hopf_row_with_detectors_and_prim(2 * n - 1, m, f, sel)
+                _require(summary.augmented_ranks == (summary.rank_in + 1,), f"v_{n} translate vanished at {key}")
+                selected_cycles[key] = sel
+                separating_detectors[key] = dets
+            else:
+                rd_v = right_h0(v_chain, d_len)
+                summary, _, prim_z = _compute_hopf_row_with_detectors_and_prim(
+                    2 * n - 1, m, f, (), extra_vanishing=(rd_v,), primitive_target=rd_v
+                )
+            exp = THREE_SPHERE_EXPECTED_ROWS[key]
+            _require(
+                (summary.source_dim, summary.middle_dim, summary.target_dim, summary.rank_in, summary.rank_out, summary.dim_e2) == exp,
+                f"Row mismatch at {key}: got {summary}, expected {exp}",
+            )
+            target_rows[key] = summary
+
+        assert prim_z is not None
+        _validate_bidegree_chain(prim_z, 2 * n - 1, m + 1, d_len, label=f"Z_{n}")
+        _require(lambda_differential(prim_z) == right_h0(v_chain, d_len), f"dZ != R^{d_len} v_{n}")
+
+        # 2. Power-of-two chain section S_N: d(S_N Z) = R^D A_N and d(L S_N Z) = R^D Y_N!
+        prim_sn_z = hopf_section(n, prim_z)
+        _validate_bidegree_chain(prim_sn_z, n, s + 1, d_len + 1, label=f"S_{n} Z")
+        _require(lambda_differential(prim_sn_z) == right_h0(a_chain, d_len), f"d(S_{n} Z) != R^{d_len} A_{n}")
+        prim_lsn_z = left_h0(prim_sn_z)
+        _validate_bidegree_chain(prim_lsn_z, n - 1, s + 1, d_len + 2, label=f"L S_{n} Z")
+        _require(lambda_differential(prim_lsn_z) == right_h0(y_chain, d_len), f"d(L S_{n} Z) != R^{d_len} Y_{n}")
+
+        # Primitive for L Y_N + R Y_N via derivation D(Y_N) in C_N(s+1, 3) (since Y_N in C_{N-1})!
+        prim_ly_ry = derivation_D(y_chain, sphere=n - 1)
+        _validate_bidegree_chain(prim_ly_ry, n, s + 1, 3, label=f"D(Y_{n})")
+        _require(
+            lambda_differential(prim_ly_ry) == (left_h0(y_chain) ^ right_h0(y_chain, 1)),
+            f"d(D(Y_{n})) != L Y_{n} + R Y_{n}",
+        )
+        # Check every translate R^k D(Y_N) via LR = RL!
+        for k in range(d_len):
+            rk_y = right_h0(y_chain, k)
+            _require(
+                lambda_differential(right_h0(prim_ly_ry, k)) == (left_h0(rk_y) ^ right_h0(y_chain, k + 1)),
+                f"d(R^{k} D(Y_{n})) != L(R^{k} Y_{n}) + R^{k+1} Y_{n}",
+            )
+
+        # Target for Theta_{N+1}(R^{D-1} v_N) + R^{D-1} Y_N in C_N(s, D + 2):
+        th_top = theta_map(n + 1, right_h0(v_chain, d_len - 1))
+        r_dm1_y = right_h0(y_chain, d_len - 1)
+        theta_plus_ry_tgt = th_top ^ r_dm1_y
+        _validate_bidegree_chain(theta_plus_ry_tgt, n, s, d_len + 2, label=f"Theta_{n+1}(R^{d_len-1} v_{n}) + R^{d_len-1} Y_{n}")
+
+        # 3. Source rows (N, s, f) for f = 2..D+3.
+        source_rows: dict[tuple[int, int, int], SparseLambdaE2Summary] = {}
+        prim_theta_ry: frozenset[tuple[int, ...]] | None = None
+        for f in range(2, d_len + 4):
+            key = (n, s, f)
+            sel_list: list[tuple[str, frozenset[tuple[int, ...]]]] = []
+            van_list: list[frozenset[tuple[int, ...]]] = []
+            if 2 <= f <= d_len + 1:
+                sel_list.append((f"R^{f - 2} A_{n}", right_h0(a_chain, f - 2)))
+            elif f == d_len + 2:
+                van_list.append(right_h0(a_chain, d_len))
+            if 3 <= f <= d_len + 2:
+                sel_list.append((f"R^{f - 3} Y_{n}", right_h0(y_chain, f - 3)))
+            elif f == d_len + 3:
+                van_list.append(right_h0(y_chain, d_len))
+            sel_t = tuple(sel_list)
+            ptgt = theta_plus_ry_tgt if f == d_len + 2 else None
+            summary, dets, prim_found = _compute_hopf_row_with_detectors_and_prim(
+                n, s, f, sel_t, extra_vanishing=tuple(van_list), primitive_target=ptgt
+            )
+            exp = THREE_SPHERE_EXPECTED_ROWS[key]
+            _require(
+                (summary.source_dim, summary.middle_dim, summary.target_dim, summary.rank_in, summary.rank_out, summary.dim_e2) == exp,
+                f"Row mismatch at {key}: got {summary}, expected {exp}",
+            )
+            expected_aug = tuple(summary.rank_in + idx + 1 for idx in range(len(sel_t)))
+            _require(summary.augmented_ranks == expected_aug, f"Augmented rank mismatch at {key}")
+            source_rows[key] = summary
+            if sel_t:
+                selected_cycles[key] = sel_t
+                separating_detectors[key] = dets
+            if f == d_len + 2:
+                assert prim_found is not None
+                prim_theta_ry = prim_found
+                # Also verify det_{R^{D-1} Y_N} pairs 1 with Theta_{N+1}(R^{D-1} v_N)!
+                _require(
+                    len(dets[0] & th_top) % 2 == 1,
+                    f"Detector failed to evaluate 1 on Theta_{n+1}(R^{d_len-1} v_{n})",
+                )
+        assert prim_theta_ry is not None
+        _validate_bidegree_chain(prim_theta_ry, n, s + 1, d_len + 1, label=f"prim_theta_{n}")
+        _require(lambda_differential(prim_theta_ry) == theta_plus_ry_tgt, "Theta primitive failed redifferentiation")
+
+        # 4. Derive action matrices on W = F[r]a (+) F[r]y from verified cycles/detectors/primitives!
+        # Basis of W (dim 2D): [y, ry, ..., r^{D-1}y, a, ra, ..., r^{D-1}a].
+        # Degrees of W: y_k in deg 3+k, a_k in deg 2+k.
+        # Basis of I = F[r]v (dim D): [v, rv, ..., r^{D-1}v] in degrees 2..D+1.
+        dim_w = 2 * d_len
+        w_cycles = tuple(right_h0(y_chain, k) for k in range(d_len)) + tuple(
+            right_h0(a_chain, k) for k in range(d_len)
+        )
+        w_degs = tuple(3 + k for k in range(d_len)) + tuple(2 + k for k in range(d_len))
+        i_degs = tuple(2 + k for k in range(d_len))
+
+        l_w = [[0] * dim_w for _ in range(dim_w)]
+        r_w = [[0] * dim_w for _ in range(dim_w)]
+        q_w = [[0] * dim_w for _ in range(d_len)]
+        r_i = [[0] * d_len for _ in range(d_len)]
+
+        # Measure q_w = H_N|_W and r_i from verified target detectors!
+        for col, cyc in enumerate(w_cycles):
+            h_img = hopf_map(n, cyc)
+            col_deg = w_degs[col]
+            if col_deg - 1 <= d_len:
+                t_key = (2 * n - 1, m, col_deg - 1)
+                det_v = separating_detectors[t_key][0]
+                q_w[col_deg - 2][col] = len(det_v & h_img) % 2
+        for k in range(d_len - 1):
+            t_key = (2 * n - 1, m, k + 2)
+            det_v = separating_detectors[t_key][0]
+            r_i[k + 1][k] = len(det_v & right_h0(v_chain, k + 1)) % 2
+
+        # Measure l_w and r_w from verified separating detectors on W!
+        for col, cyc in enumerate(w_cycles):
+            next_f = w_degs[col] + 1
+            if next_f <= d_len + 2:
+                row_key = (n, s, next_f)
+                dets = separating_detectors[row_key]
+                sel_names = [nm for nm, _ in selected_cycles[row_key]]
+                l_img = left_h0(cyc)
+                r_img = right_h0(cyc, 1)
+                for det, nm in zip(dets, sel_names):
+                    # Map basis name back to W basis index:
+                    if nm.endswith(f"A_{n}"):
+                        k_pow = int(nm.split("^")[1].split()[0])
+                        row_idx = d_len + k_pow
+                    else:
+                        k_pow = int(nm.split("^")[1].split()[0])
+                        row_idx = k_pow
+                    l_w[row_idx][col] = len(det & l_img) % 2
+                    r_w[row_idx][col] = len(det & r_img) % 2
+
+        l_wt = tuple(tuple(row) for row in l_w)
+        r_wt = tuple(tuple(row) for row in r_w)
+        q_wt = tuple(tuple(row) for row in q_w)
+        r_it = tuple(tuple(row) for row in r_i)
+
+        full_flag = check_right_section_flag_criterion(
+            l_wt, r_wt, q_wt, r_it, degrees_v=w_degs, degrees_i=i_degs
+        )
+        _require(not full_flag.left_section_exists, f"Full W on S^{n} should have beta != 0")
+        _require(full_flag.right_section_exists, f"Full W on S^{n} must have right section via a")
+        _require(not full_flag.common_section_exists, f"Full W on S^{n} must have no common section")
+        _require(full_flag.invariants.beta_matrix == ((1,),) and full_flag.invariants.gamma_matrix == ((1,),), f"Expected beta=1, gamma=1 on S^{n}")
+
+        # Enumerate actual section maps on full W (graded & ungraded) and compare against formulas!
+        full_sec_g = enumerate_all_section_maps(l_wt, r_wt, q_wt, r_it, degrees_v=w_degs, degrees_i=i_degs)
+        full_sec_u = enumerate_all_section_maps(l_wt, r_wt, q_wt, r_it)
+        _require(
+            full_sec_g == (1, 1 << (d_len - 1), 0, 1, 0),
+            f"Full W graded section counts {full_sec_g} != (1, 2^(D-1), 0, 1, 0) on S^{n}",
+        )
+        _require(
+            full_sec_u == (1 << d_len, 1 << (d_len * d_len), 0, 1 << d_len, 0),
+            f"Full W ungraded section counts {full_sec_u} != (2^D, 2^(D^2), 0, 2^D, 0) on S^{n}",
+        )
+
+        # 5. Proper tails 1 <= j < D: inverse image of r^j I inside W!
+        tails: list[SphereTailWitness] = []
+        for j in range(1, d_len):
+            d_tail = d_len - j
+            # Subspace indices inside W: all of K (0..D-1) plus r^j a .. r^{D-1} a (D+j..2D-1).
+            sub_idx = tuple(range(d_len)) + tuple(range(d_len + j, 2 * d_len))
+            dim_sub = len(sub_idx)  # D + d_tail
+            l_sub = tuple(tuple(l_wt[r_idx][c_idx] for c_idx in sub_idx) for r_idx in sub_idx)
+            r_sub = tuple(tuple(r_wt[r_idx][c_idx] for c_idx in sub_idx) for r_idx in sub_idx)
+            q_sub = tuple(tuple(q_wt[r_idx][c_idx] for c_idx in sub_idx) for r_idx in range(j, d_len))
+            ri_sub = tuple(tuple(r_it[r_idx][c_idx] for c_idx in range(j, d_len)) for r_idx in range(j, d_len))
+            deg_sub = tuple(w_degs[idx] for idx in sub_idx)
+            deg_isub = tuple(i_degs[idx] for idx in range(j, d_len))
+
+            # Explicit left lift w = r^j a + r^{j-1} y and right lift r^j a in sub_idx coordinates!
+            left_lift = tuple(1 if idx in (j - 1, d_len) else 0 for idx in range(dim_sub))
+            right_lift = tuple(1 if idx == d_len else 0 for idx in range(dim_sub))
+            # Check both lifts on EVERY translate 0 <= t < d_tail (and right relation at last translate)!
+            cur_l = left_lift
+            cur_r = right_lift
+            for step in range(d_tail):
+                e_step = tuple(1 if i == step else 0 for i in range(d_tail))
+                _require(_gf2_mat_vec(q_sub, cur_l) == e_step, "Tail left lift q mismatch")
+                _require(_gf2_mat_vec(q_sub, cur_r) == e_step, "Tail right lift q mismatch")
+                _require(_gf2_mat_vec(l_sub, cur_l) == (0,) * dim_sub, "Tail left lift failed l=0")
+                cur_l = _gf2_mat_vec(r_sub, cur_l)
+                cur_r = _gf2_mat_vec(r_sub, cur_r)
+            # At last translate: r^d(left_lift) = r^{D-1} y (index d_len - 1), r^d(right_lift) = 0!
+            soc_y = tuple(1 if idx == d_len - 1 else 0 for idx in range(dim_sub))
+            _require(cur_l == soc_y, "Tail left lift failed r^d w = r^{D-1} y")
+            _require(cur_r == (0,) * dim_sub, "Tail right lift failed r^d(r^j a) = 0")
+
+            # Verify isomorphism of this tail with M_{d_tail, D} via basis [w, rw, ..., r^{d-1}w, y, ..., r^{D-1}y]!
+            blk = build_matched_block_m_de(d_tail, d_len, top_degree=d_len + 2)
+            # Build change-of-basis matrix P_tail from M_{d_tail, D} basis -> sub_idx basis!
+            p_cols_tail: list[tuple[int, ...]] = []
+            cur_w = left_lift
+            for _ in range(d_tail):
+                p_cols_tail.append(cur_w)
+                cur_w = _gf2_mat_vec(r_sub, cur_w)
+            for k in range(d_len):
+                p_cols_tail.append(tuple(1 if idx == k else 0 for idx in range(dim_sub)))
+            p_tail = tuple(tuple(p_cols_tail[c][r] for c in range(dim_sub)) for r in range(dim_sub))
+            _require(_gf2_dense_rank(p_tail) == dim_sub, "Tail basis change to M_{d,e} not invertible")
+            _require(
+                _gf2_mat_mul(l_sub, p_tail, cols=dim_sub) == _gf2_mat_mul(p_tail, blk.left_v, cols=dim_sub),
+                f"Tail ({n}, j={j}) left action != M_{{{d_tail},{d_len}}}",
+            )
+            _require(
+                _gf2_mat_mul(r_sub, p_tail, cols=dim_sub) == _gf2_mat_mul(p_tail, blk.right_v, cols=dim_sub),
+                f"Tail ({n}, j={j}) right action != M_{{{d_tail},{d_len}}}",
+            )
+            _require(
+                _gf2_mat_mul(q_sub, p_tail, cols=dim_sub) == blk.q_mat,
+                f"Tail ({n}, j={j}) quotient map != M_{{{d_tail},{d_len}}}",
+            )
+            assert blk.degrees_v is not None and blk.degrees_i is not None
+            for col in range(dim_sub):
+                for row in range(dim_sub):
+                    if p_tail[row][col]:
+                        _require(deg_sub[row] == blk.degrees_v[col], "Tail isomorphism degree mismatch")
+
+            tail_flag = check_right_section_flag_criterion(
+                l_sub, r_sub, q_sub, ri_sub, degrees_v=deg_sub, degrees_i=deg_isub
+            )
+            _require(
+                tail_flag.left_section_exists
+                and tail_flag.right_section_exists
+                and tail_flag.strict_gamma_flag
+                and not tail_flag.common_section_exists,
+                f"Unexpected tail flag result at S^{n} j={j}",
+            )
+            _require(
+                tail_flag.invariants.beta_zero and tail_flag.invariants.gamma_matrix == ((1,),),
+                f"Expected beta=0, gamma=1 on tail S^{n} j={j}",
+            )
+            tail_nf = compute_left_split_normal_form(
+                tail_flag.gamma_in_flags,
+                (d_tail,),
+                (d_len,),
+                source_socle_degrees=(d_len + 1,),
+                target_socle_degrees=(d_len + 2,),
+            )
+            _require(tail_nf.matched_pairs == ((d_tail, d_len, d_len + 1),), "Tail normal form mismatch")
+
+            t_sec_g = enumerate_all_section_maps(l_sub, r_sub, q_sub, ri_sub, degrees_v=deg_sub, degrees_i=deg_isub)
+            t_sec_u = enumerate_all_section_maps(l_sub, r_sub, q_sub, ri_sub)
+            _require(
+                t_sec_g == (2, 1 << d_tail, 1, 1, 0),
+                f"Tail S^{n} j={j} graded counts {t_sec_g} != (2, 2^d, 1, 1, 0)",
+            )
+            _require(
+                t_sec_u == (1 << d_len, 1 << (d_len * d_tail), 1 << d_tail, 1 << d_tail, 0),
+                f"Tail S^{n} j={j} ungraded counts {t_sec_u} != (2^D, 2^(Dd), 2^d, 2^d, 0)",
+            )
+            tw = SphereTailWitness(
+                n=n,
+                j=j,
+                d=d_tail,
+                e=d_len,
+                left_v=l_sub,
+                right_v=r_sub,
+                q_mat=q_sub,
+                r_i=ri_sub,
+                degrees_v=deg_sub,
+                degrees_i=deg_isub,
+                left_lift_vec=left_lift,
+                right_lift_vec=right_lift,
+                invariants=tail_flag.invariants,
+                flag_result=tail_flag,
+                normal_form=tail_nf,
+                sections_graded=t_sec_g,
+                sections_ungraded=t_sec_u,
+            )
+            tails.append(tw)
+            if n == 8 and j == 1:
+                tail_m23 = tw
+
+        witnesses.append(
+            SphereHopfSubmoduleWitness(
+                n=n,
+                m=m,
+                stem=s,
+                length_d=d_len,
+                a_chain=a_chain,
+                y_chain=y_chain,
+                v_chain=v_chain,
+                source_rows=source_rows,
+                target_rows=target_rows,
+                selected_cycles=selected_cycles,
+                separating_detectors=separating_detectors,
+                primitive_z=prim_z,
+                primitive_sn_z=prim_sn_z,
+                primitive_lsn_z=prim_lsn_z,
+                primitive_ly_plus_ry=prim_ly_ry,
+                primitive_theta_plus_ry=prim_theta_ry,
+                full_left_v=l_wt,
+                full_right_v=r_wt,
+                full_q_mat=q_wt,
+                full_r_i=r_it,
+                full_degrees_v=w_degs,
+                full_degrees_i=i_degs,
+                full_invariants=full_flag.invariants,
+                full_flag_result=full_flag,
+                full_sections_graded=full_sec_g,
+                full_sections_ungraded=full_sec_u,
+                tails=tuple(tails),
+            )
+        )
+
+    # Independent S^8 and S^15 controls from Batch 14 §5.2!
+    y8 = witnesses[1].y_chain
+    _validate_bidegree_chain(S8_CONTROL_PRIM_LY_RY, 8, 11, 3, label="S^8 control prim(LY_8 + RY_8)")
+    _require(
+        lambda_differential(S8_CONTROL_PRIM_LY_RY) == (left_h0(y8) ^ right_h0(y8, 1)),
+        "S^8 independent control d((4,3,4)+(4,4,3)) != LY_8 + RY_8",
+    )
+    _validate_bidegree_chain(S15_CONTROL_PRIM_R3_V8, 15, 4, 3, label="S^15 control prim(R^3(3))")
+    _require(
+        lambda_differential(S15_CONTROL_PRIM_R3_V8) == right_h0([(3,)], 3),
+        "S^15 independent control d((1,1,2)+(2,2,0)+(4,0,0)) != R^3(3)",
+    )
+
+    # Batch 14 §5.5: Explicit isomorphism of N=8, j=1 tail M_{2,3} (shifted +3) with stem-33 summand M on S^14!
+    assert tail_m23 is not None
+    compared_to_mod = module_result is not None
+    if module_result is not None:
+        m_idx = (3, 4, 6, 7, 9)
+        s14_l = tuple(tuple(module_result.left_matrix[i][j] for j in m_idx) for i in m_idx)
+        s14_r = tuple(tuple(module_result.right_matrix[i][j] for j in m_idx) for i in m_idx)
+        _require(s14_l == STEM33_M_LEFT_FIXTURE and s14_r == STEM33_M_RIGHT_FIXTURE, "Computed S^14 M disagreed with fixture")
+    else:
+        s14_l = STEM33_M_LEFT_FIXTURE
+        s14_r = STEM33_M_RIGHT_FIXTURE
+
+    # Map basis of tail_m23 ([y, ry, r^2 y, ra, r^2 a] with w = ra + y, rw = r^2 a + ry) -> M ([x, c, rx, rc, t]):
+    # y -> c (1), ry -> rc (3), r^2 y -> t (4), w -> x (0) => ra = w + y -> x + c (0,1),
+    # rw -> rx (2) => r^2 a = rw + ry -> rx + rc (2,3)!
+    iso_mat = (
+        (0, 0, 0, 1, 0),  # x
+        (1, 0, 0, 1, 0),  # c = [c]
+        (0, 0, 0, 0, 1),  # rx
+        (0, 1, 0, 0, 1),  # rc
+        (0, 0, 1, 0, 0),  # t
+    )
+    _require(_gf2_dense_rank(iso_mat) == 5, "M_{2,3} -> M isomorphism matrix not invertible")
+    _require(
+        _gf2_mat_mul(iso_mat, tail_m23.left_v, cols=5) == _gf2_mat_mul(s14_l, iso_mat, cols=5),
+        "M_{2,3} -> M isomorphism failed left action",
+    )
+    _require(
+        _gf2_mat_mul(iso_mat, tail_m23.right_v, cols=5) == _gf2_mat_mul(s14_r, iso_mat, cols=5),
+        "M_{2,3} -> M isomorphism failed right action",
+    )
+    _require(
+        _gf2_mat_mul(STEM33_M_Q_FIXTURE, iso_mat, cols=5) == tail_m23.q_mat,
+        "M_{2,3} -> M isomorphism failed quotient compatibility",
+    )
+    # Check left lift w -> x, y -> [c], r^2 y -> t, and exact degree shift +3 on every basis vector!
+    _require(_gf2_mat_vec(iso_mat, tail_m23.left_lift_vec) == (1, 0, 0, 0, 0), "w did not map to x=[p]")
+    _require(_gf2_mat_vec(iso_mat, (1, 0, 0, 0, 0)) == (0, 1, 0, 0, 0), "y did not map to [c]")
+    _require(_gf2_mat_vec(iso_mat, (0, 0, 1, 0, 0)) == (0, 0, 0, 0, 1), "r^2 y did not map to t")
+    shift = 3
+    for row in range(5):
+        for col in range(5):
+            if iso_mat[row][col]:
+                _require(
+                    STEM33_M_DEGREES_V[row] == tail_m23.degrees_v[col] + shift,
+                    f"Isomorphism degree shift mismatch at ({row}, {col})",
+                )
+    _require(
+        tuple(d + shift for d in tail_m23.degrees_i) == STEM33_M_DEGREES_I,
+        "Quotient degree shift mismatch",
+    )
+
+    # Identify M_{2,3}^* ~= F[l, T]/(l T, l^3, T^3) with B = F[l, r]/(l^2 + lr, r^3, l r^2) via T = l + r!
+    # Basis of B: [1, l, r, lr, r^2]; basis of A_23 = F[l, T]/(l T, l^3, T^3): [1, l, T, l^2, T^2].
+    # Under T = l + r in B: 1->1, l->l, T->l+r, l^2=lr->lr, T^2=(l+r)^2=l^2+r^2=lr+r^2!
+    # Change-of-variables matrix Phi: A_23 -> B (columns are images of [1, l, T, l^2, T^2] in [1, l, r, lr, r^2]).
+    phi_alg = (
+        (1, 0, 0, 0, 0),  # 1
+        (0, 1, 1, 0, 0),  # l
+        (0, 0, 1, 0, 0),  # r
+        (0, 0, 0, 1, 1),  # lr
+        (0, 0, 0, 0, 1),  # r^2
+    )
+    _require(_gf2_dense_rank(phi_alg) == 5, "Algebra change-of-variables Phi not invertible")
+    # Multiplication by l and r=l+T on A_23 in basis [1, l, T, l^2, T^2]:
+    a23_mul_l = (
+        (0, 0, 0, 0, 0),  # 1
+        (1, 0, 0, 0, 0),  # l*1 = l
+        (0, 0, 0, 0, 0),  # T
+        (0, 1, 0, 0, 0),  # l*l = l^2
+        (0, 0, 0, 0, 0),  # T^2
+    )
+    a23_mul_t = (
+        (0, 0, 0, 0, 0),
+        (0, 0, 0, 0, 0),
+        (1, 0, 0, 0, 0),  # T*1 = T
+        (0, 0, 0, 0, 0),
+        (0, 0, 1, 0, 0),  # T*T = T^2
+    )
+    a23_mul_r = _gf2_mat_add(a23_mul_l, a23_mul_t)
+    # Multiplication by l and r on B in basis [1, l, r, lr, r^2] (using l^2=lr, l^3=lr^2=0, r^3=0):
+    b_mul_l = (
+        (0, 0, 0, 0, 0),
+        (1, 0, 0, 0, 0),  # l*1 = l
+        (0, 0, 0, 0, 0),
+        (0, 1, 1, 0, 0),  # l*l = lr, l*r = lr
+        (0, 0, 0, 0, 0),
+    )
+    b_mul_r = (
+        (0, 0, 0, 0, 0),
+        (0, 0, 0, 0, 0),
+        (1, 0, 0, 0, 0),  # r*1 = r
+        (0, 1, 0, 0, 0),  # r*l = lr
+        (0, 0, 1, 0, 0),  # r*r = r^2
+    )
+    _require(
+        _gf2_mat_mul(phi_alg, a23_mul_l, cols=5) == _gf2_mat_mul(b_mul_l, phi_alg, cols=5)
+        and _gf2_mat_mul(phi_alg, a23_mul_r, cols=5) == _gf2_mat_mul(b_mul_r, phi_alg, cols=5),
+        "Algebra isomorphism F[l,T]/(lT, l^3, T^3) ~= F[l,r]/(l^2+lr, r^3, lr^2) failed",
+    )
+
+    return (
+        tuple(witnesses),
+        S8_CONTROL_PRIM_LY_RY,
+        S15_CONTROL_PRIM_R3_V8,
+        shift,
+        True,
+        compared_to_mod,
+    )
+
+
+def verify_s14_flags_full(*, module_result: S14ModuleResult | None = None) -> S14FlagsResult:
+    """Run all Batch 14 §§3–5 finite algebraic flag/normal-form checks and three-sphere Hopf submodules."""
+    j12 = verify_j1_j2_exhaustive_extensions()
+    j123 = verify_j1_j2_j3_socle_orbits()
+    spheres, s8_ctrl, s15_ctrl, shift, dual_iso_ok, compared_mod = verify_three_sphere_hopf_submodules(
+        module_result=module_result
+    )
+    return S14FlagsResult(
+        j1_j2_exhaustive=j12,
+        j1_j2_j3_orbits=j123,
+        sphere_witnesses=spheres,
+        s8_control_ly_ry=s8_ctrl,
+        s15_control_r3_v8=s15_ctrl,
+        m23_to_s14_iso_shift=shift,
+        m23_dual_algebra_iso_checked=dual_iso_ok,
+        compared_to_computed_module=compared_mod,
+    )
+
+
+def format_s14_flags_report(flags: S14FlagsResult) -> str:
+    """Format deterministic Batch 14 §§3–5 flag criterion, normal form, three-sphere witnesses, and M_{2,3} ~= M(+3)."""
+    j12 = flags.j1_j2_exhaustive
+    j123 = flags.j1_j2_j3_orbits
+    lines = [
+        "Verified Batch 14 right-section flag criterion, left-split normal form, and three-sphere Hopf submodules:",
+        f"  Section 4.1 J_1 (+) J_2 exhaustive check: {j12.total_pairs} (beta, gamma) pairs, "
+        f"{j12.sections_per_pair} linear sections each, histogram (left, right, common): {dict(j12.histogram)}",
+        f"  Section 4.2 J_1 (+) J_2 (+) J_3 socle orbits (beta = 0): {j123.total_matrices} matrices, "
+        f"{j123.automorphism_group_size}x{j123.automorphism_group_size} flag auts, {j123.orbit_count} orbits "
+        f"(1 partial perm each, sizes={dict(j123.orbit_size_histogram)}), "
+        f"strict right-split={j123.strict_matrix_count} matrices in {j123.strict_orbit_count} orbits",
+        "    Matched blocks M_{d,e} (1<=d,e<=3) dual/socle/section checks (d, e, right_split, common_split): "
+        f"{list(j123.matched_blocks_checked)}",
+        "  Section 5 Hopf submodules on S^4, S^8, S^16 (25 rows, D_+ D_- = 0 checked on every incoming column):",
+    ]
+    for sw in flags.sphere_witnesses:
+        lines.extend(
+            [
+                f"    S^{sw.n} (m={sw.m}, s={sw.stem}, D={sw.length_d}): "
+                f"A_{sw.n}={sorted(sw.a_chain)}, Y_{sw.n}={sorted(sw.y_chain)}, v_{sw.n}={sorted(sw.v_chain)}",
+                "      Homology rows (dims, ranks, dim_E2, augmented):",
+            ]
+        )
+        for key in sorted(sw.source_rows) + sorted(sw.target_rows):
+            row = sw.source_rows[key] if key in sw.source_rows else sw.target_rows[key]
+            lines.append(
+                f"        {key}: dims=({row.source_dim}, {row.middle_dim}, {row.target_dim}) "
+                f"ranks=({row.rank_in}, {row.rank_out}) dim_E2={row.dim_e2} "
+                f"augmented={list(row.augmented_ranks)}"
+            )
+            if key in sw.selected_cycles:
+                for (lbl, cyc), det in zip(sw.selected_cycles[key], sw.separating_detectors[key]):
+                    lines.append(
+                        f"          cycle {lbl} ({len(cyc)} terms): {sorted(cyc)} | "
+                        f"detector ({len(det)} terms): {sorted(det)}"
+                    )
+        lines.extend(
+            [
+                f"      Z in C_{2 * sw.n - 1}({sw.m + 1},{sw.length_d}) with dZ = R^{sw.length_d} v_{sw.n} "
+                f"({len(sw.primitive_z)} terms): {sorted(sw.primitive_z)}",
+                f"      S_{sw.n} Z in C_{sw.n}({sw.stem + 1},{sw.length_d + 1}) with d(S_{sw.n} Z) = R^{sw.length_d} A_{sw.n} "
+                f"({len(sw.primitive_sn_z)} terms): {sorted(sw.primitive_sn_z)}",
+                f"      L S_{sw.n} Z in C_{sw.n - 1}({sw.stem + 1},{sw.length_d + 2}) with d(L S_{sw.n} Z) = R^{sw.length_d} Y_{sw.n} "
+                f"({len(sw.primitive_lsn_z)} terms): {sorted(sw.primitive_lsn_z)}",
+                f"      D(Y_{sw.n}) in C_{sw.n}({sw.stem + 1},3) with d(D(Y_{sw.n})) = L Y_{sw.n} + R Y_{sw.n} "
+                f"({len(sw.primitive_ly_plus_ry)} terms): {sorted(sw.primitive_ly_plus_ry)}",
+                f"      Primitive for Theta_{sw.n + 1}(R^{sw.length_d - 1} v_{sw.n}) + R^{sw.length_d - 1} Y_{sw.n} "
+                f"in C_{sw.n}({sw.stem + 1},{sw.length_d + 1}) ({len(sw.primitive_theta_plus_ry)} terms): "
+                f"{sorted(sw.primitive_theta_plus_ry)}",
+                f"      Full W (dim {len(sw.full_degrees_v)}, degs={list(sw.full_degrees_v)}, "
+                f"I degs={list(sw.full_degrees_i)}): beta={list(sw.full_invariants.beta_matrix)}, "
+                f"gamma={list(sw.full_invariants.gamma_matrix)}, "
+                f"flag_checks={list(sw.full_flag_result.per_d_checks)}, "
+                f"right_section={sw.full_flag_result.right_section_exists}, "
+                f"graded={sw.full_sections_graded}, ungraded={sw.full_sections_ungraded}",
+                f"      Full W matrices: l_W={[list(r) for r in sw.full_left_v]}, "
+                f"r_W={[list(r) for r in sw.full_right_v]}, q_W={[list(r) for r in sw.full_q_mat]}",
+            ]
+        )
+        if sw.tails:
+            lines.append(f"      Proper tails ({len(sw.tails)}):")
+            for tw in sw.tails:
+                lines.extend(
+                    [
+                        f"        Tail j={tw.j} -> M_{{{tw.d},{tw.e}}} (degs={list(tw.degrees_v)}, "
+                        f"I degs={list(tw.degrees_i)}): left_lift={list(tw.left_lift_vec)}, "
+                        f"right_lift={list(tw.right_lift_vec)}, "
+                        f"beta={list(tw.invariants.beta_matrix)}, gamma={list(tw.invariants.gamma_matrix)}, "
+                        f"strict={tw.flag_result.strict_gamma_flag}, "
+                        f"matching={list(tw.normal_form.matched_pairs)}, "
+                        f"rho={list(tw.normal_form.ranks_rho)}, "
+                        f"P={[list(r) for r in tw.normal_form.p_mat]}, Q={[list(r) for r in tw.normal_form.q_mat]}, "
+                        f"graded={tw.sections_graded}, ungraded={tw.sections_ungraded}",
+                    ]
+                )
+        else:
+            lines.append("      Proper tails (0): none for D=1")
+
+    lines.extend(
+        [
+            f"  Section 5.2 independent controls: S^8 d({sorted(flags.s8_control_ly_ry)}) = LY_8 + RY_8; "
+            f"S^15 d({sorted(flags.s15_control_r3_v8)}) = R^3(3)",
+            f"  Section 5.5 explicit algebraic isomorphism: S^8 tail j=1 (M_{{2,3}}) shifted by +{flags.m23_to_s14_iso_shift} "
+            f"is isomorphic to stem-33 summand M on S^14 (w->x=[p], y->[c], r^2 y->t); "
+            f"M_{{2,3}}^* ~= F[l,T]/(lT, l^3, T^3) ~= F[l,r]/(l^2+lr, r^3, lr^2) via T=l+r "
+            f"(checked={flags.m23_dual_algebra_iso_checked})",
+        ]
+    )
+    return "\n".join(lines)
+
+
 def run_s14_expensive_modes(
     *,
     verify_products: bool = False,
     verify_module: bool = False,
     verify_extensions: bool = False,
+    verify_flags: bool = False,
     products_fn=None,
     module_fn=None,
     extensions_fn=None,
-) -> tuple[S14ProductsResult | None, S14ModuleResult | None, S14ExtensionsResult | None]:
-    """Coordinate expensive filtration-8 runs so C_14(33, 8) is solved at most once."""
+    flags_fn=None,
+) -> tuple[
+    S14ProductsResult | None,
+    S14ModuleResult | None,
+    S14ExtensionsResult | None,
+    S14FlagsResult | None,
+]:
+    """Coordinate expensive filtration-8 runs so C_14(33, 8) is solved at most once; standalone --verify-flags skips it."""
     mod_runner = verify_s14_module_full if module_fn is None else module_fn
     prod_runner = verify_s14_products_full if products_fn is None else products_fn
     ext_runner = verify_s14_extensions_full if extensions_fn is None else extensions_fn
+    flg_runner = verify_s14_flags_full if flags_fn is None else flags_fn
 
     module_result: S14ModuleResult | None = None
     if verify_module or verify_extensions:
@@ -5953,7 +8337,12 @@ def run_s14_expensive_modes(
     extensions: S14ExtensionsResult | None = None
     if verify_extensions:
         extensions = ext_runner(module_result=module_result)
-    return products, module_result, extensions
+
+    flags: S14FlagsResult | None = None
+    if verify_flags:
+        flags = flg_runner(module_result=module_result)
+
+    return products, module_result, extensions, flags
 
 
 def main(argv: list[str] | None = None):
@@ -5991,6 +8380,11 @@ def main(argv: list[str] | None = None):
         action="store_true",
         help="verify Batch 13 left-lowering proofs, extension classification, four realizations, stem-33 section counts, and S^15 check",
     )
+    parser.add_argument(
+        "--verify-flags",
+        action="store_true",
+        help="verify Batch 14 right-section flag criterion, left-split normal form, three-sphere Hopf submodules, and M_{2,3} ~= M(+3)",
+    )
     args = parser.parse_args(argv)
     if (
         args.directory is None
@@ -5999,16 +8393,19 @@ def main(argv: list[str] | None = None):
         and not args.verify_products
         and not args.verify_module
         and not args.verify_extensions
+        and not args.verify_flags
     ):
         parser.error(
             "directory is required unless --print-witnesses, "
-            "--print-lifting-witnesses, --verify-products, --verify-module, or --verify-extensions is given"
+            "--print-lifting-witnesses, --verify-products, --verify-module, "
+            "--verify-extensions, or --verify-flags is given"
         )
 
-    products, module_result, extensions = run_s14_expensive_modes(
+    products, module_result, extensions, flags = run_s14_expensive_modes(
         verify_products=args.verify_products,
         verify_module=args.verify_module,
         verify_extensions=args.verify_extensions,
+        verify_flags=args.verify_flags,
     )
 
     if args.directory is None:
@@ -6025,9 +8422,11 @@ def main(argv: list[str] | None = None):
             print(format_s14_module_report(module_result))
         if extensions is not None:
             print(format_s14_extensions_report(extensions))
+        if flags is not None:
+            print(format_s14_flags_report(flags))
         return
 
-    if products is None and module_result is None and extensions is None:
+    if products is None and module_result is None and extensions is None and flags is None:
         verify_derivation_identities(include_c14_33_6=False)
         verify_homotopy_J_identities()
         verify_lr_general_relations()
@@ -6058,6 +8457,8 @@ def main(argv: list[str] | None = None):
         print(format_s14_module_report(module_result))
     if extensions is not None:
         print(format_s14_extensions_report(extensions))
+    if flags is not None:
+        print(format_s14_flags_report(flags))
     print("Verified chart inputs for:")
     print("  pi_43(S^10) at 2: Z/4 + (Z/2)^3")
     print("  pi_44(S^11) at 2: Z/8 + (Z/2)^4")

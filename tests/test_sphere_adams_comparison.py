@@ -28,6 +28,8 @@ from experiments.sphere_adams_comparison import (
     REP_X,
     REP_XI,
     REP_Z,
+    S8_CONTROL_PRIM_LY_RY,
+    S15_CONTROL_PRIM_R3_V8,
     SMALL_REALIZATION_SPECS,
     WITNESS_Y,
     S14DirectProductWitnesses,
@@ -43,8 +45,10 @@ from experiments.sphere_adams_comparison import (
     _sparse_elim_traced,
     bidegree,
     build_cyclic_extension_matrices,
+    build_matched_block_m_de,
     check_hopf_chain_map,
     check_low_filtration_charts,
+    check_right_section_flag_criterion,
     check_s14_module_charts,
     check_s14_products_charts,
     check_s15_lifting_charts,
@@ -55,6 +59,8 @@ from experiments.sphere_adams_comparison import (
     compute_functional_witnesses,
     compute_lambda_e2,
     compute_lambda_e2_sparse,
+    compute_left_split_normal_form,
+    compute_r_flags_and_deltas,
     derivation_D,
     derivation_D_free,
     encode_chain,
@@ -62,6 +68,7 @@ from experiments.sphere_adams_comparison import (
     equal_mod_boundaries,
     find_boundary_primitive,
     format_s14_extensions_report,
+    format_s14_flags_report,
     format_s14_module_report,
     homotopy_J,
     hopf_map,
@@ -69,6 +76,7 @@ from experiments.sphere_adams_comparison import (
     lambda_basis,
     lambda_differential,
     left_h0,
+    lift_socle_flag_automorphism,
     operator_A,
     operator_B,
     rank_with_extra_cycles,
@@ -77,12 +85,14 @@ from experiments.sphere_adams_comparison import (
     recover_quotient_cycles_sparse,
     right_h0,
     run_s14_expensive_modes,
+    solve_right_section_linear,
     straightening_relation_free,
     suspend_chain,
     targets,
     theta_map,
     validate_extension_matrices,
     validate_retained_charts,
+    validate_socle_flag_automorphism,
     verify_derivation_identities,
     verify_finite_extension_orbits,
     verify_four_small_realizations,
@@ -90,11 +100,14 @@ from experiments.sphere_adams_comparison import (
     verify_homotopy_J_identities,
     verify_hopf_left_h0_identity,
     verify_hopf_section_criterion,
+    verify_j1_j2_exhaustive_extensions,
+    verify_j1_j2_j3_socle_orbits,
     verify_lambda_low_filtration,
     verify_left_lowering_and_hopf_identities,
     verify_lr_general_relations,
     verify_primitive_witness,
     verify_s14_direct_product_identities,
+    verify_s14_flags_full,
     verify_s15_lifting_obstruction,
     verify_s15_odd_sphere_extension,
     verify_small_realization_spec,
@@ -102,6 +115,7 @@ from experiments.sphere_adams_comparison import (
     verify_sparse_dual_basis,
     verify_stem33_chain_identities,
     verify_stem33_doubling,
+    verify_three_sphere_hopf_submodules,
 )
 
 
@@ -2013,18 +2027,47 @@ def test_module_formatter_completeness_and_shared_row8_coordinator() -> None:
             assert module_result is fake_mod
         return "MOCK_EXT"
 
-    prods, mod, exts = run_s14_expensive_modes(
+    def fake_flags_fn(*, module_result=None):
+        if module_result is not None:
+            calls["flags_shared"] = True
+            assert module_result is fake_mod
+        return "MOCK_FLAGS"
+
+    # Combined run: all four flags share ONE row-8 solve.
+    prods, mod, exts, flgs = run_s14_expensive_modes(
         verify_products=True,
         verify_module=True,
         verify_extensions=True,
+        verify_flags=True,
         products_fn=fake_prod_fn,
         module_fn=fake_mod_fn,
         extensions_fn=fake_ext_fn,
+        flags_fn=fake_flags_fn,
     )
-    assert prods is not None and mod is not None and exts == "MOCK_EXT"
+    assert prods is not None and mod is not None and exts == "MOCK_EXT" and flgs == "MOCK_FLAGS"
     assert calls["row8_solves"] == 1
     assert calls["products_shared"] is True
     assert calls["extensions_shared"] is True
+    assert calls["flags_shared"] is True
+
+    # Standalone --verify-flags must NOT invoke the expensive stem-33 module solver!
+    standalone_calls = {"mod": 0, "flags_got_none": False}
+
+    def _never_mod():
+        standalone_calls["mod"] += 1
+        raise AssertionError("Standalone --verify-flags should not solve stem 33")
+
+    def _standalone_flags(*, module_result=None):
+        standalone_calls["flags_got_none"] = module_result is None
+        return "STANDALONE_FLAGS"
+
+    p0, m0, e0, f0 = run_s14_expensive_modes(
+        verify_flags=True,
+        module_fn=_never_mod,
+        flags_fn=_standalone_flags,
+    )
+    assert (p0, m0, e0, f0) == (None, None, None, "STANDALONE_FLAGS")
+    assert standalone_calls == {"mod": 0, "flags_got_none": True}
 
 
 def test_verify_module_optimize_rejection() -> None:
@@ -2296,6 +2339,365 @@ def test_verify_extensions_optimize_rejection() -> None:
     repo_root = Path(__file__).resolve().parent.parent
     proc_opt = subprocess.run(
         [sys.executable, "-O", "-m", "experiments.sphere_adams_comparison", "--verify-extensions"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert proc_opt.returncode != 0
+    assert "Verified" not in proc_opt.stdout
+    assert "assertions" in (proc_opt.stderr + proc_opt.stdout).lower()
+
+
+def test_right_section_flag_criterion_counterexamples_and_linear_solver() -> None:
+    # Non-nilpotent operator rejected by compute_r_flags_and_deltas.
+    with pytest.raises(ValueError, match="not nilpotent"):
+        compute_r_flags_and_deltas(((1,),))
+
+    # Helper to build 6-dim extension on I = K = J_1 (+) J_2 for given 2x2 (beta, gamma).
+    r_j12 = ((0, 0, 0), (0, 0, 0), (0, 1, 0))
+    q_j12 = ((0, 0, 0, 1, 0, 0), (0, 0, 0, 0, 1, 0), (0, 0, 0, 0, 0, 1))
+
+    def _ext_j12(beta: tuple[tuple[int, int], tuple[int, int]], gamma: tuple[tuple[int, int], tuple[int, int]]):
+        (b00, b01), (b10, b11) = beta
+        (g00, g01), (g10, g11) = gamma
+        lv = (
+            (0, 0, 0, b00, b01, 0),
+            (0, 0, 0, b10, b11, 0),
+            (0, 1, 0, 0, 0, b11),
+            (0, 0, 0, 0, 0, 0),
+            (0, 0, 0, 0, 0, 0),
+            (0, 0, 0, 0, 0, 0),
+        )
+        rv = (
+            (0, 0, 0, g00 ^ b00, 0, g01),
+            (0, 0, 0, b10, 0, 0),
+            (0, 1, 0, g10, 0, g11 ^ b11),
+            (0, 0, 0, 0, 0, 0),
+            (0, 0, 0, 0, 0, 0),
+            (0, 0, 0, 0, 1, 0),
+        )
+        return lv, rv
+
+    # Counterexample 1 (Batch 14 §3): top coefficient from length 1 -> length 2 (b10=1, rest 0).
+    # Both diagonal blocks of beta and gamma are 0, yet beta(P_1(I)) fails containment in P_1(K)!
+    lv1, rv1 = _ext_j12(((0, 0), (1, 0)), ((0, 0), (0, 0)))
+    res1 = check_right_section_flag_criterion(lv1, rv1, q_j12, r_j12)
+    assert res1.beta_preserves_p is False
+    assert res1.gamma_preserves_s is True
+    assert res1.right_section_exists is False
+    assert res1.right_section_matrix is None
+
+    # Counterexample 2 (Batch 14 §3): socle coefficient from length 2 -> length 1 (g01=1, rest 0).
+    # Both diagonal blocks are 0, yet gamma(S_2(I)) fails containment in S_2(K)!
+    lv2, rv2 = _ext_j12(((0, 0), (0, 0)), ((0, 1), (0, 0)))
+    res2 = check_right_section_flag_criterion(lv2, rv2, q_j12, r_j12)
+    assert res2.beta_preserves_p is True
+    assert res2.gamma_preserves_s is False
+    assert res2.right_section_exists is False
+    assert res2.right_section_matrix is None
+
+    # Counterexample 3 (Batch 14 §3): equal-rank distinct matrices on repeated same-length strings J_2 (+) J_2!
+    # Basis of J_2 (+) J_2 (dim 4): [g1, r g1, g2, r g2].
+    r_j22 = (
+        (0, 0, 0, 0),
+        (1, 0, 0, 0),
+        (0, 0, 0, 0),
+        (0, 0, 1, 0),
+    )
+    q_j22 = tuple(tuple(1 if c == 4 + r else 0 for c in range(8)) for r in range(4))
+
+    def _ext_j22(beta: tuple[tuple[int, int], tuple[int, int]], gamma: tuple[tuple[int, int], tuple[int, int]]):
+        # String 1: w1 (col 4), rw1 (col 5); String 2: w2 (col 6), rw2 (col 7).
+        # K: k1 (0), rk1 (1), k2 (2), rk2 (3).
+        lv = [[0] * 8 for _ in range(8)]
+        rv = [[0] * 8 for _ in range(8)]
+        lv[1][0] = rv[1][0] = lv[3][2] = rv[3][2] = 1
+        rv[5][4] = rv[7][6] = 1
+        for src in range(2):
+            w_col = 4 + 2 * src
+            rw_col = w_col + 1
+            for tgt in range(2):
+                b = beta[tgt][src]
+                g = gamma[tgt][src]
+                lv[2 * tgt][w_col] = b
+                lv[2 * tgt + 1][rw_col] = b
+                rv[2 * tgt + 1][rw_col] = g ^ b  # a = gamma(r g_src) + r b
+        return tuple(tuple(r) for r in lv), tuple(tuple(r) for r in rv)
+
+    # beta = I_2 (rank 2), gamma = swap [[0,1],[1,0]] (rank 2): flags pass, equal ranks, YET delta_2^K beta_2 != gamma_2 delta_2^I!
+    lv_bad_agree, rv_bad_agree = _ext_j22(((1, 0), (0, 1)), ((0, 1), (1, 0)))
+    res_bad = check_right_section_flag_criterion(
+        lv_bad_agree, rv_bad_agree, q_j22, r_j22,
+        degrees_v=(1, 2, 1, 2, 0, 1, 0, 1),
+        degrees_i=(0, 1, 0, 1),
+    )
+    assert res_bad.beta_preserves_p is True
+    assert res_bad.gamma_preserves_s is True
+    assert res_bad.deltas_agree is False
+    assert res_bad.right_section_exists is False
+    assert res_bad.right_section_matrix is None
+
+    # Matching beta = gamma = I_2 passes all tests AND exhibits verified right section & r-linear b!
+    lv_ok_agree, rv_ok_agree = _ext_j22(((1, 0), (0, 1)), ((1, 0), (0, 1)))
+    res_ok = check_right_section_flag_criterion(
+        lv_ok_agree, rv_ok_agree, q_j22, r_j22,
+        degrees_v=(1, 2, 1, 2, 0, 1, 0, 1),
+        degrees_i=(0, 1, 0, 1),
+    )
+    assert res_ok.beta_preserves_p and res_ok.gamma_preserves_s and res_ok.deltas_agree
+    assert res_ok.right_section_exists and res_ok.right_section_matrix is not None and res_ok.b_map_matrix is not None
+    assert solve_right_section_linear(
+        lv_ok_agree, rv_ok_agree, q_j22, r_j22,
+        degrees_v=(1, 2, 1, 2, 0, 1, 0, 1),
+        degrees_i=(0, 1, 0, 1),
+    ) is not None
+
+
+def test_left_split_normal_form_bounded_checks_and_controls() -> None:
+    # 1. Batch 14 §4.1: J_1 (+) J_2 exhaustive 256 pairs x 512 sections.
+    j12 = verify_j1_j2_exhaustive_extensions()
+    assert j12.total_pairs == 256 and j12.sections_per_pair == 512
+    assert dict(j12.histogram) == {
+        (0, 0, 0): 226,
+        (64, 0, 0): 14,
+        (0, 32, 0): 14,
+        (64, 32, 0): 1,
+        (64, 32, 16): 1,
+    }
+
+    # 2. Batch 14 §4.2: J_1 (+) J_2 (+) J_3 512 socle matrices, 34 orbits, 8 strict in 5 orbits, 9 matched blocks.
+    j123 = verify_j1_j2_j3_socle_orbits()
+    assert (j123.total_matrices, j123.automorphism_group_size, j123.orbit_count) == (512, 8, 34)
+    assert dict(j123.orbit_size_histogram) == {1: 2, 2: 3, 4: 6, 8: 8, 16: 8, 32: 5, 64: 2}
+    assert (j123.strict_matrix_count, j123.strict_orbit_count) == (8, 5)
+
+    # 3. Repeated-length reduction verifying P, P^{-1}, Q, Q^{-1}, recovery, and multiplicities.
+    g_rep = (
+        (1, 0, 1),
+        (1, 1, 0),
+        (0, 1, 1),
+    )
+    nf_rep = compute_left_split_normal_form(g_rep, (2, 2, 1), (3, 2, 2))
+    assert nf_rep.strict_right_split is False
+    assert sum(cnt for _, _, cnt in nf_rep.multiplicities) == 2
+
+    # 4. Shifted graded normal form across multiple degrees (including negative degrees) + lifting auts!
+    # First non-strict (col 1 of len 2 hits row 0 of len 2 -> matches (2,2) and (1,3) in deg -3, (2,3) in deg 5):
+    g_shift = (
+        (1, 1, 0),
+        (0, 1, 0),
+        (0, 0, 1),
+    )
+    nf_shift = compute_left_split_normal_form(
+        g_shift,
+        (1, 2, 2),
+        (2, 3, 3),
+        source_socle_degrees=(-3, -3, 5),
+        target_socle_degrees=(-2, -2, 6),
+    )
+    assert nf_shift.strict_right_split is False
+    assert nf_shift.per_degree_multiplicities == ((-3, ((1, 3, 1), (2, 2, 1))), (5, ((2, 3, 1),)))
+    lift_p, _ = lift_socle_flag_automorphism(nf_shift.p_mat, (2, 3, 3), degrees=(-2, -2, 6))
+    lift_q, _ = lift_socle_flag_automorphism(nf_shift.q_mat, (1, 2, 2), degrees=(-3, -3, 5))
+    assert len(lift_p) == 8 and len(lift_q) == 5
+    # Second strictly right-split (col 1 of len 2 lands strictly in row 1 of len 3 -> matches (1,2),(2,3) and (2,3)):
+    g_shift_strict = (
+        (1, 0, 0),
+        (1, 1, 0),
+        (0, 0, 1),
+    )
+    nf_shift_strict = compute_left_split_normal_form(
+        g_shift_strict,
+        (1, 2, 2),
+        (2, 3, 3),
+        source_socle_degrees=(-3, -3, 5),
+        target_socle_degrees=(-2, -2, 6),
+    )
+    assert nf_shift_strict.strict_right_split is True
+    assert nf_shift_strict.per_degree_multiplicities == ((-3, ((1, 2, 1), (2, 3, 1))), (5, ((2, 3, 1),)))
+
+    # 5. Empty-end tests (source empty, target empty, both empty).
+    nf_empty_src = compute_left_split_normal_form(((), ()), (), (1, 2), source_socle_degrees=(), target_socle_degrees=(1, 2))
+    assert nf_empty_src.matched_pairs == () and nf_empty_src.unmatched_k_lengths == (1, 2)
+    nf_empty_tgt = compute_left_split_normal_form((), (1, 2), (), source_socle_degrees=(0, 1), target_socle_degrees=())
+    assert nf_empty_tgt.matched_pairs == () and nf_empty_tgt.unmatched_i_lengths == (1, 2)
+    nf_empty_both = compute_left_split_normal_form((), (), (), source_socle_degrees=(), target_socle_degrees=())
+    assert nf_empty_both.matched_pairs == () and nf_empty_both.strict_right_split is True
+
+    # 6. Matched blocks including e = 1 (dual basis, 1-dim common socle, right iff e > d, never common).
+    for d in (1, 2, 3):
+        blk_e1 = build_matched_block_m_de(d, 1, top_degree=10)
+        assert blk_e1.dual_left_matches and blk_e1.dual_right_matches
+        assert blk_e1.common_socle_dim == 1
+        assert blk_e1.right_section_exists is False and blk_e1.common_section_exists is False
+    blk_23 = build_matched_block_m_de(2, 3, top_degree=5)
+    assert blk_23.right_section_exists is True and blk_23.right_lift_vec == (1, 0, 1, 0, 0)
+
+    # 7. Negative controls: degree-changing matching and forbidden flag direction rejected with specific ValueError!
+    with pytest.raises(ValueError, match="gamma_mat is not degree 1"):
+        compute_left_split_normal_form(
+            ((1,),), (1,), (2,), source_socle_degrees=(3,), target_socle_degrees=(3,)
+        )
+    with pytest.raises(ValueError, match="not degree 0"):
+        validate_socle_flag_automorphism(((1, 1), (0, 1)), (2, 2), degrees=(1, 2))
+    with pytest.raises(ValueError, match="violates descending socle flag"):
+        validate_socle_flag_automorphism(((1, 1), (0, 1)), (1, 2))
+    with pytest.raises(ValueError, match="violates descending socle flag"):
+        lift_socle_flag_automorphism(((1, 1), (0, 1)), (1, 2))
+
+
+def test_three_sphere_hopf_submodules_isomorphism_and_negative_controls() -> None:
+    # Run full §5 verification standalone and check all 25 rows, 5 proper tails, controls, and isomorphism.
+    flags = verify_s14_flags_full()
+    assert flags.compared_to_computed_module is False
+    assert flags.m23_to_s14_iso_shift == 3 and flags.m23_dual_algebra_iso_checked is True
+    assert len(flags.sphere_witnesses) == 3
+    total_rows = sum(len(sw.source_rows) + len(sw.target_rows) for sw in flags.sphere_witnesses)
+    assert total_rows == 25
+    tail_pairs = [(tw.d, tw.e) for sw in flags.sphere_witnesses for tw in sw.tails]
+    assert tail_pairs == [(2, 3), (1, 3), (3, 4), (2, 4), (1, 4)]
+    assert len(flags.sphere_witnesses[0].tails) == 0  # S^4 has D=1, no proper tail.
+
+    # Independent S^8 and S^15 controls and formatted report check.
+    assert flags.s8_control_ly_ry == S8_CONTROL_PRIM_LY_RY
+    assert flags.s15_control_r3_v8 == S15_CONTROL_PRIM_R3_V8
+    rendered = format_s14_flags_report(flags)
+    for snippet in (
+        "Section 4.1 J_1 (+) J_2 exhaustive check",
+        "Section 4.2 J_1 (+) J_2 (+) J_3 socle orbits",
+        "S^4 (m=1, s=4, D=1)",
+        "S^8 (m=3, s=10, D=3)",
+        "S^16 (m=7, s=22, D=4)",
+        "Tail j=1 -> M_{2,3}",
+        "Tail j=3 -> M_{1,4}",
+        "S^8 tail j=1 (M_{2,3}) shifted by +3 is isomorphic to stem-33 summand M on S^14",
+    ):
+        assert snippet in rendered, snippet
+
+    # Verify combined-mode comparison against an explicit 10x10 module_result (and rejection of a mutated one!).
+    l_v_10 = [[0] * 10 for _ in range(10)]
+    r_v_10 = [[0] * 10 for _ in range(10)]
+    for i, j in ((1, 0), (5, 1), (7, 4), (9, 7)):
+        l_v_10[i][j] = 1
+    for i, j in ((1, 0), (5, 1), (6, 3), (7, 4), (9, 6), (9, 7)):
+        r_v_10[i][j] = 1
+    dummy_direct = S14DirectProductWitnesses(
+        small_rows={},
+        dg_chain=frozenset(),
+        dg_plus_q=frozenset(),
+        dg_plus_q_primitive=frozenset(),
+        dp_chain=frozenset(),
+        j15_g_chain=frozenset(),
+        l0_p_chain=frozenset(),
+        primitive_y_r3g=frozenset(),
+        primitive_h14_r2p=frozenset(),
+        primitive_k_r3p=frozenset(),
+        detector_r2g=frozenset(),
+        pullback_detector_rp=frozenset(),
+    )
+    mock_mod_good = S14ModuleResult(
+        rows={},
+        basis_labels=(),
+        cycle_c=frozenset(),
+        cycle_b=frozenset(),
+        primitive_r3a=frozenset(),
+        primitive_r2c_r2p=frozenset(),
+        primitive_rb=frozenset(),
+        primitive_v_rz=frozenset(),
+        derivation_primitives={},
+        left_matrix=tuple(tuple(r) for r in l_v_10),
+        right_matrix=tuple(tuple(r) for r in r_v_10),
+        perfect_pairing=(),
+        perfect_pairing_rank=5,
+        socle_basis=(),
+        hopf_kernel_basis=(),
+        right_section_image_rg=(),
+        checked_ungraded_lifts=8,
+        lr_commutation_count=1205,
+        small_homology_parity_checks=30,
+        direct_products=dummy_direct,
+    )
+    _, _, _, _, _, compared = verify_three_sphere_hopf_submodules(module_result=mock_mod_good)
+    assert compared is True
+    # Mutate one entry in M inside mock_mod and verify rejection!
+    bad_l_10 = [list(r) for r in l_v_10]
+    bad_l_10[7][4] = 0
+    mock_mod_bad = S14ModuleResult(
+        rows={},
+        basis_labels=(),
+        cycle_c=frozenset(),
+        cycle_b=frozenset(),
+        primitive_r3a=frozenset(),
+        primitive_r2c_r2p=frozenset(),
+        primitive_rb=frozenset(),
+        primitive_v_rz=frozenset(),
+        derivation_primitives={},
+        left_matrix=tuple(tuple(r) for r in bad_l_10),
+        right_matrix=tuple(tuple(r) for r in r_v_10),
+        perfect_pairing=(),
+        perfect_pairing_rank=5,
+        socle_basis=(),
+        hopf_kernel_basis=(),
+        right_section_image_rg=(),
+        checked_ungraded_lifts=8,
+        lr_commutation_count=1205,
+        small_homology_parity_checks=30,
+        direct_products=dummy_direct,
+    )
+    with pytest.raises(AssertionError, match="Computed S\\^14 M disagreed with fixture"):
+        verify_three_sphere_hopf_submodules(module_result=mock_mod_bad)
+
+    # Batch 14 §5.2 four required negative controls (asserting the intended diagnostic for each!):
+    sw8 = flags.sphere_witnesses[1]
+    sw16 = flags.sphere_witnesses[2]
+
+    # 1. Shortened string: R^2 v_8 in C_15(3,3) is NOT a boundary, and forcing r^2 v_8 = 0 violates right-linearity q r_V = r_I q!
+    d15_3 = compute_lambda_e2(15, 3, 3)
+    assert find_boundary_primitive(d15_3, right_h0(sw8.v_chain, 2)) is None
+    short_ri = ((0, 0, 0), (1, 0, 0), (0, 0, 0))  # falsely kills r^2 v_8
+    with pytest.raises(ValueError, match="not right-linear"):
+        validate_extension_matrices(sw8.full_left_v, sw8.full_right_v, sw8.full_q_mat, short_ri)
+
+    # 2. Corrupted primitives: drop one term from Z_8, from S^8 LY_8+RY_8 control, and from prim_theta_8.
+    d15_4 = compute_lambda_e2(15, 3, 4)
+    with pytest.raises(AssertionError, match="Primitive witness failed"):
+        verify_primitive_witness(d15_4, sw8.primitive_z - {(4, 0, 0)}, right_h0(sw8.v_chain, 3))
+    d8_4 = compute_lambda_e2(8, 10, 4)
+    with pytest.raises(AssertionError, match="Primitive witness failed"):
+        verify_primitive_witness(
+            d8_4, S8_CONTROL_PRIM_LY_RY - {(4, 3, 4)}, left_h0(sw8.y_chain) ^ right_h0(sw8.y_chain, 1)
+        )
+    d8_5 = compute_lambda_e2(8, 10, 5)
+    with pytest.raises(AssertionError, match="Primitive witness failed"):
+        verify_primitive_witness(
+            d8_5,
+            sw8.primitive_theta_plus_ry - {(7, 1, 1, 2)},
+            theta_map(9, right_h0(sw8.v_chain, 2)) ^ right_h0(sw8.y_chain, 2),
+        )
+
+    # 3. Modified detector: drop a term from the 4-term detector of R Y_8 in C_8(10, 4) -> breaks l D_- = 0!
+    det_ry8 = sw8.separating_detectors[(8, 10, 4)][1]
+    assert len(det_ry8) == 4
+    with pytest.raises(AssertionError, match="failed l D_- = 0"):
+        verify_sparse_detector(8, 10, 4, det_ry8 - {(2, 2, 3, 3)}, right_h0(sw8.y_chain, 1), expected_value=1)
+    with pytest.raises(AssertionError, match="pairing with cycle was 1, expected 0"):
+        verify_sparse_detector(8, 10, 4, det_ry8, right_h0(sw8.y_chain, 1), expected_value=0)
+
+    # 4. Omission of EITHER term of Y_16 = (8, 7, 7) + (14, 5, 3) fails the cycle test!
+    d16_3 = compute_lambda_e2(16, 22, 3)
+    for lone_term in ((8, 7, 7), (14, 5, 3)):
+        assert lambda_differential([lone_term]) != frozenset()
+        with pytest.raises(AssertionError, match="not a cycle"):
+            rank_with_extra_cycles(d16_3, [frozenset({lone_term})])
+    assert sw16.y_chain == frozenset({(8, 7, 7), (14, 5, 3)})
+
+
+def test_verify_flags_optimize_rejection() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    proc_opt = subprocess.run(
+        [sys.executable, "-O", "-m", "experiments.sphere_adams_comparison", "--verify-flags"],
         cwd=repo_root,
         capture_output=True,
         text=True,
