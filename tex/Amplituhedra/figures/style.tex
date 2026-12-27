@@ -1,0 +1,25 @@
+% Shared by the manuscript and the standalone plates.
+\usetikzlibrary{arrows.meta,calc}
+\definecolor{obsInk}{HTML}{142F46}
+\definecolor{obsMute}{HTML}{435C6C}
+\definecolor{obsRule}{HTML}{CBD7DE}
+\definecolor{obsBlue}{HTML}{22549A}
+\definecolor{obsTeal}{HTML}{006C62}
+\definecolor{obsRust}{HTML}{AD450F}
+\definecolor{obsRed}{HTML}{B12D49}
+\definecolor{obsSky}{HTML}{C1D7F6}
+\definecolor{obsSea}{HTML}{A7E4D3}
+\definecolor{obsGold}{HTML}{FFD29B}
+\tikzset{
+  obs plate/.style={x=1pt,y=1pt,line join=round,line cap=round,
+    draw=obsInk,text=obsInk,font=\sffamily\fontsize{12}{14}\selectfont,
+    every node/.style={inner sep=1.6pt,outer sep=0pt}},
+  obs heading/.style={font=\sffamily\bfseries\fontsize{14.4}{17}\selectfont},
+  obs label/.style={font=\sffamily\fontsize{12}{14}\selectfont},
+  obs mark/.style={fill=obsInk,draw=white,line width=.85pt},
+  obs edge/.style={line width=1.15pt,draw=obsInk},
+  obs guide/.style={line width=.65pt,draw=obsRule},
+  obs dash/.style={dash pattern=on 4pt off 3pt},
+  obs tile/.style={font=\sffamily\bfseries\fontsize{14.4}{17}\selectfont},
+  obs point/.style={fill=obsRed,draw=white,line width=1.15pt}
+}

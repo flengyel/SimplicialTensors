@@ -1,0 +1,45 @@
+% The left chart uses equal scales. The right chart stretches the y-axis.
+\begin{tikzpicture}[obs plate]
+ \path[use as bounding box] (0,0) rectangle (510,251);
+ \draw[obs guide] (242,6)--(242,246);
+ \node[obs heading] at (119,237) {Four shared single deletions};
+ \node[obs heading] at (377,237) {Recovering vertex 1};
+ \begin{scope}[shift={(119,117)},x=18.5pt,y=18.5pt]
+   \fill[obsSky!50] (2,0)--(0,5)--(-2,0)--(0,-5)--cycle;
+   \fill[obsGold,opacity=.54] (5,0)--(0,2)--(-5,0)--(0,-2)--cycle;
+   \draw[obsBlue,line width=1.65pt] (2,0)--(0,5)--(-2,0)--(0,-5)--cycle;
+   \draw[obsRust,line width=1.65pt,obs dash] (5,0)--(0,2)--(-5,0)--(0,-2)--cycle;
+   \foreach \x/\y in {2/0,0/5,-2/0,0/-5}
+     \fill[obsBlue] (\x,\y) circle (2.6pt);
+   \foreach \x/\y in {5/0,0/2,-5/0,0/-2}
+     \fill[obsRust] (\x,\y) ++(-.13,-.13) rectangle ++(.26,.26);
+   \foreach \x/\y in {0/0,-1/0,0/-1,1/0,0/1}
+     \draw[obs mark] (\x,\y) circle (2.7pt);
+   \node at (-.37,.39) {$Y$};
+   \node at (-1.19,-.45) {$Y_1$};
+   \node at (.52,-1.24) {$Y_2$};
+   \node at (1.19,.45) {$Y_3$};
+   \node at (.52,1.24) {$Y_4$};
+   \node[above right,obsBlue] at (2.065,.13) {$v_1$};
+   \node[above,obsRust] at (5,.16) {$v'_1$};
+   \node[obsBlue] at (.68,4.85) {$v_2$};
+   \node[obsRust] at (-.46,2.37) {$v'_2$};
+ \end{scope}
+ \begin{scope}[shift={(333,179)},x=30pt,y=85pt]
+   \draw[obsInk,line width=1.15pt] (-2.23,0)--(5.59,0);
+   \draw[obsBlue,line width=1.65pt] (-1.65,-1.825)--(2.58,.29);
+   \draw[obsRust,line width=1.65pt,obs dash] (-2.14,-1.428)--(5.56,.112);
+   \draw[obs mark] (-1,0) circle (2.8pt) node[above=3pt] {$Y_1$};
+   \draw[obs mark] (0,0) circle (2.8pt) node[above=3pt] {$Y$};
+   \draw[obs mark] (0,-1) circle (3pt) node[below right=3pt] {$Y_2$};
+   \fill[obsBlue] (2,0) circle (3pt) node[above left=3pt,obsBlue] {$v_1$};
+   \fill[obsRust] (5,0) ++(-.095,-.034) rectangle ++(.19,.068);
+   \node[above=7pt,obsRust] at (5,0) {$v'_1$};
+   \fill[obsBlue] ({-4/3},{-5/3}) circle (3pt);
+   \node[right=5pt,obsBlue] at ({-4/3},{-5/3}) {$Y_{12}$};
+   \fill[obsRust] ({-5/3},{-4/3}) ++(-.095,-.034) rectangle ++(.19,.068);
+   \node[above left=2pt,obsRust] at ({-5/3},{-4/3}) {$Y'_{12}$};
+ \end{scope}
+ \node[obs label,align=left,anchor=west,obsMute] at (370,43)
+    {$v_1=(2,0)$\\[3pt]$v'_1=(5,0)$};
+\end{tikzpicture}

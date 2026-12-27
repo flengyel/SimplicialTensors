@@ -1,0 +1,48 @@
+% Fiber coordinates are (x,2t-8x) in both panels.
+\begin{tikzpicture}[obs plate]
+ \path[use as bounding box] (0,0) rectangle (510,251);
+ \draw[obs guide] (226,6)--(226,246);
+ \node[obs heading] at (114,237) {Seven excluded lifts};
+ \node[obs heading] at (369,237) {The fiber over $Y_\star$};
+ \begin{scope}[shift={(114,119)},x=65pt,y=14pt]
+   \draw[obs guide] (-1.1,0)--(1.1,0) (0,-6.3)--(0,6.3);
+   \draw[obs dash,obsMute,line width=.7pt] (-1,-6)--(-1,6) (1,-6)--(1,6);
+   \draw[obsTeal,fill=obsSea,line width=1.25pt]
+      ({-1/3},0)--(0,1)--(.2,0)--(0,-1)--cycle;
+   \draw[obs mark] (0,0) circle (2pt);
+   \foreach \i in {1,...,7}{
+     \pgfmathtruncatemacro{\xx}{(-1)^\i}
+     \pgfmathtruncatemacro{\yy}{2*\xx*(\i-4)}
+     \draw[obs point] (\xx,\yy) circle (3.6pt);
+     \node[obsRed] at ({1.3*\xx},\yy) {$D_{\i}$};
+   }
+   \node[below=7pt] at (-1,-6) {$x=-1$};
+   \node[below=7pt] at (1,-6) {$x=1$};
+   \draw[-{Stealth[length=4pt]},obsTeal,line width=.8pt] (.23,3.07)--(.055,1.2);
+   \node[obs label,obsTeal] at (.27,3.77) {Fiber};
+ \end{scope}
+ \begin{scope}[shift={(389,118)},x=331pt,y=76pt]
+   \coordinate (A) at ({-1/3},0);
+   \coordinate (B) at (0,1);
+   \coordinate (C) at (.2,0);
+   \coordinate (D) at (0,-1);
+   \fill[obsSea!68] (A)--(B)--(C)--(D)--cycle;
+   \draw[obsTeal!45,line width=.65pt] (A)--(C) (B)--(D);
+   \draw[obsTeal,line width=1.4pt] (B)--(A)--(D)--(C);
+   \draw[obsRust,line width=2.1pt] (B)--(C);
+   \draw[obsRust,line width=2.1pt,-{Stealth[length=8pt,width=7pt]}]
+     (B)--($(B)!.66!(C)$);
+   \foreach \v in {A,B,D} \fill[obsTeal] (\v) circle (2.15pt);
+   \node[obsTeal] at (-.199,.70) {$f_5=0$};
+   \node[obsTeal] at (-.199,-.70) {$f_2=0$};
+   \node[obsTeal] at (.148,-.70) {$f_6=0$};
+   \node[obsRust] at (.148,.70) {$f_1=0$};
+   \draw[obs mark] (0,0) circle (2.7pt);
+   \node[above left=3pt] at (0,0) {$M$};
+   \node[below=9pt,xshift=-5pt] at (A) {$(-\tfrac13,0)$};
+   \node[above=4pt] at (B) {$(0,1)$};
+   \node[below=4pt] at (D) {$(0,-1)$};
+   \draw[fill=obsRust,draw=white,line width=1pt] (C) circle (4.2pt);
+   \node[right=6pt,obsRust] at (C) {$(\tfrac15,0)$};
+ \end{scope}
+\end{tikzpicture}

@@ -1,0 +1,58 @@
+% The parallel projection is (a,b,c) -> (43,69)+a(96,42)+b(96,-42)+c(0,144).
+\begin{tikzpicture}[obs plate]
+ \path[use as bounding box] (0,0) rectangle (510,251);
+ \node[obs heading] at (128,237) {Prism in $\mathcal A_{7,2,4}$};
+ \node[obs heading] at (384,237) {Cross section at $c=1/2$};
+ \draw[obs guide] (256,6)--(256,246);
+ \begin{scope}[shift={(43,69)},x={(96pt,42pt)},y={(96pt,-42pt)},z={(0pt,144pt)}]
+   \coordinate (O) at (0,0,0);
+   \coordinate (L) at (0,1,0);
+   \coordinate (R) at (1,1,0);
+   \coordinate (Ot) at (0,0,1);
+   \coordinate (Lt) at (0,1,1);
+   \coordinate (Rt) at (1,1,1);
+   \fill[obsSky] (Ot)--(Lt)--(Rt)--cycle;
+   \fill[obsSky!80!obsBlue] (Ot)--(O)--(Lt)--cycle;
+   \fill[obsSea!85!obsTeal] (O)--(L)--(Lt)--cycle;
+   \fill[obsSea] (L)--(Lt)--(Rt)--cycle;
+   \fill[obsGold] (R)--(Rt)--(L)--cycle;
+   \draw[obs edge] (O)--(Ot)--(Rt)--(R)--(L)--cycle
+     (Ot)--(Lt)--(Rt) (L)--(Lt) (O)--(Lt) (L)--(Rt);
+   \draw[obs dash,obsMute,line width=.85pt] (O)--(R);
+   \draw[white,line width=2.65pt] (0,0,.5)--(0,1,.5)--(1,1,.5);
+   \draw[obsInk,obs dash,line width=1.15pt] (0,0,.5)--(0,1,.5)--(1,1,.5);
+   \foreach \v in {O,L,R,Ot,Lt,Rt} \fill[obsInk] (\v) circle (1.7pt);
+ \end{scope}
+ \node[obs tile,obsBlue] at (139,196) {14};
+ \node[obs tile,obsTeal] at (109,88) {16};
+ \node[obs tile,obsRust] at (210,90) {36};
+ \node[left] at (39,213) {$1$};
+ \node[left] at (39,141) {$\frac12$};
+ \node[left] at (39,69) {$0$};
+ \node at (13,178) {$c$};
+ \draw[-{Stealth},obsMute] (26,163)--(26,195);
+ \begin{scope}[shift={(304,31)},x=180pt,y=180pt]
+   \fill[obsSky] (0,0)--(0,.5)--(.5,.5)--cycle;
+   \fill[obsSea] (0,.5) rectangle (.5,1);
+   \fill[obsGold] (.5,.5)--(.5,1)--(1,1)--cycle;
+   \draw[obs edge] (0,0)--(0,1)--(1,1) (0,.5)--(.5,.5)--(.5,1);
+   \draw[obsRed,line width=2.15pt] (0,0)--(1,1);
+   \node[obs tile,obsBlue] at (.15,.35) {14};
+   \node[obs tile,obsTeal] at (.168,.828) {16};
+   \node[obs tile,obsRust] at (.65,.85) {36};
+   \draw[obs guide] (.5,0)--(.5,.488) (1,0)--(1,.981);
+   \draw[obsMute,line width=.6pt] (0,0)--(1.045,0);
+   \foreach \x/\lab in {0/0,.5/{\frac12},1/1}{
+     \draw[obsMute] (\x,0)--++(0,-.021) node[below] {$\lab$};
+   }
+   \foreach \y/\lab in {.5/{\frac12},1/1}{
+     \draw[obsMute] (0,\y)--++(-.021,0) node[left] {$\lab$};
+   }
+   \node[right] at (1.045,0) {$a$};
+   \node at (-.133,.75) {$b$};
+   \draw[obs point] ({1/3},{2/3}) circle (3.9pt);
+   \node[above right=2pt,obsInk] at ({1/3},{2/3}) {$Y_\star$};
+   \draw[-{Stealth[length=4pt]},obsRed,line width=.8pt] (.74,.335)--(.595,.567);
+   \node[obs label,obsRed,align=center] at (.765,.231) {Deletion images\\$a=b$};
+ \end{scope}
+\end{tikzpicture}

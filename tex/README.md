@@ -7,8 +7,9 @@ contains the three LaTeX files, the BibTeX database, and the compiled bibliograp
 
 [Simplicial face observations of the amplituhedron](Amplituhedra/Amplituhedra.pdf)
 applies Corollary A.2 to reconstruct external lines from projected faces.
-The [source and exact checks](Amplituhedra/) include a seven-label example
-in which the deletion images miss a point of an open tile.
+The [illustrated examples](Amplituhedra/#illustrated-examples)
+include a triangular prism in the seven-label amplituhedron and
+[exact checks](Amplituhedra/check.py) of the three tiles it meets in its interior.
 
 For [arXiv v3](https://arxiv.org/abs/2512.10281v3), see the
 [submitted source archive](submissions/dstm_v3_arxiv_source.tar.gz) and the

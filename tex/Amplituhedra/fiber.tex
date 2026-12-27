@@ -1,28 +1,14 @@
-\begin{figure}[ht]
+Write $Y_\star$ for this point. In the coordinates $(x,2t-8x)$
+the unique solution of $M(u)Z=B$ with column $i$ zero is represented by
+$D_i=\bigl((-1)^i,2(-1)^i(i-4)\bigr)$. Figure~\ref{fig:fiber}
+shows why none of these solutions gives a nonnegative lift.
+\begin{figure}[htbp]
 \centering
-\begin{tikzpicture}[x=11cm,y=1.45cm,font=\small]
- \definecolor{ink}{RGB}{24,62,94}
- \definecolor{edge}{RGB}{165,58,16}
- \coordinate (A) at (-.3333333,0);
- \coordinate (B) at (0,1);
- \coordinate (C) at (.2,0);
- \coordinate (D) at (0,-1);
- \fill[ink!7] (A)--(B)--(C)--(D)--cycle;
- \draw[thin,gray!65] (A)--(C) (B)--(D);
- \draw[thick,ink] (B)--node[above left=-1pt] {$f_5=0$} (A)
-    --node[below left=-1pt] {$f_2=0$} (D)
-    --node[below right] {$f_6=0$} (C);
- \draw[very thick,edge,->] (B)--node[above right] {$f_1=0$} (.194,.03);
- \foreach \q in {A,B,D} \fill[ink] (\q) circle (1.7pt);
- \fill[ink] (0,0) circle (1.7pt) node[below left] {$M$};
- \node[left] at (A) {$(-1/3,0)$};
- \node[above] at (B) {$(0,1)$};
- \node[below] at (D) {$(0,-1)$};
- \fill[edge] (C) circle (2.5pt) node[right=3pt] {$(1/5,0)$};
-\end{tikzpicture}
-\caption{The fiber in coordinates $(x,2t-8x)$. Minimizing $f_1$
-selects the upper right edge. Minimizing $f_2$ on that edge
-selects its right endpoint. The zeros of $f_3$ and $f_4$ touch
-the polygon only at its top and bottom vertices, respectively.}
+\resizebox{\linewidth}{!}{\input{figures/lifts}}
+\caption{The fiber over $Y_\star$ in coordinates $(x,2t-8x)$,
+enlarged at right. Minimizing $f_1$ selects the upper right edge.
+Minimizing $f_2$ there selects its right endpoint. The zeros of
+$f_3$ and $f_4$ touch the polygon only at its top and bottom
+vertices, respectively.}
 \label{fig:fiber}
 \end{figure}

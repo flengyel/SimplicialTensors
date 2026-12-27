@@ -1,0 +1,31 @@
+\begin{example}[Recovering a vertex]\label{ex:rhombi}
+For $(N,r,m)=(4,1,2)$ take $z_i=(1,v_i)$ with $v_3=-v_1$,
+$v_4=-v_2$. In the affine chart with first coordinate one,
+$\A$ is the convex hull of the four $v_i$. Consider the two choices
+\[
+\begin{array}{c|cc|cc}
+ &v_1&v_2& c_1=c_3 & c_2=c_4\\ \hline
+ \text{solid}& (2,0)&(0,5)&1/3&1/6\\
+ \text{dashed}&(5,0)&(0,2)&1/6&1/3
+\end{array}
+\]
+In each case the vertices are in counterclockwise order and the
+weights sum to one. The point $Y$ is the origin. Omitting label
+$i$ gives $Y_i=-c_i v_i/(1-c_i)$, so the same four points
+$(-1,0),(0,-1),(1,0),(0,1)$ occur in both cases.
+
+Write primes for the dashed rhombus. Omitting the first two labels
+gives $Y_{12}=(-4/3,-5/3)$ and $Y'_{12}=(-5/3,-4/3)$.
+Equation~\eqref{eq:intersection} now has a plane construction.
+The line through $Y_2$ and $Y_{12}$ meets the line through $Y$ and
+$Y_1$ at $v_1$. Replacing $Y_{12}$ by $Y'_{12}$ moves the intersection
+to $v'_1$. Repeating with adjacent labels recovers all four vertices.
+\end{example}
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{\input{figures/reports}}
+\caption{Two rank-one amplituhedra give the same five dark points.
+The right panel stretches the vertical coordinate to show how a
+double deletion recovers the first vertex.}
+\label{fig:reports}
+\end{figure}
