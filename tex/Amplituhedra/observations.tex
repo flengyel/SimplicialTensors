@@ -1,0 +1,96 @@
+\section{What is observed?}\label{sec:observations}
+A point of the amplituhedron can have several lifts to the nonnegative
+Grassmannian. Deleting a vertex generally gives different answers on
+different lifts. Can observations of the faces of one lift determine
+the whole amplituhedron? Can one use the possible observations over
+each point to choose a tile containing it?
+
+Fix $r\geq1$, even $m\geq2$, $p=r+m$, and $N=p+s$ with $s\geq0$.
+Write $[N]=\{1,\ldots,N\}$. The nonnegative Grassmannian
+$\Gr_{\geq0}(r,N)$ consists of the row spaces of rank $r$ matrices
+$M=(c_1,\ldots,c_N)$ with all ordered maximal minors nonnegative.
+We call the lift $\row M$ \emph{strict} when it has a representative
+with all these minors positive. Let $Z$ be an $N\times p$ matrix with
+rows $z_i$ and all ordered maximal minors positive. The amplituhedron is
+\[
+ \A=\A_{N,r,m}(Z)=
+ \{\row(MZ):\row M\in\Gr_{\geq0}(r,N)\}\subset\Gr(r,p).
+\]
+The \emph{strict image} consists of the points with a strict lift.
+Set $B=MZ$. The reports are the labelled subspaces
+\begin{equation}\label{eq:reports}
+ Y_S=\row\Bigl(B-\sum_{i\in S} c_i z_i\Bigr)\subset\R^p,
+ \qquad Y=Y_\varnothing,\quad Y_i=Y_{\{i\}},\quad Y_{ij}=Y_{\{i,j\}} .
+\end{equation}
+These are subspaces of one fixed vector space. We retain reports of
+smaller rank. No basis, scale or orientation of a report is supplied.
+Every reconstruction below includes $Y$ among the data.
+
+\paragraph{The simplicial construction.}
+Take a real diagonal simplicial tensor module on $N$ axes with
+excesses $(r-1,0,\ldots,0)$. In degree $d$ the axis lengths are
+$d+r,d+1,\ldots,d+1$. A face deletes the same indexed slice on
+every axis. For a simplex $T$ of degree $N-1$, form the matrix
+$M$ whose $i$th column is its restriction to vertex $i$,
+numbering the vertices from one. This is the degree-zero matrix
+$g_{T,0}$ of the normalized chain map induced by $T$ from the free
+simplicial module on the standard simplex. Restricting to the face
+opposite vertex $i$ deletes column $i$ by the simplicial identities.
+Summing the products of the remaining columns with the corresponding
+rows of $Z$ gives \eqref{eq:reports}.
+
+On the locus of maximal ranks the higher kernels vanish and
+$(\ker g_{T,0})^\perp$ ranges over all of $\Gr(r,N)$
+\cite[Corollary~A.2]{DSTM}. Indeed the degree is less than the
+number of axes. Thus every lift used here occurs. Positivity and the
+choice of $Z$ are additional hypotheses. The unprojected tensor faces
+contain more information than the reports. Also, the deletion in
+\eqref{eq:reports} need not define a smaller amplituhedron when
+$N-|S|<p$.
+
+\paragraph{Two meanings of a form.}
+The canonical form of an oriented positive geometry is a rational
+top form characterized recursively by its simple boundary poles and
+their residues \cite{AHBL}. We also use the \emph{amplituhedron form}
+of Galashin and Lam \cite[Definition~8.10]{GL}, a sum of oriented
+pushforwards from a triangulation by cells of degree one. Reconstructing a
+geometry determines any unique canonical form up to orientation.
+It does not prove the residue axioms for that geometry.
+
+\begin{lemma}\label{lem:variation}
+The map $x\mapsto xZ$ takes $\row M$ isomorphically onto $Y$, and
+$z_i\notin Y_i$ for each $i$.
+\end{lemma}
+\begin{proof}
+Write $\var(x)$ for the number of sign changes after zeros are
+removed. The sign variation criterion \cite[Theorem~3.4]{KW}
+gives $\var(x)\leq r-1$ on $\row M$ and $\var(h)\geq p$ for
+every nonzero $h$ with $hZ=0$. This proves the first assertion.
+If $z_i\in Y_i$, choose $x\in\row M$ with
+$\sum_{j\ne i}x_j z_j=z_i$. Set its $i$th entry to zero and
+subtract the $i$th unit row to obtain such an $h$. Its $i$th entry
+is $-1$, and $\var(h)\leq r+1<p$, a contradiction.
+\end{proof}
+
+\begin{theorem}[Fixed external matrix]\label{thm:fixed}
+Fix $Z$ and a basis matrix $B$ of $Y$. With the normalization $MZ=B$,
+a report $Y_i$ is equivalent to the column $c_i$. Any $s$ distinct
+single deletions determine the lift. At a strict lift the family
+giving the same $t$ prescribed single deletions has local dimension
+$r\max(s-t,0)$.
+\end{theorem}
+\begin{proof}
+Each lift has exactly one matrix in the normalization, by
+Lemma~\ref{lem:variation}. Project the rows of $B$ onto $\br{z_i}$
+along $Y_i$ in $Y_i\oplus\br{z_i}$. This gives $c_i z_i$.
+Conversely $B-c_i z_i$ gives $Y_i$. A difference of normalized
+solutions vanishes on the $t$ recovered columns. Each remaining
+row of the difference belongs to the left kernel of the remaining
+$N-t$ rows of $Z$, of dimension $\max(s-t,0)$. Strict positivity
+is open, so every sufficiently small such perturbation is allowed.
+\end{proof}
+
+For $s>0$ no individual $Y_i$ is a function of $Y$ on the strict
+locus. Indeed there is a relation $hZ=0$ with $h_i\ne0$, since the
+other rows span $\R^p$. Replacing $M$ by $M+uh$ for a small nonzero
+column $u$ changes $c_i$ and hence $Y_i$.

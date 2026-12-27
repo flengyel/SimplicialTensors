@@ -1,0 +1,187 @@
+\section{Selecting a tile in the fiber}\label{sec:triangulation}
+Assume $s=1$ throughout this section. We use the parity duality of
+Galashin and Lam \cite{GL}. The fiber description and the relation
+between its vertices and subdivisions were studied by Mohammadi,
+Monin and Parisi \cite[\S\S3--5]{MMP}. Our question is how to make
+a choice from the face reports that works for every positive $Z$.
+
+Let $h_i=(-1)^{i-1}a_i$, $a_i>0$, with $hZ=0$. Fix $B$ and one
+solution $MZ=B$. All solutions are
+\begin{equation}\label{eq:lifts}
+ M(u)=M+uh,\qquad u\in\R^r.
+\end{equation}
+In particular, given any one report $Y_i$ of a lift over $Y$,
+project $B$ as in Theorem~\ref{thm:fixed} to recover its column
+$c'_i$. The coordinate of that lift is $u=(c'_i-c_i)/h_i$.
+Choosing a different initial solution translates $u$.
+
+Extend columns periodically with sign $(-1)^{r-1}$ after $N$ steps.
+The cyclic minors
+\[
+ f_i(u)=\det\bigl(M(u)_i,\ldots,M(u)_{i+r-1}\bigr)
+       =b_i+g_i u
+\]
+are affine, with $g_i$ a row, since two columns proportional to $u$
+give determinant zero. We choose $B$ so that the normalized lifts
+have nonnegative minors. In fact one can use a single chart on all
+of $\A$. Put $P_{ij}=\binom{N-1}{i-1}i^{j-1}/a_i$ for $1\le j\le r$.
+Then $hP=0$ by finite differences. Complete the columns of $P$ to
+an oriented basis of $\ker h$ and use it as the columns of $Z$ by
+a positive-determinant change of target coordinates. Since all
+ordered maximal minors of $P$ are positive, $\det(MP)>0$ for every
+nonnegative representative by Cauchy--Binet. We can therefore take
+$B=[I_r\mid X]$.
+
+Let $\U\subset\A$ consist of points with a nonnegative lift in
+which each cyclic block of $r+1$ columns has rank $r$. This includes
+the strict image and is dense. A \emph{positroid cell} consists of
+the planes in the nonnegative Grassmannian with a specified pattern
+of vanishing maximal minors. A triangulation here means a collection
+of $rm$-dimensional positroid cells mapping injectively to pairwise
+disjoint images with dense union \cite[Definition~3.4]{GL}. Their
+closures cover $\A$. This usage imposes no face-to-face condition.
+
+\begin{theorem}[Ordered choice]\label{thm:lex}
+Let $s=1$. For $Y\in\U$, the nonnegative lifts are exactly the solutions of
+$f_i(u)\geq0$ for all $i$. They form a compact polytope. Minimize
+$f_1,\ldots,f_N$ successively on it, retaining the minimizers at
+each step. The final lift is unique.
+
+Let $\JJ$ consist of the $r$-subsets $J=\{j_1<\cdots<j_r\}$ of
+$[N]$ with $j_a\equiv a\pmod2$ for every $a$. For each $J\in\JJ$
+take the lifts having rank $r$ on every cyclic block of length $r+1$
+and having exactly the cyclic minors indexed by $J$ equal to zero.
+Each such set is one positroid cell. These cells triangulate $\A$.
+For $Y\in\U$, the closed tiles containing $Y$ are precisely those
+indexed by $J\in\JJ$ on which all the corresponding minors vanish
+at the final lift.
+\end{theorem}
+
+\begin{proof}
+\emph{The inequalities.}
+Start with a lift $M$ as in the definition of $\U$. Stack $h$ under
+$M$ to obtain a matrix $U$ with columns $U_i$. Put
+\[
+ d_i=(-1)^{i+r}\det(U_{i-1},\ldots,U_{i+r-1}).
+\]
+Expansion along $h$ gives a sum of nonnegative minors with positive
+coefficients $a_j$, at least one term positive. In this expansion a
+wrapped column acquires precisely the sign needed to reorder an
+$r$-minor. Adding $uh$ leaves all $d_i$ unchanged. Hence every
+nonnegative lift in this fiber satisfies the same block rank condition.
+
+For clarity we write out the stacked twist
+\cite[Definition~4.1]{GL} when the left kernel of $Z$ is a line.
+Its $i$th column $(w_i,y_i)\in\R^r\times\R$ pairs with $U_{i-1}$
+to give $(-1)^i$ and annihilates $U_i,\ldots,U_{i+r-1}$.
+Cramer's rule and the row operation in \eqref{eq:lifts} give
+\begin{equation}\label{eq:twist}
+ y_i(u)=y_i-w_i^{\mathsf T}u=f_i(u)/d_i,\qquad
+ g_i=-d_i w_i^{\mathsf T}.
+\end{equation}
+Write $W=(w_1,\ldots,w_N)$. By Galashin and Lam
+\cite[Proposition~4.5, Theorem~4.7 and Proposition~4.8]{GL},
+$\row W$ is the left kernel of a positive $N\times(m+1)$ matrix
+$\widetilde Z$, and the twist maps the entire nonnegative fiber
+bijectively to the rank-one fiber through $[y]$ for $\widetilde Z$.
+
+Here the projective description gives an affine one. The product
+$y(u)\widetilde Z=y\widetilde Z$ is fixed and nonzero. No nonzero
+nonnegative row belongs to the left kernel of $\widetilde Z$, by
+sign variation. Thus each ray in the rank-one fiber has exactly one
+nonnegative representative with that product. Also $W$ has rank
+$r$, so $u\mapsto y(u)$ is injective. This proves the asserted
+inequalities and compactness, since an unbounded sequence of
+nonnegative solutions would give a nonnegative kernel vector after
+rescaling. The ordered $r$-row determinants of the $g_i$ are nonzero
+with signs
+\begin{equation}\label{eq:sign}
+ \operatorname{sgn}\det(g_j)_{j\in J}
+   =\delta\,(-1)^{\sum_{j\in J}(j-1)}
+\end{equation}
+for one sign $\delta$, by complementary minors for $\widetilde Z$
+and \eqref{eq:twist}. In particular the $f_i$ separate points.
+
+\emph{The choice of a vertex.}
+On a fixed polytope the ordered minimum is the unique minimum of
+$\xi u$ for $\xi=\sum_{i=1}^N\epsilon^{i-1}g_i$ and sufficiently
+small $\epsilon>0$. This follows by comparing the finitely many
+vertices. At an optimum $\xi$ is a nonnegative combination of
+the active rows $g_j$, those with $f_j=0$. Conversely such a
+combination certifies optimality. For small $\epsilon$, $\xi$ lies
+in no span of fewer than $r$ rows, since its coefficients as a
+polynomial span $\R^r$. Thus some $r$ independent active rows
+express $\xi$ with strictly positive coefficients.
+
+In the basis indexed by $J$, the coefficient of $g_j$ has leading
+sign
+\[
+ (-1)^{|\{1,\ldots,j-1\}\setminus J|}.
+\]
+Indeed if all earlier indices belong to $J$, the leading term is
+$\epsilon^{j-1}$. Otherwise replace row $j$ by the first omitted
+row $i<j$ in Cramer's rule. Formula~\eqref{eq:sign} contributes
+$(-1)^{j-i}$ and reordering contributes
+$(-1)^{|J\cap(i,j)|}$. This proves the sign rule and gives exactly
+$\JJ$. The size of $\epsilon$ need not be uniform in $Y$.
+
+\emph{The cells.}
+For rank one, a positive external matrix with $m+1$ columns gives
+a cyclic polytope in an affine chart. The complementary sets
+$J^c$, $J\in\JJ$, consist of $N$ and $m/2$ disjoint consecutive
+pairs in $[N-1]$. Indeed the gaps of $J$ before and between its
+elements are even, and the last gap is odd. These are precisely
+the simplices obtained by coning from $N$ to the facets missing
+$N$. To check the facet description, the signs of the determinants
+of $m$ fixed rows followed by one remaining row agree exactly when
+the intervening runs of fixed rows have even lengths. With $N$
+among the remaining rows and $m$ even, the initial run is even too.
+
+By \cite[Theorem~4.7(iii)]{GL} the stacked twist pairs positroid
+cells on the block rank locus with rank-one cells. Equation
+\eqref{eq:twist} identifies their supports as the complements of
+the vanishing cyclic minors. Thus there is exactly one source cell
+for each indicated support. Parity duality \cite[Theorem~3.5]{GL}
+transports the pulling triangulation just described to these cells.
+The sign test shows that on the image of each cell the ordered
+minimum is its lift.
+
+\emph{Incidences.}
+If $Y\in\U$ is a limit of points of a tile indexed by $J$, compactness
+gives a limiting lift with $f_j=0$ for $j\in J$. The sign test makes
+it the unique minimum. Conversely suppose the minimum has these
+zeros. In the twisted pair hold $\row W$ fixed and approximate
+$[y(u)]$ by nonnegative rays of support exactly $J^c$. The inverse
+twist is continuous on these pairs \cite[Theorem~4.7]{GL}. Its
+first components are lifts in the specified cell tending to the
+minimum. Project them by the original $Z$ to obtain the claimed
+limit of points of the tile.
+\end{proof}
+
+\begin{example}[Locating the point missed by the deletions]
+For $(N,r,m)=(7,2,4)$ the list of pairs is
+\[
+ 12,\quad 14,\quad 16,\quad 34,\quad 36,\quad 56 .
+\]
+For example, $14$ prescribes vanishing determinants on the column
+pairs $(1,2)$ and $(4,5)$. Return to the lift in
+Example~\ref{ex:miss} in its original basis. Write
+$u=(x,t)^{\mathsf T}$. Dividing $f_i$ by $a_i a_{i+1}$, with
+$a_8=a_1$, gives
+\[
+ \bar f_i=1+(-1)^{i-1}\bigl((2i+1)x-2t\bigr)\quad(i<7),
+ \qquad \bar f_7=6(1+x).
+\]
+The minimum of $\bar f_1$ is zero on
+$t=(1+3x)/2$, $0\le x\le 1/5$. On this edge $\bar f_2=2-2x$.
+Its minimum occurs at $(x,t)=(1/5,4/5)$, where precisely $f_1$
+and $f_6$ vanish. Thus the point missed by all seven deletions
+lies in the open tile $16$.
+\end{example}
+\input{fiber}
+
+The order of minimization is a choice. The construction uses an
+existing triangulation and gives a rule for locating a point in it.
+Once $Y,Z$ are fixed, one may start from any linear lift, so an
+actual face report is unnecessary for the optimization. Its role is
+to identify the original lift in the fiber.

@@ -5,6 +5,11 @@ The [working v4 manuscript](dstm_short.pdf) is built from [dstm_short.tex](dstm_
 and the [bibliography](dstm_short.bib). The [v4 source archive](submissions/dstm_v4_arxiv_source.tar.gz)
 contains the three LaTeX files, the BibTeX database, and the compiled bibliography.
 
+[Simplicial face observations of the amplituhedron](Amplituhedra/Amplituhedra.pdf)
+applies Corollary A.2 to reconstruct external lines from projected faces.
+The [source and exact checks](Amplituhedra/) include a seven-label example
+in which the deletion images miss a point of an open tile.
+
 For [arXiv v3](https://arxiv.org/abs/2512.10281v3), see the
 [submitted source archive](submissions/dstm_v3_arxiv_source.tar.gz) and the
 [tagged source tree](https://github.com/flengyel/SimplicialTensors/tree/arxiv-v3).

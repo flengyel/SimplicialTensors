@@ -1,0 +1,59 @@
+\section{Why the deletion images do not suffice}\label{sec:omit}
+For the rest of this section $s=1$. Let $\A^{(i)}$ be the image of
+the nonnegative Grassmannian with column $i$ zero. Equivalently,
+omit row $i$ of $Z$ and use the remaining square matrix. Every
+full-rank report $Y_i$ belongs to $\A^{(i)}$. This observation
+suggests using these images as tiles.
+
+\begin{example}[An open set missed by all deletions]\label{ex:miss}
+Take $r=2$, even $m\geq4$ and $N=m+3$. Write the unique relation
+up to scale among the rows of $Z$ as $hZ=0$ with
+$h_j=(-1)^{j-1}a_j$, $a_j>0$, using signed maximal minors.
+Take $c_j=a_j(1,j)^{\mathsf T}$. Over $Y=\row(MZ)$ every
+normalized lift is $M+uh$ for some column $u$. To kill column
+$i$ one must take $u=-c_i/h_i$. After positive column rescaling
+the resulting columns are
+\[
+ v_j=(1,j)^{\mathsf T}-(-1)^{j-i}(1,i)^{\mathsf T}.
+\]
+If $i+3\leq N$, the ordered determinants on $(i+1,i+3)$ and
+$(i+2,i+3)$ are $4$ and $-4$. Otherwise $i-3\geq1$ and the
+determinants on $(i-3,i-1)$ and $(i-3,i-2)$ are $4$ and $-4$.
+Thus no such lift is nonnegative in either orientation.
+The $\A^{(i)}$ are compact, and the strict image is open since the
+linear projection on transverse planes is a submersion. Hence an
+open neighborhood of $Y$ misses their union.
+\end{example}
+
+\begin{proposition}\label{prop:private}
+Let $s=1$ and $r\geq2$. Write $\Omega_i$ for the canonical form of
+$\A^{(i)}$ in either orientation. If $\sum_i d_i\Omega_i$, with
+constant coefficients, is regular throughout the interior of $\A$,
+then every $d_i$ is zero.
+\end{proposition}
+\begin{proof}
+The positive Grassmannian form has simple poles precisely on the
+cyclic maximal-minor divisors \cite[\S5.5.2]{AHBL}. Under the square
+map for deletion $i$, these become the divisors $\Sigma_J$ with
+$J$ cyclically consecutive in the remaining labels. Use
+\[
+ J=\{i-1,i+1,i+2,\ldots,i+m-1\}
+ \quad\text{with indices taken modulo }N.
+\]
+The two gaps have lengths $1$ and $r$. Only deletion $i$ closes
+a gap. Distinct $m$-sets span distinct planes by positivity of $Z$,
+so the incidence argument of Lemma~\ref{lem:poles} shows that no
+other summand has this pole.
+
+This divisor crosses the strict image. By signed cyclic rotation
+of the columns of $M$ and the corresponding rows of $Z$, we may
+assume $i=2$. The cyclic signs agree because $p-r$ is even.
+Scale column $i$ of a strict $M$ by $\lambda>0$. In the
+Cauchy--Binet expansion of $D_J$ the term omitting $i$ from
+$J^c$ has opposite sign to every term using $i$, since $i$ crosses
+only the label $1$ of $J$ and all other available indices cross $m$.
+Thus up to sign the determinant is $a-\lambda b$ with $a,b>0$.
+It vanishes transversely at $a/b$. An open patch of the smooth
+divisor in the interior avoids the other poles and has nonzero
+residue for $\Omega_i$. Regularity forces $d_i=0$.
+\end{proof}

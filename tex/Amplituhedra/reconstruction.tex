@@ -1,0 +1,143 @@
+\section{Reconstructing the external data}\label{sec:reconstruction}
+We now withhold $Z$. The distinction matters even if one knows
+every single deletion at one strict lift.
+
+\begin{theorem}\label{thm:external}
+Suppose the lift is strict. Given all the single deletions, choose
+for each $i$ a set $T_i$ of $r$ other indices $j$ such that
+$Y_j\not\subseteq Y+Y_i$. Such a choice always exists. For $m\geq4$
+any $r$ other indices work. The corresponding double deletions
+determine every external line by
+\begin{equation}\label{eq:intersection}
+ \br{z_i}=(Y+Y_i)\cap\bigcap_{j\in T_i}(Y_j+Y_{ij}).
+\end{equation}
+For a fixed basis $B$ of $Y$ they determine every product $c_i z_i$.
+The entire amplituhedron in $\Gr(r,p)$ is determined.
+\end{theorem}
+\begin{proof}
+Each $Y_i$ has rank $r$, since setting column $i$ to zero preserves
+rank and nonnegativity and Lemma~\ref{lem:variation} applies.
+Subtracting the matrices for $Y$ and $Y_i$ recovers $c_i z_i$
+if the bases inherited from $M$ are used. As $c_i\ne0$ and
+$z_i\notin Y_i$, we get $Y+Y_i=Y\oplus\br{z_i}$.
+Thus $Y_j\not\subseteq Y+Y_i$ exactly when $z_i,z_j$ are
+independent modulo $Y$.
+
+Choose a nonzero linear functional $\lambda$ annihilating $Y+Y_i$.
+Since $Z$ has rank $p$, the relation $\sum_j\lambda(z_j)c_j=0$
+is nontrivial. At least $r+1$ coefficients are nonzero by strict
+positivity. Each such $j$ qualifies. When $m\ge4$, every $j\ne i$
+qualifies. Indeed if $xZ=a z_i+b z_j$ for $x\in\row M$, the row
+$x-a e_i-b e_j$ has at most $r+3<p$ sign changes, so it vanishes
+by the sign variation criterion. No nonzero vector of $\row M$ can
+be supported on two labels, since any $r$ remaining columns are
+independent.
+
+For $j\in T_i$, subtraction gives
+$Y_j+Y_{ij}=Y_j\oplus\br{z_i}$. A vector $vB+a z_i$ in $Y+Y_i$
+lies in $Y_j+Y_{ij}$ precisely when $vc_j=0$. To see this, compare
+it with $w(B-c_j z_j)+b z_i$ in the direct sum
+$Y\oplus\br{z_i,z_j}$. In particular $w=v$. As the $c_j$ for
+$j\in T_i$ span $\R^r$, this proves \eqref{eq:intersection}.
+The projection in Theorem~\ref{thm:fixed} now gives $c_i z_i$.
+
+Two choices of external rows differ by factors $\lambda_i\ne0$,
+and the corresponding columns by $\lambda_i^{-1}$. All ordered
+$r$-minors of either normalized lift have a common sign. Comparing
+two minors differing in one index shows that all $\lambda_i$ have
+the same sign. A common sign has no effect on row spaces, and
+positive diagonal rescaling permutes the nonnegative Grassmannian.
+Thus the images for the two choices coincide.
+\end{proof}
+
+The proof also gives a reconstruction procedure. Factor each recovered
+rank-one matrix arbitrarily, adjust column signs by comparing minors,
+and choose the common sign to respect the external orientation when
+$p$ is odd.
+
+\begin{example}
+When $m=2$, some partners may fail the test. Take $r=2$, $N=5$,
+$z_i=(1,i,i^2,i^3)$ and $c_i=\binom4{i-1}(1,i)^{\mathsf T}$.
+The alternating sum $\sum_i(-1)^{i-1}\binom4{i-1}z_i$ vanishes.
+Thus the first row of $B$ is $8(z_2+z_4)$, and $Y_4\subseteq Y+Y_2$.
+\end{example}
+
+For an $m$-subset $J$ of $[N]$ put $L_J=\row Z_J$, where $Z_J$
+consists of the rows indexed by $J$ in increasing order. Define
+\[
+ \Sigma_J=\{\,\row B:\ D_J(B)=0\,\},\qquad
+ D_J(B)=\det\begin{pmatrix}B\\ Z_J\end{pmatrix}.
+\]
+\begin{lemma}\label{lem:poles}
+The divisor $\Sigma_J$ determines $L_J$. For $J$ cyclically
+consecutive, $\Sigma_J$ is an irreducible component of the Zariski
+closure of the boundary of $\A$.
+\end{lemma}
+\begin{proof}
+Let $J$ be cyclically consecutive. Cauchy--Binet expands $D_J(MZ)$ over $r$-subsets disjoint from $J$.
+All terms have the same weak sign. Indeed each selected index
+crosses the same number of labels of $J$ modulo two, since $m$ is
+even and $J$ is cyclically consecutive. At a strict lift none vanish.
+
+Take $K$ consisting of $J$, its next cyclic label, and $r-1$ other
+labels. Restrict $M$ to have zero columns off $K$. Multiplication
+by $Z_K$ is an isomorphism on the resulting Grassmannian, and
+$D_J$ becomes a nonzero multiple of the minor on $K\setminus J$.
+This cyclic minor vanishes on a smooth patch where every other
+ordered maximal minor is positive. Here is an explicit point.
+By cyclic rotation with sign $(-1)^{r-1}$ on a column moved past
+the others, put $K\setminus J$ last. Take columns
+$(1,t_a,\ldots,t_a^{r-1})^{\mathsf T}$ with $t_1<\cdots<t_p$ and
+decrease the bottom entry of the last column by
+$\prod_{a=p-r+1}^{p-1}(t_p-t_a)$. For any minor using that column,
+the Vandermonde formula gives the decrement needed to make it zero
+as the product over the other $r-1$ selected indices. The chosen
+product is uniquely smallest. The empty product handles $r=1$.
+
+Shift $J$ one place forward to $J'\subset K$. On this patch
+$D_{J'}\ne0$, and $D_J/D_{J'}$ has a fixed weak sign on $\A$
+where defined. Thus the patch lies on the boundary. The locus of
+$r$-planes meeting $L_J$ is an irreducible divisor, by incidence
+with lines in $L_J$. The semialgebraic boundary has dimension at
+most $rm-1$, so the divisor is a component. Finally, if an $m$-plane
+$L'$ differs from $L_J$, a line in $L_J$ outside $L'$ extends to
+a complement of $L'$. This separates the two divisors.
+\end{proof}
+
+\begin{theorem}[Insufficiency of single deletions]\label{thm:insufficient}
+At any strict lift, $Y$ and all $Y_i$ admit a continuous family of
+positive external matrices with infinitely many different boundary
+divisors, except when $r=1$ and $s=0$. Consequently these reports
+cannot determine a rational form required to have a pole on every
+boundary divisor. In the exception they recover all external lines.
+\end{theorem}
+\begin{proof}
+With $M$ fixed, seek rows $q_i\in Y_i$ such that
+\begin{equation}\label{eq:deform}
+ \sum_i c_i q_i=0,\qquad z_i(t)=z_i+tq_i .
+\end{equation}
+If $s>0$, the domain of the linear equation has dimension $Nr>rp$.
+For $s=0$ and $r>1$, take $q_i=\eta_i B$ with $\eta_i c_i=0$.
+Then $q_i=\eta_i(B-c_i z_i)\in Y_i$. The map
+$(\eta_i)\mapsto\sum_i c_i\eta_i$ takes values in the trace-zero
+matrices. Its kernel has dimension at least
+$N(r-1)-(r^2-1)=(r-1)(m-1)>0$.
+
+Choose a nonzero solution. For small $t$, all external maximal
+minors stay positive. The sum $B$ stays fixed and the rows of
+$B-c_i z_i(t)$ stay in $Y_i$ and retain rank $r$. Choose $h$ with
+$q_h\ne0$ and a cyclic interval $J$ of length $m$ containing $h$.
+By Lemma~\ref{lem:poles} and strict positivity, $Y\cap L_J=0$.
+Hence $Y_h\subset Y+\br{z_h}$ meets $L_J$ trivially, since
+$z_h\notin Y_h$. Thus $q_h\notin L_J$, and the spans of the
+perturbed rows indexed by $J$ vary with $t$. Lemma~\ref{lem:poles}
+gives infinitely many divisors. A fixed geometry has only finitely
+many algebraic boundary components, and a rational form has only
+finitely many polar components.
+
+Finally let $r=1$, $s=0$. The deleted rows $b_i=B-c_i z_i$ form
+a basis, since their matrix is
+$(\mathbf1\mathbf1^{\mathsf T}-I)\operatorname{diag}(c_i)Z$.
+The expansion $\sum_i b_i=(N-1)B$ fixes their scales on the given
+lines $Y_i$. Subtraction recovers $c_i z_i$.
+\end{proof}

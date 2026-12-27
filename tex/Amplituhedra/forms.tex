@@ -1,0 +1,166 @@
+\section{Computing the form}\label{sec:forms}
+
+When $s=0$, multiplication by $Z$ is an isomorphism of
+Grassmannians. Pulling the positive Grassmannian form back by
+$Y\mapsto YZ^{-1}$ gives the canonical form of $\A$. Thus for
+$r>1$ Theorem~\ref{thm:insufficient} already gives examples where
+the single deletions leave the canonical form undetermined even
+though it exists.
+
+\subsection{One relation among the external rows}
+Keep $s=1$ and $B=[I_r\mid X]$ in the chart of
+Section~\ref{sec:triangulation}. Let $LZ=I_p$ and put
+\[
+ H=\begin{pmatrix}L\\h\end{pmatrix},\qquad
+ M(u)=BL+uh=[I_r\mid X\mid u]H .
+\]
+Use the affine cyclic minors $f_i=b_i+g_i u$ of this solution.
+For $J\in\JJ$ let $G_J$ have rows $g_j$ in increasing order,
+$b_J$ the corresponding column of constants, and put
+\[
+ \Delta_J=\det G_J,\qquad u_J=-G_J^{-1}b_J,\qquad
+ E_{Ji}=\det\begin{pmatrix}G_J&b_J\\g_i&b_i\end{pmatrix}
+       =\Delta_J f_i(u_J)\quad(i\notin J).
+\]
+All $\Delta_J$ have the same nonzero sign $\sigma$ on $\U$.
+Indeed \eqref{eq:sign} and the parity condition give a common sign
+at any one point. To compute it, take a nonnegative lift in the
+fiber and put $v_j=c_j/a_j+c_{j+1}/a_{j+1}$, extending $a_j$
+periodically. The twist equations make
+$G_{[r]}[v_0,\ldots,v_{r-1}]$ lower triangular with diagonal
+$(-1)^{i+1}d_i/a_{i-1}$, $1\le i\le r$. Expanding the determinant
+of the second factor gives $d_1/\prod_{j=0}^r a_j>0$. Hence
+$\sigma=(-1)^{\binom r2}$. Write $dX$ for the exterior product of the
+differentials of the entries of $X$ in row order.
+
+\begin{corollary}\label{cor:form}
+For $s=1$ the amplituhedron form for the reference orientation $dX$ is
+\begin{equation}\label{eq:form}
+ \Omega=\sigma|\det H|^r
+   \sum_{J\in\JJ}\frac{\Delta_J^{\,m}}{\prod_{i\notin J}E_{Ji}}\,dX .
+\end{equation}
+The reports of Theorem~\ref{thm:external} determine this
+rational form up to orientation.
+\end{corollary}
+
+The determinant quotient in \eqref{eq:form} is the fiber formula
+of Mohammadi, Monin and Parisi \cite[Proposition~5.5, (28)]{MMP}
+in the present coordinates. We derive the signs and the sum for
+this order directly. We need no assertion about the constancy of
+the entire fan of fiber normal cones.
+
+\begin{proof}
+Each cell of Theorem~\ref{thm:lex} has a rational inverse to its
+projection, given by $u_J$. The equations $f_j=0$ have independent
+differentials in the fiber variables there. In particular the
+projection has degree one.
+
+The positive Grassmannian form in these coordinates is, up to sign,
+\begin{equation}\label{eq:source}
+ (\det H)^r\frac{dX\wedge du}{\prod_i f_i(u)}
+\end{equation}
+by \cite[Definition~5.1]{GL}. To see the factor, set $T=[X\mid u]$
+and write $[I_r\mid T]H=[P_0\mid P_0Q]$ on the chart where the
+first block is invertible. If $[C\mid D]$ comprises the last
+$N-r$ rows of $H$, then
+$dQ=P_0^{-1}dT(D-CQ)$ and
+$\det H=\det P_0\det(D-CQ)$. Thus the Jacobian is
+$(\det H)^r/(\det P_0)^N$, and the cyclic minors of $[I_r\mid Q]$
+are $f_i/\det P_0$.
+
+Impose the zeros in $J$ one at a time. At each step the new
+positroid cell lies in the closure of the preceding one, by
+approximating the smaller rank-one support as in
+Theorem~\ref{thm:lex}. These supports miss at most $r$ indices,
+so they meet every cyclic block of length $r+1$ and remain in the
+domain of the inverse twist. The codimension increases by one, since
+the twist is a diffeomorphism on the product of each cell with
+the open space of complementary data, and dropping one support
+index costs one dimension. The independent differentials therefore
+give reduced local equations at generic points. The residue along
+each such cover gives the next positroid form up to sign
+\cite[Proposition~12.1]{GL}. Taking the successive residues of
+\eqref{eq:source} and substituting $u_J$ gives, with the sign
+positive on the open tile,
+\[
+ \frac{\sigma|\det H|^r}{\Delta_J\prod_{i\notin J} f_i(u_J)}\,dX.
+\]
+There are $m+1$ factors in this product, giving \eqref{eq:form}.
+The sum runs over \emph{all} tiles, even when evaluating it at a
+point in just one of them. The summands are rational forms.
+
+Galashin and Lam prove independence of the choice among degree-one
+triangulations valid for every positive $Z$ in this case, by parity
+from rank one \cite[discussion preceding Theorem~8.16]{GL}.
+Changing $L$ translates $u$. Rescaling $h$ changes the fiber
+coordinates by a common dilation, with the Jacobian accounted for
+in \eqref{eq:source}. Positive rescaling of the external rows acts
+by inverse column scaling on the lifts. It preserves the cells and
+the source form, since the column factors in its cyclic denominator
+cancel those in its numerator. It thus preserves the residues and
+the projected sum up to orientation. Multiplying every external row by $-1$
+leaves every projected row space unchanged. This proves the recovery statement
+in the original target coordinates.
+\end{proof}
+
+\subsection{Rank one with any number of relations}
+For $r=1$ the canonical form itself follows from ordinary polytope
+geometry. Choose an affine chart containing the external rays and
+rescale them into it. Such a chart exists by separation, since
+there is no nonzero nonnegative relation among the rows. For a
+representative $B$ in this chart, the fiber is
+$\{x\ge0:xZ=B\}$ and $\sum_i x_i=1$. The face $Y_i$ gives $x_i$
+by Theorem~\ref{thm:fixed}. For $s=0$ the fiber is a singleton.
+
+For $s>0$ minimize $x_1,\ldots,x_N$ in order. To see that this
+gives one triangulation for all $B$, use a basis of the left kernel
+of $Z$ to parametrize the solutions. The gradients of the $x_i$
+are fixed and any $s$ are independent by complementary minors.
+The positive-cone test in Theorem~\ref{thm:lex} therefore selects
+a fixed list of $s$-sets of zero coordinates. Each complementary
+support $K$ gives a simplex. The test makes every point represented
+on that support optimal. At a point in two such simplices,
+uniqueness forces the coefficient vector to be supported on their
+common labels. Their intersection is exactly the common face.
+The simplices cover since some selected set is active at every
+optimum.
+
+For $K=\{i_0,\ldots,i_m\}$ use its affine barycentric functions
+$x_{i_a}(B)$, obtained by solving $x_K Z_K=B$. With the ordering
+chosen to give the common orientation, the canonical form is
+\[
+ \sum_K\ \bigwedge_{a=1}^m d\log\frac{x_{i_a}(B)}{x_{i_0}(B)} .
+\]
+Indeed these are the simplex forms. On internal facets the residues
+cancel in pairs, and on boundary facets they give the analogous
+sums in dimension one less \cite{AHBL}.
+
+\subsection{Several relations when \texorpdfstring{$m=4$}{m = 4}}
+For $r>1$ and $s>1$, the one-relation argument breaks down.
+The fiber variables form an $r\times s$ matrix, and the cyclic
+minors can have terms of degree two or higher. One can still
+use the reports to recover a prescribed tiling.
+
+Fix a Britto--Cachazo--Feng--Witten (BCFW) collection as in
+\cite[Definition~12.2]{BCFW}. For $m=4$ these cells give a tiling
+for every positive $Z$, and on each open tile a rational inverse
+recovers the unique lift in its cell
+\cite[Theorems~7.7 and~12.3]{BCFW}. Theorem~\ref{thm:external}
+therefore determines this tiling and its oriented sum of pushforward
+forms up to an overall sign. Indeed, rescaling the external rows
+by positive factors rescales the columns of each lift inversely.
+This preserves the positroid cells and their forms up to orientation,
+by the same residue argument as in Corollary~\ref{cor:form}.
+
+For a direct membership test in face coordinates, fix any $s$ labels
+$S$ and put $T=[N]\setminus S$. Vary the columns $M_S$ that would
+be recovered from these reports by Theorem~\ref{thm:fixed}. Set
+\[
+ M_T=(B-M_S Z_S)Z_T^{-1}.
+\]
+The prescribed zero minors and strict signs of the other ordered
+maximal minors, up to common orientation, give a system in $rs$
+variables. It has exactly one solution for a point of that open
+tile and none outside it. The collection of cells is additional
+input. Neither this test nor reconstruction alone proves the
+recursive residue axioms for the full amplituhedron.
