@@ -179,6 +179,45 @@ def test_inverse_capacity_obstruction_is_not_just_linear_containment(modulus):
     assert (error.value.degree, error.value.kind, error.value.required, error.value.available) == (1, "cycle", 3, 2)
 
 
+@pytest.mark.parametrize("n, shifts, ell, count", [
+    (1, (0,), 1, 2),
+    (1, (0, 0), 1, 3),
+    (2, (0, 0), 2, 6),
+    (2, (0, 1), 1, 7),
+    (2, (1, 1), 0, 1),
+    (3, (0, 0, 0), 3, 15),
+])
+def test_generic_vertex_kernels_over_f2(n, shifts, ell, count):
+    """Test every candidate in these binary Grassmannians (Corollary A.2)."""
+    source = simplex_chain_complex(n, modulus=2)
+    # Each binary hyperplane has a unique nonzero normal, each line a unique
+    # nonzero generator. In dimension two use the hyperplane description.
+    vectors = [v for v in product(range(2), repeat=n + 1) if any(v)]
+    if ell == n:
+        planes = [source.field.nullspace([v]) for v in vectors]
+    elif ell == 1:
+        planes = [sp.Matrix(v) for v in vectors]
+    else:
+        planes = [sp.zeros(n + 1, 0)]
+    kernel = ChainComplex((ell,), (sp.zeros(0, ell),), modulus=2)
+    exceptional = n == len(shifts) and n in (1, 2) and not any(shifts)
+    augmentation = sp.ones(1, n + 1)
+    realized = 0
+    for plane in planes:
+        inclusion = ChainMap(kernel, source, (plane,))
+        if exceptional and not any(source.field.matmul(augmentation, plane)):
+            with pytest.raises(CapacityError) as error:
+                realize_kernel(inclusion, shifts)
+            assert (error.value.degree, error.value.kind) == (1, "cycle")
+            continue
+        tensor = realize_kernel(inclusion, shifts)
+        actual = kernel_sequence(tensor, modulus=2)
+        assert actual.kernel.dimensions == (ell,) + (0,) * n
+        assert _same_span(source.field, actual.inclusion.matrix(0), plane)
+        realized += 1
+    assert realized == count
+
+
 def test_inverse_avoids_large_ambient_coordinate_allocation():
     tensor = SparseTensor(2, (10**8,) * 3, {(0, 1, 2): 1})
     sequence = kernel_sequence(tensor)

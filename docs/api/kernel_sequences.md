@@ -59,6 +59,27 @@ the degree-zero kernel is $\ker(1,2,3)$. Both quotients have the displayed
 homology. These are kernels of the realization maps; `ChainComplex.cycles(q)`
 instead computes the kernel of a differential.
 
+## Generic kernels and rank shifts
+
+Fix the degree $1\le n\le k$ on $k$ axes with shifts $c_1,\ldots,c_k$.
+On the locus where every $g_{T,q}$ has maximal rank, the only possible
+relations are among the vertices. Their space has dimension
+$\ell=\max(0,n+1-\prod_a(1+c_a))$. Every $\ell$-plane occurs over the
+ground field except for the augmentation hyperplane when all shifts vanish
+and $n=k$ is 1 or 2. See [Corollary A.2](../../tex/generated_section.tex#L632).
+
+For example, keep degree two and increase both shifts from zero to one.
+The generic kernel changes from a plane to zero. Specify the degree
+explicitly, since a dense $4\times4$ matrix would be read in degree three.
+
+```python
+from simplicial_tensors.kernel_sequences import kernel_sequence
+from simplicial_tensors.rank_shifted import SparseTensor
+
+T = SparseTensor(2, (1, 1), {(0, 0): 1, (1, 2): 1, (1, 3): 1, (3, 2): 1})
+assert kernel_sequence(T).kernel.dimensions == (0, 0, 0)
+```
+
 ## Embedding complexes and realizing kernels
 
 For finite chain complexes $Q$ and $D$ over the same field $K$, write

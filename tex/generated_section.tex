@@ -624,6 +624,84 @@ $g_T$ and sends its kernel to $u_b(\ker g_T)$. Hence $Y$ is $B$-stable.
 The $B$-orbits of the flag variety are its finitely many Schubert cells.
 Since $Y$ is closed and irreducible, it is the closure of one such cell.
 
+When $n\leq k$, we can determine the image itself. Which linear
+relations among the vertices remain on the locus of maximal ranks?
+A \emph{common rank shift} adds the same nonnegative
+integer to every excess $c_a$ while keeping the degree $n$ fixed.
+
+\begin{corollary}[Rank shifts and generic kernels]\label{cor:generic-kernels}
+Let $K$ be a field, $1\leq n\leq k$ and $\mathbf c\in\mathbb Z_{\geq0}^k$.
+Put $d=\dim\mathcal D_0=\prod_{a=1}^k(1+c_a)$ and $\ell=\max(0,n+1-d)$.
+On the maximal-rank locus $U$ of \eqref{eq:kernel-map}, the kernel of
+$g_T$ has dimension $\ell$ in degree zero and vanishes in every positive degree.
+After any positive common rank shift, $g_T$ is injective for generic $T$.
+
+The reduced closure of the image is $Y=G=\operatorname{Gr}(\ell,K^{n+1})$.
+For a field extension $F/K$, let $H\subset F^{n+1}$ be the augmentation
+hyperplane $\sum_{i=0}^n x_i=0$. The map $\Psi:U(F)\to G(F)$ is
+surjective except when $\mathbf c=\mathbf 0$ and $n=k\in\{1,2\}$.
+In each exception the only missing point is $H$.
+\end{corollary}
+\begin{proof}
+The target of $g_{T,0}$ has dimension $d$, so its kernel has dimension
+at least $\ell$. Fix an $\ell$-plane $L\subseteq (C_F)_0=F^{n+1}$.
+To decide whether $S^0(L)$ occurs as the entire kernel, apply
+Proposition~\ref{prop:kernel-realizability} to $Q=C_F/S^0(L)$.
+We have $\dim Q_0=n+1-\ell\leq d$. Since $B_0(C_F)=H$, we have
+\[
+ b:=\dim B_0(Q)=\dim((H+L)/L)\leq\min(n,d).
+\]
+If any $c_a=0$, then $\dim B_0(\mathcal D_F)=d$. Otherwise the $k$
+coordinate vectors indexed by binary tuples with exactly one zero are
+independent boundaries by \eqref{eq:cycles} and Proposition~\ref{prop:disks}.
+Since $k\geq n$, both inequalities in \eqref{eq:realizability-inequalities}
+hold in degree zero.
+
+In positive degrees the cycles of $\mathcal D_F$ are boundaries,
+so it suffices to compare cycle dimensions. For $p\geq2$,
+\eqref{eq:simplex-projective} gives $\dim Z_p(Q)=\binom n{p+1}$.
+For each $(p+1)$-element subset $S$ of $\{1,\ldots,n\}$, start with
+$m_0=0$ and form a tuple $(m_1,\ldots,m_k)$ by increasing the previous
+entry by one modulo $p+1$ at positions in $S$ and leaving it unchanged
+elsewhere. The tuple contains every label in $[p]$, and the positions
+where the entry changes recover $S$. By \eqref{eq:cycles} these tuples
+index independent cycles in $\mathcal D_F$.
+
+In degree one the nonconstant binary tuples give
+$\dim Z_1(\mathcal D_F)\geq 2^k-2$. On the other hand,
+\[
+ \dim Z_1(Q)=\binom{n+1}{2}-b,\qquad
+ \binom{n+1}{2}=\binom n1+\binom n2\leq 2^n-1\leq 2^k-1.
+\]
+Thus $b\geq1$ suffices. If $b=0$, then $H\subseteq L$, so $L=H$,
+$\ell=n$ and $d=1$. Hence $\mathbf c=\mathbf 0$ and the nonconstant
+binary tuples index a basis of $Z_1(\mathcal D_F)$.
+The cycle inequality fails precisely when $\binom{n+1}{2}=2^k-1$,
+that is, when $n=k=1$ or $n=k=2$.
+
+In particular every coordinate $\ell$-plane is realizable. Thus the
+degree-zero rank bound and injectivity in positive degrees are attained
+simultaneously over every $F$, proving the rank and image assertions.
+Taking $F=K(G)$ shows that the image contains the generic point of $G$,
+so $Y=G$. After a positive common rank shift, $d\geq 2^k\geq n+1$.
+\end{proof}
+
+For $1\leq n\leq k$, the morphism $\Psi$ is smooth, and each nonempty
+fiber is open in an affine space of dimension $\dim W-\ell d$ over
+the residue field. For $\ell=0$ this follows
+from $G=\operatorname{Spec}K$. For $\ell>0$ some $c_a$ vanishes, so
+$\partial:\mathcal D_1\to\mathcal D_0$ has a linear section $s$.
+Every $u:C_0\to\mathcal D_0$ extends to a chain map by taking
+$su\partial_C$ in degree one and zero in higher degrees.
+Thus restricting $g_{T,0}$ to the tautological $\ell$-plane gives
+a surjective vector bundle map from $W\times G$ to the bundle of
+linear maps from that plane to $\mathcal D_0$. Its kernel is the
+incidence bundle $\mathcal E$ of rank $\dim W-\ell d$. The smooth
+projection to $G$ restricts on the open graph to $\Psi$.
+
+For instance, in degree two the shapes $3\times3$, $3\times4$ and
+$4\times4$ give generic kernel dimensions $2$, $1$ and $0$, respectively,
+in degree zero. In the first case we can describe the fibers explicitly.
 \begin{proposition}\label{prop:three-by-three}
 Let $n=2$ and $\mathbf c=(0,0)$, so $T$ is a $3\times3$ matrix. On $U$
 the kernel dimensions in degrees $0,1,2$ are $2,0,0$. Identify a plane
