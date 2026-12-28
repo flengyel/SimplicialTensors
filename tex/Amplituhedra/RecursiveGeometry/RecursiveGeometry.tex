@@ -1,0 +1,672 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=0.96in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,microtype,xcolor}
+\definecolor{ink}{HTML}{124B66}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink]{hyperref}
+\hypersetup{pdftitle={The eight-label amplituhedron as a positive geometry}}
+\usepackage{fancyhdr}
+\pagestyle{fancy}\fancyhf{}\setlength{\headheight}{14pt}
+\fancyhead[L]{\small\color{ink}The eight-label amplituhedron}
+\fancyhead[R]{\small Recursive residues}\fancyfoot[C]{\thepage}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\A}{\mathcal A}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\T}{\mathcal T}
+\newcommand{\cl}{\operatorname{cl}}
+\DeclareMathOperator{\Gr}{Gr}
+\DeclareMathOperator{\Res}{Res}
+\DeclareMathOperator{\row}{row}
+\DeclareMathOperator{\rank}{rank}
+\title{\color{ink}The eight-label amplituhedron as a positive geometry}
+\author{\normalsize A sequel to \emph{Two external relations and the form of the eight-label amplituhedron}}
+\date{27 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+For every positive real $8\times6$ matrix $Z$, the amplituhedron
+$\A_{8,2,4}(Z)$ is a positive geometry in the sense of
+Arkani-Hamed, Bai and Lam. Its canonical form is the sum attached
+to any degree-one triangulation. We compute residues by taking
+signed boundaries of rank-two positroid cells. The same computation
+gives the jump of the oriented real region across each divisor.
+When several cells contribute to one boundary component, their
+images over a fixed line are simplices in a cyclic four-polytope.
+A finite calculation verifies the required incidences and signs
+through dimension zero.
+\end{abstract}
+
+\section{The assertion and the method}
+Let the rows $z_i$ of $Z$ be indexed by $1,\ldots,8$ in cyclic
+order. Write $E_F=\langle z_i:i\in F\rangle$ and set
+\[
+  \pi(\row M)=\row(MZ),\qquad
+  \A=\pi(\Gr_{\geq0}(2,8))\subset\Gr(2,6)(\R).
+\]
+Assume that every ordered six-row minor of $Z$ is positive.
+We take spans over the ground field of the Grassmannian in use. Consequently any
+six rows are independent, and $\pi$ is regular on a neighborhood
+of the nonnegative Grassmannian by sign variation \cite[\S1]{T}.
+We orient the target in the chart $[I_2\mid X]$ by ordering
+the entries of $X$ by rows. These orientations agree on overlaps
+\cite[\S4]{T}.
+
+\begin{theorem}\label{main}
+For every real $8\times6$ matrix $Z$ with positive ordered maximal
+minors, the pair $(\Gr(2,6)_{\C},\A_{8,2,4}(Z))$ is a positive
+geometry. For any degree-one triangulation $\T$ at this $Z$ its
+canonical form is
+\[
+                 \Omega=\sum_{C\in\T}\omega_C ,
+\]
+where $\omega_C$ is the rational pushforward of the positroid form
+oriented positively on $\pi(C)$. Its polar divisors are exactly the
+twenty loci $Y\cap E_F\ne0$ for $F$ a union of two disjoint
+cyclically adjacent pairs.
+\end{theorem}
+
+We use the recursive definition of \cite[\S2 and Appendix A]{A}.
+In a complex projective variety $X$ defined over $\R$, the closed semialgebraic
+positive part $D$ is the closure of its oriented manifold interior in $X(\R)$.
+For each irreducible divisor $B$ of the Zariski closure of the
+topological boundary, take
+\[
+ D_B=\cl_{B(\R)}\operatorname{int}_{B(\R)}(B(\R)\cap\partial D).
+\]
+Each $(B,D_B)$ must again be a positive geometry. The unique nonzero
+rational top form must have only simple boundary poles, with residues
+the specified forms of the boundary components. Put the inward
+normal last, both for orientation and for the factor $dt/t$ in
+the residue. An oriented point has form $+1$ or $-1$.
+A degree-one triangulation uses eight-dimensional positroid cells
+mapping birationally onto the target, injectively on each cell,
+with disjoint open images whose union is dense in $\A$.
+
+Independence of the triangulation \cite[Thm.~1.1]{T} lets us
+start with the twenty cells of the standard BCFW triangulation
+\cite[\S4.2]{T}, whose tiling property follows from
+\cite[Thm.~13.3]{B}. The problem is to
+identify the positive part on each successive divisor and exclude
+poles introduced by the rational projection. Sections~2--5 do
+this for a list of signed sums. Section~6 verifies that the list
+is closed under the required operations.
+
+\section{Source cells and their divisors}
+A rank-two pattern $C$ has a support $S$ of $n$ nonzero columns
+partitioned into $d\ge2$ cyclic intervals of parallel columns.
+Its positive cell consists of the nonnegative planes with exactly
+these vanishing minors. The equations on basis matrices set the unsupported
+columns to zero and require rank at most one on each block.
+They define the complex closure, since their full-rank locus
+is irreducible and the positive parameters are Zariski dense.
+We write $P_C$ for this closure
+and $\overline C$ for its real cell closure. Its dimension is
+$h=n+d-4$, by counting scales and directions before taking the
+row quotient. Use increasing order on the support and order blocks
+by least label. If column $i$ in block $b(i)$ is
+$t_i(1,u_{b(i)})^t$, the form $\eta_C$ is the quotient of
+\begin{equation}\label{form}
+ \bigwedge_{i\in S}\frac{dt_i}{t_i}\ \wedge\
+ \frac{du_1\wedge\cdots\wedge du_d}
+ {\prod_{a=1}^d(u_{a+1}-u_a)},\qquad u_{d+1}=u_1,
+\end{equation}
+by the orbit volume $d^4G/(\det G)^2$ in row order. This is the
+positroid form up to sign by successive residues from the top cell
+\cite[Def.~5.1 and Prop.~12.1]{GL}. The calculation in
+\cite[Lemma~4.1]{T} extends down to two blocks as follows.
+
+Number positions from zero. Deleting column $k$ of the support
+from a nonsingleton block has sign $(-1)^k$ times the sign of
+the permutation reordering the remaining blocks. Merging adjacent
+blocks at positions $a<b$ has sign $(-1)^{n+b}$, with a further
+minus for the last-to-first merger. Exclude mergers leaving
+only one block. These signs put the normal first, so multiply
+both by $(-1)^{h-1}$ for the present convention. Indeed the moving
+differential passes $k$ or $n+b$ factors in \eqref{form}, and the
+closing gap reverses the difference. Contraction in four orbit
+directions preserves the signs. At a generic positive point these
+operations set a single scale or cyclic gap to zero. Recutting
+cyclically and negating the moved columns makes the corresponding
+one-sided real chart explicit. Apply the same twist to the external
+rows to preserve the projection and positivity. With two blocks
+the gaps do not vanish at rank two. At $n=d=2$, \eqref{form}
+equals the invariant volume up to sign by the two column
+Jacobians, so the quotient is a unit sign.
+These sign calculations apply also when a deletion changes
+the first block in the ordering.
+
+\begin{lemma}\label{models}
+A projective variety of two-planes specified in a real basis by
+zero columns and disjoint blocks of rank at most one, admitting
+rank two, is normal and rational. In positive dimension it has
+no nonzero rational top form regular at every divisor.
+Its smooth real points are locally dense in its real locus.
+\end{lemma}
+\begin{proof}
+Before taking the row quotient we have the full-rank open subset
+of a product of rank-one matrix cones and unconstrained columns.
+A $2\times b$ cone is normal, for its ring is the invariant ring
+of the polynomial ring on a vector and $b$ scalars under opposite
+scalar weights. The invariant monomials are generated by the
+pairwise products. The same argument applies to the product.
+Choosing two independent columns trivializes the row action
+locally. On a dense chart the remaining directions and scales
+give rational coordinates. Real factors may be perturbed to
+generic real ones while preserving rank two. In particular no
+proper algebraic subset contains a relative real open set.
+
+For each block of size $b\ge2$ record its direction in $\PP^1$,
+allowing the whole block to vanish. This gives a smooth projective
+resolution, since before the row quotient each recorded block is
+a vector bundle of rank $b$ over $\PP^1$. Intrinsically the directions
+are lines in the dual of the tautological plane, so the incidence
+construction is projective. The locus over a vanished recorded block has
+codimension $b$ on the resolution. A top form regular in codimension
+one therefore extends to this smooth projective rational variety
+and vanishes. Indeed pullback by a birational parametrization
+gives a top form on projective space regular outside codimension
+two by properness, hence regular everywhere.
+\end{proof}
+
+\begin{lemma}\label{poles}
+Suppose $P_C\dashrightarrow X$ is birational onto a normal
+projective image. The only possible poles of $\pi_*\eta_C$ are
+simple poles from the two operations above whose images have
+dimension $h-1$. The residue there is the signed pushforward
+of the indicated facet form.
+\end{lemma}
+\begin{proof}
+This time record directions for \emph{all} blocks, including
+singletons. On this smooth model the polar locus in \eqref{form}
+has simple normal crossings. At any point choose a basis making
+all directions finite. The scale coordinates are independent,
+and the vanishing successive differences are independent because
+the equal edges form a forest on the cycle. Rank two excludes a
+full cycle and excludes either equality for two blocks. The
+description descends through the locally trivial row quotient.
+
+Every nonempty intersection of the indicated coordinate divisors
+has generic image a pattern closure in the source. Indeed one
+sets scales to zero and identifies directions along the selected
+edges. Omitting vanished blocks gives the remaining cyclic
+pattern. The other directions and scales are free on a dense open
+set. These intersections are irreducible by the same bundle
+description. In particular the projection is defined at their
+generic points, since the pattern has nonnegative realizations.
+
+Take a divisor of $X$ and its valuation in the common function
+field. On the recorded model let its center have codimension $c$,
+with $r$ polar components through the generic point. The order
+of the form is at least $c-r-1$. Indeed at a smooth general
+point of the center complete the $r$ local equations to $c$
+parameters vanishing along it and then to local coordinates.
+In a uniformizer $s$ of the valuation each of the $c-r$ ordinary
+vanishing factors contributes at least one order, and each
+logarithmic factor at least zero, except that one differential
+can lose one order by differentiation in $s$. Two copies of
+$ds$ wedge to zero. Thus a pole requires $c=r$, and is simple.
+The center is then an entire stratum closure. Since projection
+is generically defined on it, it must dominate the chosen divisor.
+Consequently $c=1$. Losing a whole singleton maps into codimension
+two in the source, leaving just the stated facets.
+
+Conversely a source facet dominating a divisor gives the same
+discrete valuation ring, by birationality and normality. Its
+residue field is unchanged. Taking residues in this ring proves
+the formula, including its sign.
+\end{proof}
+
+\section{The projected varieties}
+We represent a region and its form by a finite sum
+$L=\sum a_C[C]$ of cells of the same dimension, with $a_C=\pm1$.
+Its closed real set and rational form are
+\[
+ D(L)=\bigcup_C\pi(\overline C),\qquad
+             \Omega(L)=\sum_C a_C\,\pi_*\eta_C .
+\]
+The real sets are compact and semialgebraic, by continuity on the
+nonnegative Grassmannian and the semialgebraic image theorem.
+All cells in such a sum will map birationally onto the same
+complex variety. The images of their open cells will be disjoint
+open sets with dense union in $D(L)$, and their signed orientations
+will extend over the interior. We verify these properties below.
+
+\paragraph{Dimension loss.}
+After taking the signed facets of each summand, discard a pattern
+with support size $n$ and $d$ blocks if
+\begin{equation}\label{drop}
+              n>6,\qquad b+d>7,
+          \qquad b=\max_{B\text{ a block}} |B|.
+\end{equation}
+To see why, use a row $x$ killing a largest block and a second
+row $y$. On all other supported columns $x_i\ne0$. We may add
+to $y$ a row in the $(n-6)$-dimensional left kernel on the
+support. The other blocks require at most $n-b-(d-1)$ homogeneous
+linear conditions on this addition, one per successive equality
+of the ratios $y_i/x_i$. On the largest block no condition is
+needed. Under \eqref{drop} a nonzero addition exists. It varies
+the plane since the kernel misses the original plane, and small
+multiples preserve the pattern and positivity. This holds
+throughout the cell, so the image has smaller dimension. The
+same dimension bound holds over $\C$ by density, or by the
+identical calculation at the generic plane.
+
+Combine equal source patterns with their signs and remove zero
+coefficients. For a remaining pattern set $m=\min(n,6)$.
+Use the following data to group terms:
+\begin{equation}\label{key}
+ H=\begin{cases}E_S&n<6,\\ \C^6&n\ge6,\end{cases}
+ \qquad \mathcal F=\{S\setminus B:\ B\text{ a block},
+                                  \ |S\setminus B|\le m-2\}.
+\end{equation}
+We record the labels of the proper spans. The proposed variety is
+\[
+ X(H,\mathcal F)=
+ \{Y\in\Gr(2,H):Y\cap E_F\ne0\ \text{for all }F\in\mathcal F\}.
+\]
+Annihilating a block gives the asserted incidence for every
+projected plane in the cell. In general these conditions alone
+need not describe a projection. We use them only for the groups
+verified in Section~\ref{finite}.
+
+\paragraph{One cell on at most six labels.}
+The external map embeds the supported space. In its row basis
+the conditions in \eqref{key} recover exactly the nonsingleton
+blocks. Thus the variety is the embedded pattern closure of
+Lemma~\ref{models}. The positive interior is exactly the open cell.
+Indeed fix the sign of a surviving two-column minor. Any further
+vanishing minor between distinct blocks changes sign arbitrarily
+near the plane. In scale and direction variables it is a nonzero
+multiaffine polynomial, even when a whole block vanishes.
+The average on each symmetric box about the given parameters is
+its central value zero, so it must have both signs. The surviving
+minor retains its sign for small boxes. This excludes every
+additional zero from the relative interior. The open cell is
+smooth since all blocks are nonzero.
+
+\paragraph{One cell on more than six labels.}
+The only cases needed have sizes $44$, $43$ or $331$, where
+digits denote block sizes. Write $A,B$ for the two large blocks,
+and $o$ for the singleton when present. Put $U=E_A$, $V=E_B$,
+adjoining $z_o$ to both spans in the last case. Then $U+V=\C^6$.
+The two incidences become disjoint rank-one block conditions
+in a basis consisting of a basis of $U\cap V$ and bases of
+complements in $U$ and $V$. In particular the variety is
+irreducible and satisfies Lemma~\ref{models}.
+
+On $Y\cap(U\cap V)=0$ the two intersection lines are unique
+and distinct. They give an isomorphism of this open set with
+\[
+       (\PP(U)\setminus\PP(V))\times
+       (\PP(V)\setminus\PP(U)),
+\]
+where the differences are taken in $\PP^5$. The inverse takes
+the span. Cut in order $A,B,o$ or $A,B$, twisting moved labels
+in the source and target. Choose the two block directions as
+coordinate vectors with positive scales. Then each intersection
+line has positive coordinates on its own block. In type $331$
+the coefficients at $o$ are respectively negative and positive,
+by the ordered minors. Conversely these two projective orthants
+give precisely the open cell, since the coefficients in either
+list of external rows are unique up to common scale. This proves
+birationality and identifies the orientation chart.
+
+Here is the check that the orthants lie in that chart. On seven
+supported labels the unique relation alternates strictly, by
+complementary minors. On eight, every kernel row has entries
+$(-1)^{i-1}a_i(\alpha+\beta k_i)$ with $a_i>0$ and increasing
+$k_i$ \cite[Lemma~3.1]{T}. A nonzero such row cannot have weakly
+one sign on four consecutive labels. The linear factor has at
+most one zero and changes sign at most once. Thus in $44$ and
+$43$ neither closed orthant meets $\PP(U\cap V)$. In $331$ the
+only possible common line of either closed orthant with this
+subspace is $[z_o]$, by alternation on the triple.
+
+On the product chart the closure is obtained by closing the
+orthants relative to the chart, and only the strict orthants
+are interior. Outside the chart a plane contains a line in
+$U\cap V$. In $331$ approximate this line within the two-dimensional
+intersection by lines different from $[z_o]$. In the other cases
+retain the line. Perturb the second generator to lie outside both
+spaces. Both intersections of the resulting plane are the same
+disallowed line. The plane cannot be a positive limit, since a
+limit of the two orthant lines would have to lie in the corresponding
+closed orthants. This excludes all further interior points.
+
+\section{Several cells on one incidence variety}\label{many}
+Every remaining group of more than one cell has $H=\C^6$ and
+$\mathcal F=\{F\}$, where $1\le t=|F|\le4$. Its variety consists
+of the planes meeting $U=E_F$. It is a single rank-one block
+condition on the coordinates outside $U$ in an adapted basis.
+Away from planes contained in $U$ we can specify a plane by
+its line $[x]$ in $U$ and a second line $[y\bmod x]$ in
+$\PP(\C^6/\langle x\rangle)$ outside $\PP(U/\langle x\rangle)$.
+This smooth chart has dimension $t-1+4$.
+
+Each contributing pattern has a single block outside $F$,
+in a cyclic gap of $F$. Group the patterns by this gap and
+cut immediately after it, so that the labels $i_1,\ldots,i_t$
+of $F$ precede the gap in the induced order. Use the simultaneous
+cyclic twist as before. For $x=\sum_{\nu=1}^t x_\nu z_{i_\nu}$
+normalize $x_\nu>0$ by $\sum x_\nu=1$. In the quotient by $x$
+use the following ordered rays:
+\begin{equation}\label{rays}
+    s_j=\sum_{\nu>j}x_\nu z_{i_\nu}\quad(1\le j<t),
+          \qquad z_i\quad(i\text{ in the gap in order}).
+\end{equation}
+Keep only rays used by some pattern in this group. A pattern
+uses the suffixes at the breaks of its blocks on $F$ and the
+rows of its outside block. It uses exactly five rays. Indeed
+a row killing the outside block gives the coefficients $x_\nu$.
+The second row has increasing ratios to the first on $F$,
+constant within blocks. Subtract the initial ratio times the
+first row. The successive positive jumps are exactly the suffix
+coefficients, and the entries on the outside block are positive.
+The converse follows by reading off the same minors.
+
+\begin{lemma}\label{cyclic}
+For every such $x$ the rays have a common compact affine section
+whose vertices in the indicated order form a cyclic four-polytope.
+Each pattern maps birationally onto the incidence variety, with
+open image over this orthant the corresponding open simplex bundle.
+\end{lemma}
+\begin{proof}
+Prepend $x$ to any five ordered rays. Starting with $x$, subtract
+the next selected suffix from its predecessor, stopping at the last
+selected suffix. This gives disjoint nonempty consecutive sums
+on $F$ followed by external rows in the gap. The determinant is a
+positive sum of ordered maximal minors. All circuits on six rays
+therefore have alternating signs, so there is no nonzero nonnegative
+dependence. A functional strictly positive on all the rays gives
+the claimed section by setting its value equal to one. Its ordered
+affine determinants have the signs of the moment curve.
+
+The gap rows modulo $U$ likewise have positive ordered maximal
+minors, by prepending the rows on $F$. There are at least $6-t$
+gap rows in the full list because five rays occur. Thus no positive
+combination of the selected outside rows lies in $U$. The line
+$[x]$ is consequently recovered by intersection. The five independent
+rays recover their coefficients up to scale by linear solution.
+This rational inverse is regular throughout the stated open image,
+which has full dimension. It proves birationality.
+\end{proof}
+
+The following finite tests concern each gap separately. For each
+four-set $Q$ of rays, put
+\[
+                \sigma_Q(i)=(-1)^{|\{j\in Q:j>i\}|}\quad(i\notin Q).
+\]
+If the signs are constant, $Q$ occurs in exactly one selected
+simplex. Otherwise it occurs in none or in two whose extra rays
+have opposite signs. In the latter case the source facets are
+the same pattern with opposite signed coefficients. The adjacency
+graph through shared facets is connected.
+
+These tests prove that the selected simplices fill the hull with
+disjoint interiors. Indeed $\sigma_Q$ gives the side of the affine
+hyperplane of $Q$ by Lemma~\ref{cyclic}. A generic segment from
+outside the hull avoids lower dimensional faces and crosses one
+facet hyperplane at a time. The number of covering simplices
+changes by the same amount as the hull indicator at every crossing.
+It follows that the multiplicity is one off the walls inside the
+hull. Taking closures gives coverage. On a shared facet removing
+a suffix merges two blocks and removing an outside ray deletes a
+column. At least one outside ray remains since $t-1\le3$.
+The four remaining rays are independent, so the common facet
+maps with full dimension. Opposite induced orientations on it
+give agreement of the two interior orientations. Connectivity
+extends this agreement over the hull interior.
+
+Over each open base orthant the closed fiber is exactly the hull
+just described. Locally a single positive functional gives sections
+for nearby $x$. The vertices vary continuously, and the supporting
+facets stay fixed by the determinant signs. Thus interior points of
+the fibers are interior in the total space and a fiber boundary
+point in the chart cannot be interior. This description is relative
+to the chart, so points of the hull represented by vectors in $U$
+are omitted. They lie on its boundary, since the gap rows modulo
+$U$ admit a strictly positive functional. The ambient chart over
+the base simplex is orientable on this region by the affine fiber
+coordinates. Equivalently one may normalize $y$ by a fixed
+functional vanishing on $U$ and positive on the gap rows.
+The coherent simplex orientations therefore extend across faces
+of all codimensions.
+
+If two gaps occur, $t=4$ and their cuts differ by reversing the
+signs of two coordinates, modulo simultaneous sign. Their base
+orthants are disjoint and the closures meet only where at least
+two coordinates vanish. No point of the walls is interior to the
+union of the closed orthants. Indeed changing a single zero sign
+from an incident orthant gives an excluded orthant arbitrarily
+nearby. The line projection on the chart is open, so these walls
+give no additional interior points. This also applies to the
+walls of a single orthant.
+
+Finally, a plane contained in $U$ cannot be interior. For one
+orthant choose a line of the plane outside the closed orthant,
+which contains no projective line. For two orthants first perturb
+the plane inside $U$ so its projection onto the two coordinates
+whose signs are reversed has rank two. It then contains a line
+with opposite signs in that pair, excluded by both orthants.
+Tilting the other generator outside $U$ in either case produces
+arbitrarily close planes outside the closed positive part.
+This completes the real interior and orientation assertions.
+
+\paragraph{Example.}
+On the divisor for $F=\{1,2,3,4\}$ the rays in order are
+$s_1,s_2,s_3,z_5,z_6,z_7,z_8$. In the table a slash separates
+blocks, and each list of digits under Rays gives the positions of
+the five rays. Signs use the orientation of Theorem~\ref{main}
+and the inward normal last.
+\begin{center}
+\begin{tabular}{crr@{\qquad}crr}
+\toprule
+Cell & Sign & Rays & Cell & Sign & Rays\\
+\midrule
+$1/2/3/4/58$ & $-$ & 12347 & $12/3/4/568$ & $+$ & 23457\\
+$1/2/34/568$ & $+$ & 12457 & $12/3/4/678$ & $+$ & 23567\\
+$1/2/34/678$ & $+$ & 12567 & $123/4/5678$ & $-$ & 34567\\
+\bottomrule
+\end{tabular}
+\end{center}
+For instance, the first two simplices in the left column share
+$1247$. Removing $s_3$ merges $3,4$ in the first cell. Removing
+$z_6$ deletes $6$ in the second. Both give $1/2/34/58$,
+with opposite induced signs.
+
+\section{The real boundary and the residue}
+\begin{proposition}\label{jump}
+Suppose a signed sum $L$ and each of its nonempty groups obtained
+by the operations of Sections~2--3 have the properties verified
+above: the maps are birational, the varieties normal, and the
+open cell images are disjoint with dense union in each closed
+set, and their signed orientations extend over its interior. Assume different groups have distinct
+image varieties. Then the groups $L_B$ give exactly the boundary
+components $(B,D(L_B))$ of $(X,D(L))$, with the induced orientations,
+and
+\[
+                      \Res_B\Omega(L)=\Omega(L_B).
+\]
+There are no other poles.
+\end{proposition}
+\begin{proof}
+Lemma~\ref{poles} computes the possible poles term by term.
+Contributions of an identical source facet are multiples of the
+same rational form. Thus cancellation before grouping is valid
+even for a facet whose image we have not classified. A facet of
+deficient dimension contributes nothing. This proves the algebraic
+formula.
+
+For the real assertion, first consider one birational summand.
+Its normalized projective graph is an isomorphism over a dense
+open subset of each target divisor. Indeed, over the generic point
+of a divisor a positive-dimensional fiber would give a proper
+closed subset of the graph of dimension at least that of the
+graph. The map is therefore quasi-finite there, hence finite
+after shrinking by properness, and then an isomorphism by
+normality. At a general point of a noncollapsed source facet
+the original map is defined and the source smooth. Thus over a
+general real point of its image the local map identifies the
+positive half-space on the source with a single side of the
+divisor. Compactness of the real cell closure and regularity of
+$\pi$ there exclude any further limiting sheet.
+
+In dimension $h$ omit the images of strata of dimension at most
+$h-2$, the images of collapsed facets, singular loci, intersections
+of distinct candidate divisors and the exceptional sets of the
+preceding charts. In the parent all omitted sets have dimension
+at most $h-2$. Here the real source strata are obtained by losing
+columns or coalescing directions. A loss of a whole block of
+size $b$ costs $b+1$ dimensions and any new equality among
+surviving directions is a cyclic merger, by nonnegativity.
+Thus only the stated source facets can contribute in dimension
+$h-1$. The images of the open cells are open in the smooth
+parent, so every remaining boundary point lies on one of the
+candidate divisors.
+
+Take a small oriented ball at such a point, meeting just one
+candidate divisor. Each summand with an incident source facet
+occupies one side. Each remaining summand occupies both sides
+or neither locally. With a coordinate increasing inward the sign
+of the residue is precisely the tangential orientation of that
+side. The two sides induce opposite signs if both are present:
+the ball is then contained in the closed region and the parent
+orientation extends across it. Equivalently the signed boundary
+counts the jump of the indicator, up to the common choice of
+coordinates. For an increasing interval this convention assigns
+$+1$ to the left end and $-1$ to the right end. Identical source
+facets cancel in this real calculation just as for the forms.
+
+After grouping, the open images in each $L_B$ are disjoint and
+of multiplicity one. Each gives a nonzero jump on its generic
+patch. A zero jump gives no boundary patch since $D(L)$ is the
+closure of its interior. Thus the Zariski boundary divisors are
+exactly the indicated $B$. On each one, the generic patches are
+dense in $D(L_B)$. Conversely any relatively open piece of the
+real boundary on $B$ meets the complement of the exceptional
+sets densely by Lemma~\ref{models}. Taking closures gives precisely
+the required $D_B$. The orientations agree on those patches and
+extend over the interiors by Sections~3--4.
+\end{proof}
+
+\section{The finite calculation and the induction}\label{finite}
+Start with the twenty patterns of \cite[\S4.2]{T}, with coefficients
+$\epsilon_C$ computed by its formula (4). One evaluation at the
+moment curve determines the sign for every positive $Z$ by the
+connectedness and nonsingular inverse proved there. Their closed
+images cover $\A$ by the tiling theorem. Its interior is oriented
+by the Grassmannian chart and is dense since the open tiles are
+dense. Thus the starting sum has the required real properties.
+
+\begin{lemma}\label{enum}
+For each signed sum reached from this one in positive dimension
+the facet operations give at least one nonempty group. Every
+nonzero coefficient after addition is a unit sign. Each group
+has one of the descriptions in Sections~3--4, with all the
+indicated tests on rays and signs satisfied. Distinct descriptions
+\eqref{key} give distinct varieties for every positive $Z$.
+\end{lemma}
+\begin{proof}
+The finite part of the proof is the accompanying program
+\texttt{descent.py}. We specify the enumeration and its checks.
+The program uses the companion's functions
+\texttt{tiles} and \texttt{orientations} in \texttt{forms.py}
+and the signed facet list \texttt{boundary} in \texttt{verify.py}.
+Program labels begin at zero.
+\begin{enumerate}
+\item For each signed sum in dimension $h$, list the two kinds
+of facets for each term. Omit one-block results and apply
+\eqref{drop}. Multiply the signs by $(-1)^{h-1}$ and the parent
+coefficient. Add by source pattern and discard zeros. Check
+unit magnitudes, group by \eqref{key}, and check nonemptiness.
+\item For each description form the 28 bits indicating whether
+$\langle z_i,z_j\rangle$ belongs to its variety. Both labels
+must be in $S$ when $H$ is proper, and at least one must belong
+to each $F\in\mathcal F$. These tests are exact since $|F|\le4$
+and any six rows are independent. Check that equal bit vectors
+always give equal descriptions. For the first boundary also
+check equality with the list of twenty adjacent-pair unions.
+\item For a single term check that the support has size at most
+six or that its block sizes are $331,44,43$. For several terms
+check the single incidence condition, the gap decomposition and
+the five ray indices per term. Check the two-sign reversal when
+there are two gaps. In each gap enumerate every four-subset of
+the used rays. Check the side tests of Section~\ref{many},
+the identity of the common source facet with the four-ray face,
+its signed cancellation and connectivity.
+\item Continue with the resulting signed sums. Two sums are
+identified for the enumeration only if they are identical up to
+overall sign. Reversing that sign reverses every subsequent
+orientation. In particular two different sums on the same
+variety are both retained.
+\end{enumerate}
+The resulting counts are as follows. The three middle columns
+count the types of signed sums. The last column counts distinct
+complex varieties, irrespective of the real parts.
+\begin{center}
+\begin{tabular}{rrrrrr}
+\toprule
+Dimension & Embedded & $331,44,43$ & Several cells & Total & Varieties\\
+\midrule
+7&0&0&20&20&20\\
+6&100&28&26&154&152\\
+5&384&40&36&460&392\\
+4&760&0&46&806&648\\
+3&760&0&0&760&760\\
+2&468&0&0&468&468\\
+1&168&0&0&168&168\\
+0&28&0&0&28&28\\
+\bottomrule
+\end{tabular}
+\end{center}
+In dimension seven there are four sums of two cells in two
+gaps, eight of three cells and eight of six cells. All later
+sums of several cells have a single gap. No numerical decision
+about the position of a projected boundary is used.
+\end{proof}
+
+As a separate check, \texttt{audit.py} retains even the facets
+of deficient image dimension. It computes the sign directly by
+permuting the scale and direction coordinates, keeping the
+preceding direction at every merger, including the closing one.
+On the 3,649 source cells below or in the initial collection,
+all 20,384 signs agree and the second boundary vanishes.
+This check concerns the source complex. The recursion groups
+residues separately on each parent variety.
+
+\begin{proof}[Proof of Theorem~\ref{main}]
+Apply Proposition~\ref{jump} downwards, starting with $\A$.
+Lemma~\ref{enum} and the geometric descriptions verify its
+hypotheses at every step. This identifies all recursive boundary
+pairs and gives their forms by residue. At dimension zero the
+forms are the prescribed unit signs by \eqref{form}. Now proceed
+upwards. Every positive-dimensional sum has a boundary component
+with nonzero form by induction, so its own form is nonzero.
+Two forms with the specified simple poles and the same residues
+differ by a top form regular at every divisor. It vanishes by
+Lemma~\ref{models}, which also applies to the initial Grassmannian.
+This proves existence and uniqueness throughout the recursion.
+Finally \cite[Thm.~1.1]{T} identifies the initial sum with that of
+any degree-one triangulation at the given $Z$.
+\end{proof}
+
+\begin{thebibliography}{9}
+\bibitem{A} N. Arkani-Hamed, Y. Bai and T. Lam,
+\href{https://arxiv.org/abs/1703.04541}{Positive geometries and
+canonical forms}, JHEP 11 (2017), 039.
+\bibitem{B} C. Even-Zohar, T. Lakrec, M. Parisi, M. Sherman-Bennett,
+R. Tessler and L. Williams,
+\href{https://arxiv.org/abs/2310.17727v3}{Cluster algebras and
+tilings for the $m=4$ amplituhedron}, arXiv:2310.17727v3.
+\bibitem{GL} P. Galashin and T. Lam,
+\href{https://arxiv.org/abs/1805.00600}{Parity duality for the
+amplituhedron}, arXiv:1805.00600.
+\bibitem{T}
+\href{https://github.com/flengyel/SimplicialTensors/tree/d2bce465d6a6c5860bea4682a25cf7769c6f2424/tex/Amplituhedra/TwoRelations}{Two external relations and the form of the eight-label
+amplituhedron}, 27 December 2026, commit \texttt{d2bce465}.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,3 @@
+Source cells: 3649
+Oriented incidences: 20384
+All signs agree. The second boundary vanishes before projection.

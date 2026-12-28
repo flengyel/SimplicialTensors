@@ -1,0 +1,10 @@
+Dimension, signed chains up to reversal, varieties, breakdown
+7 20 20 [('2 cells/2 gap(s)', 4), ('3 cells/1 gap(s)', 8), ('6 cells/1 gap(s)', 8)]
+6 154 152 [('3 cells/1 gap(s)', 17), ('331', 24), ('44', 4), ('6 cells/1 gap(s)', 9), ('embedded', 100)]
+5 460 392 [('3 cells/1 gap(s)', 26), ('43', 40), ('6 cells/1 gap(s)', 10), ('embedded', 384)]
+4 806 648 [('3 cells/1 gap(s)', 35), ('6 cells/1 gap(s)', 11), ('embedded', 760)]
+3 760 760 [('embedded', 760)]
+2 468 468 [('embedded', 468)]
+1 168 168 [('embedded', 168)]
+0 28 28 [('embedded', 28)]
+Distinct proper varieties: 2636
