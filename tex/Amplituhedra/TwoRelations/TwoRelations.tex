@@ -1,0 +1,815 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1.02in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,microtype,xcolor}
+\definecolor{ink}{HTML}{124B66}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink]{hyperref}
+\hypersetup{pdftitle={Two external relations and the form of the eight-label amplituhedron}}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}\fancyhead[L]{\small\color{ink}Two external relations}
+\fancyhead[R]{\small $\mathcal A_{8,2,4}$}\fancyfoot[C]{\thepage}
+\setlength{\headheight}{14pt}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\A}{\mathcal A}
+\newcommand{\D}{\mathcal D}
+\newcommand{\T}{\mathcal T}
+\newcommand{\R}{\mathbb R}
+\newcommand{\CC}{\mathbb C}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\cP}{\mathcal P}
+\newcommand{\cB}{\mathcal B}
+\newcommand{\cS}{\mathcal S}
+\newcommand{\Fr}{\mathsf{Fr}}
+\newcommand{\Set}{\mathbf{Set}}
+\newcommand{\op}{\mathrm{op}}
+\DeclareMathOperator{\Gr}{Gr}
+\DeclareMathOperator{\row}{row}
+\DeclareMathOperator{\im}{im}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\Res}{Res}
+\title{\color{ink}Two external relations and the form of\\the eight-label amplituhedron}
+\author{\normalsize A companion to \emph{Simplicial face observations of the amplituhedron}}
+\date{27 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+For every positive $8\times6$ external matrix, the oriented sum of
+positroid forms on $\A_{8,2,4}$ is independent of the degree-one
+triangulation. We give a proof with finite rank certificates.
+The residue theorem on curves gives 73 independent relations
+among the forms of the 176 degree-one cells. We construct 103
+linearly independent vectors of tile memberships that annihilate
+these relations. Each vector occurs on an open set of target
+planes. We scale the columns of
+representatives of 79 cells by powers of a parameter. The 103 choices of cell
+and exponents are fixed. The planes and the threshold for the
+parameter may depend on the external matrix. We also
+construct a nonconvex fiber, give a rational test for the open tiles
+and compute the twenty terms of a BCFW sum.
+\end{abstract}
+
+\section{The comparison}
+Let $Z$ have eight rows $z_i\in\R^6$ and all ordered six-row minors
+positive. The map
+\[
+ \pi_Z:\Gr_{\ge0}(2,8)\longrightarrow\Gr(2,6),\qquad
+ \row M\longmapsto \row(MZ)
+\]
+has image $\A=\A_{8,2,4}(Z)$. Indeed, a nonzero row in $\row M$
+has at most one sign change after zeros are omitted, whereas a
+nonzero row annihilating $Z$ has at least six \cite[\S1]{F}.
+Thus for a fixed basis matrix $B$ of $Y\in\A$ each lift of $Y$
+has a unique representative $M$ with $MZ=B$. A lift is \emph{strict}
+if it admits a representative with all ordered two-column minors
+positive.
+
+An eight-dimensional positroid cell $C$ has \emph{degree one} if
+its complex closure maps birationally to $\Gr(2,6)$. Call
+$\pi_Z(C)$ its \emph{open tile} (Lemma~\ref{lem:test}).
+Let $\omega_C$ be the pullback of the positroid form by the rational
+inverse, with sign chosen to be positive on the tile. We use
+$B=[I_2\mid X]$ and orient the chart by the wedge $dX$ of the
+eight coordinate differentials in row order. Such a chart can
+contain all of $\A$ after a change of target coordinates
+(Section~\ref{sec:inverse}). The orientation is independent of
+this choice, as shown in Section~\ref{sec:res}.
+
+A degree-one triangulation is a collection of degree-one cells
+on each of which $\pi_Z$ is injective, with pairwise disjoint
+open tiles whose union is dense in $\A$.
+
+\begin{theorem}\label{thm:main}
+Let $Z$ be an $8\times6$ real matrix with all ordered six-row
+minors positive. For any two degree-one triangulations
+$\T,\T'$ of $\A_{8,2,4}(Z)$,
+\[
+                  \sum_{C\in\T}\omega_C=\sum_{C\in\T'}\omega_C .
+\]
+More generally, let $v_C\in\R$ for the degree-one cells $C$.
+If $\sum_C v_C\mathbf1_{\pi_Z(C)}$ vanishes on $\A$ outside a
+semialgebraic subset of dimension less than eight, then
+$\sum_C v_C\omega_C=0$ as a rational eight-form on $\Gr(2,6)$.
+\end{theorem}
+
+The first assertion proves the $(8,2,4)$ case of Galashin and
+Lam's Conjecture~8.11 with the orientation of
+\cite[Defs.~8.9--8.10]{GL}. The triangulations may depend on $Z$.
+The recursive boundary axioms for the whole positive geometry
+remain open here. Parity \cite{GL} interchanges the ranks $2$
+and $8-2-4=2$, so it does not reduce this case to a polytope.
+
+A triangulation selects a lift over each point of its open tiles.
+The rational sum, however, includes every summand, even those
+whose tiles miss the point. To pass from tile membership to
+rational forms we exhibit two complementary spaces in $\R^{176}$.
+The residue theorem gives relations among the forms
+(Section~\ref{sec:curves}). The 103 membership vectors span the orthogonal
+complement of these relations (Section~\ref{sec:rank}).
+Section~\ref{sec:obs} compares recovery of a lift with recovery
+of a weighted sum of forms.
+
+\section{The quadratic term}
+Let $LZ=I_6$ and let the rows of $H$ form a basis of the left kernel
+$K$ of $Z$. Put $P=BL$. All normalized matrix solutions of $MZ=B$ have the form
+$P+UH$, where $U$ is a $2\times2$ matrix. For $J=(i,j)$,
+\begin{equation}\label{eq:quad}
+ \det((P+UH)_J)=\det P_J+
+ \det(Uh_i,p_j)+\det(p_i,Uh_j)+\det U\,\det H_J ,
+\end{equation}
+where $p_i,h_i$ are columns. Use $(8,1)$ with the second column
+negated for the last cyclic minor. Complementary minors give
+$\det H_J\ne0$ for every pair. Formula~\eqref{eq:quad} follows by
+bilinearity. A change of $L$ translates $U$, and a new basis of $K$
+makes an invertible linear change. Neither removes the quadratic part.
+In rank $r$ with two relations the terms of degree above two vanish
+because all perturbed columns lie in the image of $U$. For a block of
+$r$ columns the quadratic part is the sum over pairs of positions
+$i<j$ of $\det(h_i,h_j)$ times the determinant with those positions
+replaced, in order, by the two columns of $U$.
+
+\begin{proposition}
+For every such $Z$ some normalized fiber contains two strict lifts
+whose midpoint has minors of opposite signs.
+\end{proposition}
+\begin{proof}
+Choose $H_{12}=I_2$ and start from the matrix $P_0$ with first row
+all ones and second row $(0,0,1,2,3,4,5,6)$. Use $B=P_0Z$ before
+changing target basis. For $x=\pm e$ put
+\[
+ M(x)=P_0+\begin{pmatrix}0&-x\\x&x-e^2/2\end{pmatrix}H .
+\]
+The first minor is $x^2-e^2/2$. All others stay positive for $e>0$
+sufficiently small, also at $x=0$. The midpoint is $M(0)$.
+\end{proof}
+Thus the feasible set need not be convex. The fixed-gradient
+normal-cone argument of \cite{F} does not extend to these fibers.
+
+\section{Which cells have degree one?}\label{sec:inverse}
+We identify a cell with its pattern of zero and parallel columns.
+A loop is a zero column. Remove the loops $L_0$ and partition the
+remaining labels $S$ into cyclic intervals of parallel columns,
+called blocks. An interval may cross the cut after label 8. Indeed,
+nonnegative ordered determinants arrange the nonzero vectors in a
+closed half-plane in angular order, with opposite endpoints representing
+one direction. This describes the rank-two positroid cells uniquely.
+Conversely one realizes every such pattern by increasing slopes and
+negating the terminal part of the first block when it crosses the cut.
+With $n=|S|$ and $d$ blocks the dimension is $n+d-4$, from one
+scale per column and one slope per block, modulo change of row basis.
+
+\begin{center}
+\begin{tabular}{crrrl}
+\toprule
+Loops & Block sizes & Count & Degree & Reason\\
+\midrule
+2 & $111111$ &28&1& invert six rows\\
+1 & $22111$ &112&1& two pairs\\
+1 & $31111$ &56&0& too many zeros in one row\\
+0 & $3311$ &12&1& two triples\\
+0 & $3221$ &24&1& one triple\\
+0 & $2222$ &2&2& four pairs\\
+0 & $4211,5111$ &32&0& too many zeros in one row\\
+\bottomrule
+\end{tabular}
+\end{center}
+For the count choose the loops and then $n-d$ edges of the remaining
+cycle to join. If $|L_0|+\max |T|>3$, a nonzero row killing a largest
+block $T$ projects into the span of at most four fixed external rows.
+A general $Y$ misses that span projectively. In the table, zero marks a nondominant cell
+(the convention in \cite[\S12.2]{GL} is $\infty$).
+
+\subsection{An inverse by two linear systems}
+For the four types marked 1, fix a largest block $T$. Then
+$|L_0|+|T|=3$. Let $V=\{v\in\R^8:vZ\in Y\}$. Use a basis matrix
+of this four-plane, with columns $v_i$, and write $[ijkl]$ for its
+minors in the indicated order. Put
+\[
+ x_i=[L_0,T,i].
+\]
+Here and below list a set in increasing order. The row $x\in V$
+vanishes on $L_0\cup T$. Form a list $c_1,c_2$ consisting of
+\begin{itemize}
+\item $v_i$ for each loop,
+\item $x_i v_j-x_j v_i$ for the edges of a path through each block
+other than $T$, in increasing label order within that block.
+\end{itemize}
+There are exactly two entries since $n+d=12$. Define
+\begin{equation}\label{eq:D}
+                     D_{ij}=\det(c_1,c_2,v_i,v_j).
+\end{equation}
+
+\begin{lemma}\label{lem:test}
+The open tile of the pattern contains $Y$ if and only if all
+$D_{ij}$ with $i<j$ in distinct nonloop blocks are nonzero and have
+one sign. The tile is open, and the inverse is regular and unique on it.
+\end{lemma}
+\begin{proof}
+First take a positive point of the cell, allowing the prescribed
+zeros. The two rows of a lift and the two rows of $H$ span $V$.
+The restriction of $V$ to $L_0\cup T$ has rank three. Here are the
+sign details. After a basis change the columns of $H$ are
+$(-1)^{i-1}a_i(1,k_i)^t$, with $a_i>0$ and $k_1<\cdots<k_8$,
+by complementary minors and the angular description above.
+A twisted cyclic change of cut negates the columns moved across
+the cut in both matrices and preserves this description in a new
+basis. With no loop, cut so that $T$ is consecutive. A nonzero
+row on the triple of parallel columns has constant strict sign
+there. A row of $H$ having that sign would require two changes
+of sign of a linear polynomial. With one loop, the kernel row
+vanishing there alternates on the seven remaining labels in order,
+since its linear factor changes sign across the loop. Cut so that
+the chosen pair does not wrap. With two loops no nonzero kernel row
+vanishes on both. These arguments prove the rank assertion in all
+three cases.
+
+Consequently $x$ spans the line of the lift vanishing on $T$, and
+$x_i\ne0$ at every other nonloop. The conditions on a second row
+are precisely annihilation of $c_1,c_2$. They are independent even
+on $K$. For two loops this follows from complementary minors.
+For one loop the remaining pair condition cannot vanish on the
+alternating row just described. With no loops cut just before $T$
+and use consecutive edges in the other blocks. In the chosen basis
+of $K$, the direction of $x_i h_j-x_j h_i$ lies strictly between
+$k_i$ and $k_j$, since $x_i,x_j$ have the same sign and $h_i,h_j$
+have opposite prefactors. The two open intervals are disjoint.
+Changing the path in a block preserves the equations, since they
+express equality of the ratios of the second row to $x$.
+This proves independence and regularity of the inverse at the lift.
+
+Conversely, if the sign test passes, $c_1,c_2$ are independent.
+Their common annihilator in the coefficient space of the rows of
+$V$ gives a plane with Pl\"ucker coordinates proportional to
+\eqref{eq:D}. Both $c_i$ lie in the span of the three columns on
+$L_0\cup T$ whenever $x\ne0$. If $x=0$ and there is a path edge,
+one $c_i$ is zero. With two loops the columns on $L_0\cup T$
+must have rank three by the sign test itself. In all cases the three-column span contains $c_1,c_2$, so its
+image modulo their span has dimension at most one. Thus $T$ has
+rank at most one in the resulting plane. The other path equations force
+parallelism on each edge, since a zero combination defining a $c_i$
+is excluded. Loops vanish. The strict signs give exactly the required
+cell. Its projection has rank two by sign variation and lies in $Y$.
+The strict signs persist on an open neighborhood, and the
+constructions are rational there. The identities on that real open part of the cell extend
+to its complex closure, proving birationality.
+\end{proof}
+
+\paragraph{A chart containing the image.}
+In the preceding normalization of $H$, take the $8\times2$ matrix
+with rows
+\[
+             \frac{(1,k_i)}{a_i\prod_{j\ne i}|k_i-k_j|}.
+\]
+Its columns belong to $\ker H$. Indeed, Lagrange interpolation of
+$1,t,t^2$ at the eight nodes gives zero for each coefficient of
+$t^7$, which gives the entries of the product with $H$ up to sign.
+Complete the columns to a basis of $\ker H=\im Z$. This amounts
+to a change of coordinates in the target. All ordered two-row
+minors of the displayed matrix are positive, so Cauchy--Binet
+makes the first two columns of $MZ$ independent on the whole image.
+
+\subsection{The two four-pair patterns}
+For four disjoint pairs take an arbitrary initial matrix $P_0$ and
+write $(P_0)_J=A_J H_J$ on each pair. The four equations are
+$\det(U+A_J)=0$. Subtract the first equation from the others.
+Generically the three affine equations leave a line, and the
+remaining quadratic has two simple roots. Indeed, take in order
+\[
+ 0,\quad I_2,\quad \operatorname{diag}(1,-1),\quad
+ \begin{pmatrix}0&1\\1&0\end{pmatrix}.
+\]
+The diagonal of $U$ is $(-1,0)$ and its off-diagonal entries have
+sum $-1$ and product zero. The $A_J$ are freely assignable for
+either pairing, and replacing $P_0$ by another lift translates the
+system. Hence the generic assertion holds for every fixed $Z$.
+For generic $P_0Z$ the solutions have rank two and avoid all further
+degeneracies. Indeed the product of four rank-at-most-one matrix
+varieties is irreducible of dimension 12, and the loci of extra
+zeros or coincidences have smaller dimension and cannot dominate
+the twelve matrix entries of $P_0Z$. This proves degree two and
+completes the table.
+
+\section{Residues and the choice of a lift}\label{sec:res}
+We consider the patterns in the table, their nine-dimensional
+parents and the intermediate patterns used to obtain them from
+the top cell. All have at least four blocks.
+Order blocks by their least labels and let $\beta(i)$ denote the block
+of $i$. On the space of basis matrices write
+$m_i=t_i(1,u_{\beta(i)})^t$ for $i\in S$. Use the following form,
+with both sets of differentials in increasing order and $u_{d+1}=u_1$:
+\begin{equation}\label{eq:slope}
+ \widetilde\eta_C=
+ \bigwedge_{i\in S}\frac{dt_i}{t_i}\ \wedge\
+ \frac{du_1\wedge\cdots\wedge du_d}{\prod_{b=1}^d(u_{b+1}-u_b)} .
+\end{equation}
+It is invariant under a constant change of basis. The extra terms in
+$d\log t_i$ contain slope differentials, and the factors from the
+fractional linear change of slope cancel. Divide by the invariant
+volume $d^4G/(\det G)^2$ along the $\mathrm{GL}_2$ orbits, using
+row order, to obtain $\eta_C$ on the Grassmannian. Equivalently,
+contract with the four fundamental vector fields in that order and
+restrict to a section.
+
+\begin{lemma}\label{lem:sign}
+Up to sign, $\eta_C$ is the positroid form. Its residues have the
+following signs relative to \eqref{eq:slope}, with the normal
+logarithmic differential put first. Number positions from zero
+in the two sign rules.
+\begin{enumerate}
+\item Delete a column at position $k$ of $S$ from a nonsingleton
+block. The sign is $(-1)^k$ times the sign of reordering the
+surviving blocks by least labels.
+\item Merge cyclically adjacent blocks of positions $a<b$. The sign
+is $(-1)^{n+b}$, with a further minus for the last-to-first merger.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For the top cell \cite[Def.~5.1]{GL} the cyclic determinant denominator and the column
+Jacobians give \eqref{eq:slope} up to a common sign. A merger takes
+the residue at $u_b=u_a$. Moving $du_b$ past $n+b$ factors gives
+the indicated sign, and the closing gap is $u_a-u_b$ in the wrap
+case. A deletion takes the residue at $t_i=0$, leaving the stated
+permutation of the slope differentials. The cyclic denominator is
+unchanged by cyclic rotation. Contraction in four directions does
+not change either sign. Both operations are codimension-one
+specializations, seen by varying the gap or scale. Any pattern in
+the table can be reached by first making loops and then merging.
+To make a loop, merge its column with a neighbor and then delete
+it. Galashin and Lam's residue rule \cite[Prop.~12.1]{GL} proves
+the assertion by induction.
+\end{proof}
+
+For a degree-one cell write $(\pi_Z)_*\eta_C=F_C\,dX$.
+Choose a basis $M$ of the inverse plane in which all nonloop
+directions have finite slopes. Put $MZ=G[I_2\mid X]$. Then
+\begin{equation}\label{eq:J}
+ F_C=(\det G)^6\left(
+ \prod_{i\in S} t_i\ \prod_{b=1}^d(u_{b+1}-u_b)\
+ \det\frac{\partial\,\mathrm{vec}(MZ)}{\partial(t_S,u)}
+ \right)^{-1}.
+\end{equation}
+Here $\mathrm{vec}$ lists all twelve entries by rows. Indeed
+$MZ=G[I_2\mid X]$ has volume $(\det G)^4\,d^4G\wedge dX$,
+with an even permutation of entries. Dividing by $d^4G/(\det G)^2$ gives the factor $(\det G)^6$.
+In particular we may use the normalized lift if its slopes are
+finite. A change of target coordinates by $T\in\mathrm{GL}_6$
+multiplies the twelve-dimensional volume by $(\det T)^2$.
+Since the two chart factors are sixth powers, the induced change
+of chart preserves orientation.
+
+For example, on a six-label support $S$ replace $Z$ by
+$Z Z_S^{-1}$. This preserves positivity and makes the external
+submatrix on $S$ the identity.
+Then the normalized lift has $M_S=[I_2\mid X]$. Its second
+supported column is vertical throughout the chart, so in
+\eqref{eq:J} we must use a different basis.
+
+The sign $\epsilon_C$ of $F_C$ is constant on the open tile and
+independent of $Z$. The inverse in Lemma~\ref{lem:test} is regular,
+so the differential on the Grassmannian is invertible there.
+In the four basis directions the map is equivariant and identifies
+the two orbits. Hence the full matrix Jacobian is nonsingular.
+The cell and the positive external Grassmannian are connected.
+We can therefore compute $\epsilon_C$ once using moment-curve rows
+and the witness of Section~\ref{sec:rank}. Throughout the target
+we use the rational form $\omega_C=\epsilon_C F_C\,dX$.
+
+\subsection{A second calculation in the fiber}
+First take the two successive residues for each loop in
+Lemma~\ref{lem:sign}. On the remaining support use $Z_S$,
+a left inverse $L_S$ and a row basis $H_S$ of its left kernel.
+Let $f_i$ be the cyclic determinants of $BL_S+UH_S$ on this
+shortened cycle, with the twisted last column. Here $U$ has two rows and $n-6$ columns, and $U_C$ denotes
+its value at the normalized inverse. Let $E$ be the
+edges internal to the blocks. Then $|E|=2(n-6)$. Up to a sign
+fixed on the open tile, the coefficient is
+\begin{equation}\label{eq:fiber}
+ \frac{\bigl(\det\binom{L_S}{H_S}\bigr)^2}
+ {\det(\partial f_E/\partial\,\mathrm{vec}(U))\,
+  \prod_{i\notin E}f_i}\bigg|_{U=U_C}.
+\end{equation}
+An empty Jacobian has determinant one. In fact the linear change
+from the two rows of $(B,U)$ to the lift has determinant equal,
+up to sign, to the squared determinant in the numerator. The
+remaining cyclic denominator is that of the top cell on $S$.
+At a point of $C$ the internal edges give independent slope
+differences along paths, times units. Their common tangent space
+maps isomorphically to the target by Lemma~\ref{lem:test}.
+Consequently the fiber Jacobian is invertible and the successive
+residues give \eqref{eq:fiber}. This also explains why treating
+a zero column as two arbitrary independent parallelisms can lose
+the intended component.
+
+\subsection{A specified triangulation}
+Use the Britto--Cachazo--Feng--Witten (BCFW) recurrence
+\cite[Defs.~6.2 and 13.2, Prop.~6.8 and Thm.~13.3]{B}, without
+rotations or reflections at intermediate stages. The resulting
+patterns are below. Each string is one block, and omitted labels
+are loops.
+\begin{center}\small
+\begin{tabular}{llll}
+\toprule
+$1/2/3/4/5/8$ & $1/2/34/5/68$ & $1/2/3/5/6/8$ & $12/34/5/6/8$\\
+$2/3/4/5/6/8$ & $12/3/4/56/8$ & $1/2/345/678$ & $1/2/35/6/78$\\
+$12/345/6/78$ & $1/2/3/6/7/8$ & $12/34/6/7/8$ & $12/45/6/7/8$\\
+$2/3/45/6/78$ & $2/3/4/6/7/8$ & $23/45/6/7/8$ & $3/4/5/6/7/8$\\
+$12/3/4/67/8$ & $123/4/567/8$ & $12/4/5/67/8$ & $23/4/5/67/8$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For clarity, on $q$ labels the recursion inserts a loop at $q-1$
+in the smaller collection, then adds products on
+$[b]\cup\{q\}$ and $\{b,\ldots,q\}$ with ranks
+$l+r'=k-1$. The range is $2\le b\le q-3-r'$ if $l=0$, and
+$4\le b\le q-3-r'$ if $l=1$. Rank zero and $q=k+4$ are the
+base cases. Each input to a product has rank zero or one. Every
+rank-one input has five nonzero columns, by the base case, loop
+insertion or a product of two rank-zero inputs. Omitting the three
+specified labels on the left or the four on the right therefore
+preserves rank. This verifies coindependence in
+\cite[Notation~6.7]{B}. By Proposition~6.8 there, each product
+lies in one cell, so we may set all five homogeneous bridge
+coordinates equal to one to read its pattern.
+The matrices of \cite[Fig.~10]{B} are constructed in \texttt{forms.py}.
+The tiling theorem supplies coverage and disjointness. The table
+and Lemma~\ref{lem:test} give the choice on the dense union of the
+open tiles. No tie convention on their boundaries is needed.
+
+\section{Relations from compact curves}\label{sec:curves}
+Let $\D$ denote the 176 patterns of degree one. Keep the two
+patterns of degree two temporarily. For either of the latter use
+the trace of $\eta_C$, the sum of the two local inverse forms.
+For a nine-dimensional pattern $P$ write $\partial_{PC}$ for the
+signed coefficients of Lemma~\ref{lem:sign}, omitting nondominant
+columns. There are $56+56=112$ rows, from three joined edges or a
+loop and one joined edge.
+
+\begin{proposition}\label{prop:grt}
+For generic complex external data, each row gives the identity
+\[
+                   \sum_C \partial_{PC}(\pi_Z)_*\eta_C=0 .
+\]
+After eliminating the two trace columns the resulting identities
+among degree-one forms hold for every positive $Z$.
+\end{proposition}
+\begin{proof}
+Let $D_P$ be the complex projective closure of $P$. On the space of
+rank-two matrices it is given by zero loop columns and rank at most
+one in each block. Each block condition is irreducible, and the
+open real parameters in \eqref{eq:slope} are Zariski dense there.
+Taking the quotient by change of basis gives the asserted closure.
+Away from the vanishing of an entire block the variety is smooth,
+using a nonzero column in each block to specify the direction.
+The loss of a whole block of size $b$ has codimension $b+1$.
+At a generic point of any divisor we can choose a basis with all
+directions finite. Formula~\eqref{eq:slope} then shows that the
+only polar divisors are precisely the two kinds in
+Lemma~\ref{lem:sign}. A coincidence of nonadjacent directions
+contributes no pole.
+
+For general $Z,Y$, the four-plane $V=Z^{-1}Y$ is general. The
+intersection
+\[
+                  D_P\cap\Gr(2,V)\ \subset\ \Gr(2,8)
+\]
+is a smooth projective curve if nonempty, possibly disconnected.
+Indeed $\Gr(2,V)$ has codimension eight and varies by the transitive
+$\mathrm{GL}_8$ action. Generic transversality in characteristic
+zero gives transverse intersections on the smooth part and on
+the smooth parts of the polar divisors, avoiding every specified
+subset of dimension at most seven. For this application one can
+apply generic smoothness to the incidence of planes $C\subset V$
+over each smooth stratum. Over $C$ its fiber is $\Gr(2,6)$ of
+dimension eight, whereas $\Gr(4,8)$ has dimension sixteen.
+The curve thus avoids the singular locus and the
+intersections of distinct polar divisors.
+
+For a nondominant boundary, every plane in its closure contains
+a nonzero vector vanishing on the loops and a largest block,
+since the restriction to those columns has rank at most one.
+Its support has size at most four by the table in
+Section~\ref{sec:inverse}. A general $V$ meets each coordinate
+subspace of dimension at most four only at zero. Thus these
+boundaries also miss the curve. Given $V$, the kernel
+$K$ is a general two-plane in it and is complementary to each of
+the finitely many boundary points.
+
+To treat planes meeting $K$, work on a
+source chart with a regular matrix representative $M$, put
+$MZ=[G\mid D]$ and fix $Y=[I_2\mid X]$. The eight equations
+$Q=D-GX=0$ cut out the curve transversely, even at $\det G=0$.
+Divide $\eta_P$ by the eight normal differentials $dQ$ in row order,
+restrict to the curve, and multiply by $(\det G)^4$:
+\[
+               \lambda=(\det G)^4\,\frac{\eta_P}{d^8Q}.
+\]
+Division means that $d^8Q\wedge\lambda=(\det G)^4\eta_P$ along
+the curve in the ambient cotangent space. A change of representative
+multiplies both factors $d^8Q$ and $(\det G)^4$ by the same fourth
+power. Thus $\lambda$ is a global meromorphic one-form and has
+no extra pole at $\det G=0$. Where $G$ is invertible,
+$dQ=G\,d(G^{-1}D)$ along the fiber. Hence at each polar intersection
+the residue is the signed boundary form divided by $dX$.
+Moving the residue past eight differentials costs no sign.
+Summing residues on the compact curve proves the identity, with
+both branches counted for a degree-two column.
+
+Eliminate the two trace columns by the integer row operations
+of Section~\ref{sec:rank}. To specialize the remaining rational
+identities, fix a positive $Z_0$. The first six rows of $Z$ give a
+left inverse $L$ of $Z$ and a basis $H$ of the left kernel, both
+rational and regular near $Z_0$. The rows of $H$ and $BL$ then
+give a basis of $V$. For each cell choose a point of its open tile
+at $Z_0$ in the target chart. By Lemma~\ref{lem:test}, nonzero
+minors at that point give a rational basis for the inverse plane
+nearby. Make a constant change of this basis so that all nonloop
+slopes are finite there. All denominators in \eqref{eq:J} are now
+nonzero at that point.
+
+Thus for each cell the denominators remain nonzero as rational
+functions of $X$ at $Z_0$. The finitely many resulting Zariski
+open domains have dense intersection. Clearing denominators and
+setting $Z=Z_0$ proves the identities there, hence as rational
+forms.
+\end{proof}
+
+\section{A finite comparison for all positive external data}\label{sec:rank}
+Use the order of \texttt{verify.py}. Within each loop count, order
+the loop sets lexicographically, then the sets of starting labels of
+joined edges lexicographically, retaining the desired types.
+Let $R$ have the rows of Proposition~\ref{prop:grt} after eliminating
+the last two columns by unit pivots and multiplying each remaining
+column by $\epsilon_C$. Thus $R(\omega_C)_{C\in\D}=0$.
+
+\begin{lemma}[Finite certificate]\label{lem:cert}
+There is a $103\times176$ zero-one matrix $A$ such that each row
+occurs on an open set of target planes as the vector of open-tile
+memberships, for each positive $Z$. Moreover
+\[
+ AR^{t}=0\quad\text{over }\mathbb Z,\qquad
+ \rank_{\mathbb F_{1009}} A=103,\qquad
+ \rank_{\mathbb F_{1009}}R=73 .
+\]
+\end{lemma}
+\begin{proof}
+We give the construction and the exact finite operations. Positive
+column scalings of the lifts, accompanied by inverse row scalings of
+$Z$, preserve every membership. Normalize $H$ as in
+Lemma~\ref{lem:test} with all $a_i=1$. In this computation index
+labels from $0$ to $7$, so $h_i=(-1)^i(1,k_i)^t$. The seven
+differences $\delta_i=k_{i+1}-k_i$ are arbitrary positive reals.
+
+Each line of \texttt{probes.txt} gives the zero-based ordinal of a
+pattern $P\in\D$ and eight exponents $e_i$. The 103 distinct
+pairs $(P,e)$ use 79 patterns. Give the blocks of $P$
+successive slopes $0,1,\ldots,d-1$ and all nonloops scale one,
+except that the terminal part of a wrapping first block has scale
+$-1$. Write $W_P$ for this witness. For $q>0$ take
+\[
+ M=W_P\operatorname{diag}(q^{e_i}),\qquad
+ Y=\row(MZ),\qquad V=\row\binom{H}{M}.
+\]
+We compute membership for all sufficiently large $q$, with threshold
+allowed to depend on $Z$. For each candidate $C$ and each ordered
+pair $i<j$ in distinct nonloop blocks, expand \eqref{eq:D} by
+multilinearity. Each term is a signed product of at most three
+four-column determinants. In a determinant on the ordered list
+$I$ of four distinct labels, the contribution from bottom columns
+$a<b$ and complementary top columns $c<d$ is
+\[
+ \operatorname{sgn}(I)\operatorname{sgn}(c,d,a,b)
+ (-1)^{c+d}\Big(\sum_{h=c}^{d-1}\delta_h\Big)
+ \det((W_P)_{ab})\,q^{e_a+e_b}.
+\]
+Here the signs are parities of sorting, and repeated columns give
+zero. Collect equal powers of $q$ and equal monomials in the seven
+gaps, with integer coefficients. Use the highest surviving power
+only if all its nonzero coefficients have one sign. That sign holds
+eventually for \emph{every} choice of the positive gaps. Mark the
+candidate present when all required signs are certified and equal.
+Mark it absent as soon as two certified signs disagree. Every entry
+is decided by these rules. In particular an undecided sign is never
+treated as evidence of absence. Strict inequalities persist on a
+neighborhood, so each entire row holds on a nonempty open set.
+For each fixed $Z$ the maximum of the finitely many thresholds
+suffices for all rows.
+
+The finite part of the proof is \texttt{certify.py}, with the 103
+lines of data just specified. The following are the integer checks
+and the numbers of pivots obtained by row reduction. The program
+fails if a sign decision, a unit pivot or any displayed check fails.
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+Operation & Result\\
+\midrule
+Remove two trace pivots from 112 rows & 110 rows\\
+Nonzero integer entries of $AR^t$ & 0\\
+Pivots of $R$ modulo 1009 & 73\\
+Pivots of $A$ modulo 1009 & 103\\
+\bottomrule
+\end{tabular}
+\end{center}
+The use of a finite field only certifies nonzero minors of integer
+matrices. The sign and orthogonality calculations take place over
+the integers.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+By Lemma~\ref{lem:cert}, over the reals
+\[
+                       \ker A=\operatorname{rowspan} R ,
+\]
+since the inclusion holds and the two lower bounds add to 176.
+A relation among indicators valid away from a lower-dimensional
+exceptional set holds on a point of each certified open set, hence
+its coefficient vector belongs to $\ker A$. Proposition~\ref{prop:grt}
+now gives the same relation on forms. In particular, the indicator
+sum of a triangulation is one on a dense open subset of $\A$.
+Every certified open set lies in $\A$, since its witness tile is
+present. Subtract the two sums to obtain the result.
+\end{proof}
+
+\begin{corollary}\label{cor:sharp}
+For every positive $Z$, the 103 entries of $Av$ determine
+$\Phi_Z(v)=\sum_C v_C\omega_C$ for every $v\in\R^{176}$.
+For generic positive $Z$ the image of $\Phi_Z$ has dimension 103
+over $\R$. In that case fewer scalar linear observations of $v$
+cannot determine $\Phi_Z(v)$.
+\end{corollary}
+\begin{proof}
+Since $\ker A=\operatorname{rowspan} R\subseteq\ker\Phi_Z$,
+the map $\Phi_Z$ factors through $A$ and has rank at most 103.
+For the lower bound, \texttt{rank.py} uses $Z_{ij}=i^j$,
+$0\le i<8$, $0\le j<6$. It evaluates \eqref{eq:J} at 103 matrices
+$[I_2\mid X]$ modulo the prime $1000000007$. One Python generator, initialized by
+\texttt{Random(811)}, supplies the entries of $X$ in row order by
+successive calls to \texttt{randrange(1000000007)}.
+For each cell it constructs the rows $x,y$ of the inverse, with
+$y$ annihilating $c_1,c_2$ and one column outside $L_0\cup T$,
+then uses $x+y,y$ as basis. It checks that the scales, gaps,
+basis determinants and Jacobians are nonzero. The factor
+$(\det G)^6$ in \eqref{eq:J} permits this basis.
+Column signs do not affect rank. The 103 pivots certify a nonzero
+rational minor upon lifting the inputs to the integers. That minor
+remains nonzero for generic $Z$. The last assertion follows by
+rank-nullity.
+\end{proof}
+In particular, for every positive $Z$ one can solve $Av=\mathbf1$
+over the rationals and use \eqref{eq:fiber} with these weights.
+Full row rank gives a rational solution.
+The incidence vector of the BCFW triangulation is one such solution,
+so all solutions give its rational form. A solution need not itself be the
+incidence vector of a triangulation.
+
+\section{The observation datum and the two adjunctions}\label{sec:obs}
+Following \cite{O}, fix $Z$. The datum for face observations is
+\[
+ \mathfrak O=(\Set,(\mathrm{surjections},\mathrm{injections}),
+                 W,X_0,Y_0,b,\cP,\iota).
+\]
+Use the cartesian product. Take $W=\Gr_{\ge0}(2,8)$,
+$Y_0$ the set of subspaces of $\R^6$ of all dimensions, and
+$X_0$ the empty deletion, the eight singletons and the 28 pairs.
+Set
+\[
+ b(\row M,S)=Y_S=\row\Big(MZ-\sum_{i\in S}m_i z_i\Big),
+ \qquad \cP=\Set_{/X_0},\qquad \iota=1_{\cP}.
+\]
+We distinguish the report $Y=Y_\varnothing$ from the outcome object
+$Y_0$. Write $Y_i$ and $Y_{ij}$ for the reports of single and
+double deletions. Labelled subsets are the probes used below. Allowing all
+maps to $X_0$ retains distinct decoders on unused report values.
+
+\paragraph{Probe adjunction.}
+Put $\cB=\Set_{W/}$ and $\cS=\Set_{/X_0}$. For a probe
+$u:A_0\to X_0$ the reading $r_u:W\to Y_0^{A_0}$ is given by
+$r_u(w)(a)=b(w,u(a))$.
+For $j:W\to D$ let $e_j$ be the projection to $X_0$ of
+\[
+ E_j=\{(s,h):s\in X_0,\ h:D\to Y_0,\
+                      h(j(w))=b(w,s)\text{ for all }w\}.
+\]
+An arrow $f:j\to j'$ under $W$ induces $E_{j'}\to E_j$ over
+$X_0$ by $(s,h)\mapsto(s,h\circ f)$. An arrow $g:u'\to u$ over
+$X_0$ induces $r_u\to r_{u'}$ by precomposition with $g$.
+Both operations preserve identities and reverse composites.
+The resulting functors $e:\cB\rightleftarrows\cS^{\op}:r$ satisfy
+$e\dashv r$.
+Indeed
+\[
+       \cS(u,e_j)\cong\cB(j,r_u),\qquad
+       (a\mapsto(u(a),h_a))\longleftrightarrow
+                       (d\mapsto(a\mapsto h_a(d))).
+\]
+Transposition commutes with both precompositions, giving
+naturality. This is the step that turns
+column recovery into a simultaneous decoder for any family of
+face tests.
+
+\paragraph{Frame adjunction.}
+Let $I:\Fr\hookrightarrow\cB$ include the full subcategory of
+surjections. Restrict arrows to images and put
+$Qj:W\twoheadrightarrow\im j$. Every arrow from a surjection to
+$j$ lands uniquely in its image, so $I\dashv Q$ and
+\[
+              eI\dashv Qr,\qquad
+       \cS(u,e_{Iq})\cong\Fr(q,Qr_u).
+\]
+For each surjection $q$ both hom-sets are singletons if $\ker q\subseteq\ker r_u$,
+and empty otherwise. Here kernels are agreement relations.
+Indeed a map out of the codomain of $q$ sending $q(w)$ to
+$r_u(w)$ is well defined precisely under this condition, and
+surjectivity gives uniqueness.
+
+For example, take $q$ to be the attained report of $Y$ and a set
+of single deletions. Projecting $B$ onto the line of $z_i$ along
+$Y_i$ recovers $m_i z_i$ \cite[Thm.~1.2]{F}. Here $z_i\notin Y_i$,
+and each row of $B$ belongs to $Y_i+\langle z_i\rangle$.
+Thus $Y$ together with two distinct single deletions $Y_i,Y_j$
+determines
+\[
+              U=(m_i-p_i,\,m_j-p_j)H_{ij}^{-1}.
+\] By the probe adjunction these recovered columns give a
+simultaneous decoder for all face tests. Restriction recovers the
+three given reports from the full report, so the two attained
+reports are isomorphic as frames. With only one deletion, variations $\Delta U h_i=0$
+have dimension two and preserve strictness locally at a strict lift.
+Every other column varies under a suitable such variation. Thus the
+one-deletion frame does not determine the full frame. When $Z$ is unknown, $Y$ and all single and double
+deletions of a strict lift recover the external lines
+\cite[Thm.~2.1]{F}. Positive row rescalings act by inverse
+column rescalings on lifts, preserving \eqref{eq:slope}.
+A common sign amounts to a change of basis. Thus the projected
+forms are unchanged.
+
+Now restrict the worlds to lifts over the union of the open tiles
+of a fixed triangulation. The lift selected by the triangulation
+depends only on $Y$. Its reports factor through the image frame
+of $Y$. They need not be the reports of
+the original lift. Disjointness and
+Lemma~\ref{lem:test} give uniqueness on this domain.
+
+\paragraph{What the membership tests recover.}
+There is a second instance of the same datum. Take $W=\R^{176}$,
+tests the 103 rows of $A$ and one additional test $*$, outcomes
+the disjoint union of scalars and rational eight-forms, and
+\[
+                   b(v,i)=(Av)_i,\qquad
+                   b(v,*)=\sum_C v_C\omega_C .
+\]
+Keep the same category, factorization and full slice of probes.
+For the attained report of the first 103 tests, the frame criterion
+for $*$ is exactly $\ker A\subseteq\ker(v\mapsto b(v,*))$ in
+linear notation. The proof of Theorem~\ref{thm:main} establishes
+this inclusion. For example, choose any linear right inverse $J$ of $A$.
+The map $a\mapsto\Phi_Z(Ja)$ decodes the form since
+$v-JAv\in\ker A$. The probe bijection identifies this decoder
+with a lift of the test $*$ to $E_q$, where $q$ is the attained
+report of the scalar tests. For generic $Z$,
+Corollary~\ref{cor:sharp} gives $\ker A=\ker\Phi_Z$. Thus the
+attained reports of $A$ and $\Phi_Z$ are isomorphic as frames.
+The adjunctions express the recovery criterion. The residue
+and rank arguments prove the required kernel inclusion.
+
+\section{Exact examples}
+For the first calculation take $z_i=(1,i,\ldots,i^5)$ for
+$i=0,\ldots,7$ and a lift with columns $a_i(1,s_i)^t$, where
+\[
+ a=(1,3,2,1,4,2,3,1),\qquad s=(1,3,4,8,9,15,17,22).
+\]
+Normalize $MZ$ to $[I_2\mid X]$. In one-based block notation
+the standard tile is $12/345/6/78$. Its coefficient and the full
+coefficient are respectively
+\[
+ \frac{311357002796764497896779445}{917151040812293256791457792},
+ \qquad
+ \frac{\scriptstyle5187506685259951644577973171698204718612129586234299855936992079}
+      {\scriptstyle350363497204768297765107123259578500384344801163325608190541824000}.
+\]
+All eight cyclic rotations of the collection give the latter sum.
+A second example, with nonuniform nodes and row weights, is given
+in \texttt{results.txt}. In each example the two formulas
+\eqref{eq:J} and \eqref{eq:fiber} agree with the tile signs for all
+176 candidates. These examples test the computation separately from
+the rank certificates.
+
+\begin{thebibliography}{9}
+\bibitem{B} C. Even-Zohar, T. Lakrec, M. Parisi, M. Sherman-Bennett,
+R. Tessler and L. Williams,
+\href{https://arxiv.org/abs/2310.17727v3}{Cluster algebras and tilings
+for the $m=4$ amplituhedron}, arXiv:2310.17727v3, 2026.
+\bibitem{GL} P. Galashin and T. Lam,
+\href{https://arxiv.org/abs/1805.00600}{Parity duality for the
+amplituhedron}, 2018.
+\bibitem{F} F. Lengyel,
+\href{https://github.com/flengyel/SimplicialTensors/tree/542b4cd7c6594e4700d6c41434f93c1e1a5ab251/tex/Amplituhedra}{Simplicial face observations of the amplituhedron},
+27 December 2026.
+\bibitem{O} F. Lengyel, \emph{The setup and the knowledge operators},
+eighth edition, 24 December 2026, sections on the probe and frame
+adjunctions.
+\end{thebibliography}
+\end{document}
