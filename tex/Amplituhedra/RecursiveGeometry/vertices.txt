@@ -1,0 +1,15 @@
+Dimension, signed sums up to reversal, real regions, varieties
+8 1 1 1
+7 20 20 20
+6 154 152 152
+5 460 456 392
+4 806 800 648
+3 760 760 760
+2 468 468 468
+1 168 168 168
+0 28 28 28
+Proper regions: 2852
+Representations per region including the root: [(1, 2841), (2, 12)]
+All 28 individual tests are necessary.
+Strict inclusions without recursive descent: 5672
+The two flags at label 1 give seven and six vertices.
