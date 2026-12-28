@@ -1,0 +1,3 @@
+Pairs including the root: 2853
+Immediate incidences: 15292
+Every vertex set, dimension, complex membership test and child set agrees.

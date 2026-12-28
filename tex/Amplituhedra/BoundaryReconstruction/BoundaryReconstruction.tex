@@ -1,0 +1,683 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=0.96in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,microtype,xcolor}
+\definecolor{ink}{HTML}{124B66}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink]{hyperref}
+\hypersetup{pdftitle={Boundary reconstruction in rank two}}
+\usepackage{fancyhdr}
+\pagestyle{fancy}\fancyhf{}\setlength{\headheight}{14pt}
+\fancyhead[L]{\small\color{ink}Boundary reconstruction in rank two}
+\fancyhead[R]{\small Vertices and real components}\fancyfoot[C]{\thepage}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\A}{\mathcal A}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\T}{\mathcal T}
+\newcommand{\cl}{\operatorname{cl}}
+\DeclareMathOperator{\Gr}{Gr}
+\DeclareMathOperator{\Res}{Res}
+\DeclareMathOperator{\row}{row}
+\DeclareMathOperator{\rank}{rank}
+\title{\color{ink}Boundary reconstruction for the amplituhedron in rank two}
+\author{}
+\date{27 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+For every positive real $n\times6$ matrix, the vertices determine
+each recursive boundary pair of the rank-two amplituhedron exactly
+when $6\le n\le8$. At nine labels two flags give different
+five-dimensional regions with the same fifteen vertices. For all
+$n$ one recovers the pair by recording the vertices separately on
+the closures of the connected components of its smooth interior.
+There are at most two such components. We classify the ambiguities
+that result from taking the union of their vertex sets. Vertices and one-dimensional boundary
+pairs together determine the region for every $n$.
+\end{abstract}
+
+\section{What the vertices determine}
+Let $n\ge6$. Write $z_i$ for the rows of a real $n\times6$ matrix
+$Z$ whose ordered maximal minors are positive. Put
+\[
+ E_F=\langle z_i:i\in F\rangle,\qquad
+ P_{ij}=\langle z_i,z_j\rangle,\qquad
+ \pi(W)=WZ,\qquad
+ \A=\pi(\Gr_{\ge0}(2,n)).
+\]
+The labels $1,\ldots,n$ are cyclically ordered. We work with
+closed real sets in complex varieties defined over $\R$, and
+forget orientations. Begin with $(\Gr(2,6)_{\C},\A)$.
+From $(X,D)$ take an irreducible divisor $B$ in the Zariski
+closure of the topological boundary of $D$ in $X(\R)$, and pass to
+\[
+ (B,D_B),\qquad
+ D_B=\cl_{B(\R)}\operatorname{int}_{B(\R)}
+                 \bigl(B(\R)\cap\partial_{X(\R)}D\bigr).
+\]
+Call the resulting sequence a flag and each pair it reaches a
+boundary pair. We use the real boundary operation of
+\cite[\S2 and Appendix A]{ABL}. No assumption about canonical
+forms enters the argument.
+
+For a closed set $K$ put $V(K)=\{\{i,j\}:i<j,\ P_{ij}\in K\}$.
+Write $D^\circ$ for the interior of $D$ in $X(\R)$ intersected
+with the smooth locus of $X$. Record the unordered family
+\[
+       \mathcal V(D)=\{V(\overline U): U\text{ a connected component of }D^\circ\}.
+\]
+The sets in this family may intersect.
+
+\begin{theorem}\label{main}
+Fix $n\ge6$ and a real $n\times6$ matrix $Z$ with positive
+ordered maximal minors. Every unoriented boundary pair $(X,D)$,
+including the initial pair, is determined by $\mathcal V(D)$,
+which has at most two members. The points reached by continuing
+the flag to dimension zero are precisely the $P_{ij}$ indexed by
+$V(D)$. The union $V(D)$ determines every pair if and only if
+$6\le n\le8$.
+
+For $n\ge9$ the only ambiguous sets are the sets of all pairs
+meeting a fixed adjacent pair or a fixed singleton. The respective numbers of distinct boundary pairs
+realizing each such set are $n-7$ and $3(n-8)$.
+\end{theorem}
+
+At eight labels the theorem gives a geometric proof of the
+reconstruction assertion of \cite{V}. To see the obstruction
+at nine labels, write $B_F=\{Y:Y\cap E_F\ne0\}$ and use digits
+for small labels. Consider the two flags
+\begin{equation}\label{flags}
+\begin{aligned}
+ B_{1234}&\supset B_{123}\supset B_{12},\\
+ B_{1256}&\supset B_{126}\supset B_{12}.
+\end{aligned}
+\end{equation}
+Both end on the same complex variety. Over a line
+$[x]=[a z_1+b z_2]$, $a,b>0$, take the closures of the fibers in the projective quotient by $x$.
+The first is a four-polytope. The second is the union of two
+four-polytopes meeting along an edge. Section~\ref{count} computes
+these fibers and separates the real sets.
+
+\section{The image of one cell}\label{cells}
+A rank-two nonnegative cell is specified by its support $S$
+and the blocks of proportional nonzero columns of a representing
+two-row matrix. These blocks form cyclic intervals on $S$.
+Indeed, starting at the first nonzero column, their arguments
+increase weakly over a closed semicircle, by the signs of the
+minors. The two ends can represent the same direction projectively.
+Rank two prevents a return from the far endpoint to the initial
+one. Conversely the interval pattern specifies all vanishing
+minors. The scales and distinct directions vary in a connected
+set after a cyclic cut between blocks. A cyclic shift negates
+the moved columns and the corresponding external rows, preserving
+nonnegativity, external positivity and the image. A cell with
+$d$ blocks has dimension $|S|+d-4$ by the scales and directions
+modulo change of row basis.
+
+\begin{lemma}\label{lift}
+For a cell $C$, the graph $V(\pi(\overline C))$ consists of
+all pairs in distinct blocks of $C$. It determines $C$.
+\end{lemma}
+\begin{proof}
+For ordered vectors with positive maximal minors of order $r$,
+every nonzero dependence has at least $r$ changes of sign after
+zeros are omitted. Choose a dependence of least support conformal
+to the given signs, allowing additional zeros. A second relation on that support, linearly independent of
+the first, would permit a perturbation up to
+the first vanishing coefficient. Thus the support is a circuit
+of size $r+1$, with alternating signs by cofactor expansion.
+
+Each vector in a nonnegative two-plane has at most one change
+by the semicircle description. This proves that $\pi$ is defined
+on the whole nonnegative Grassmannian. If $WZ=P_{ij}$, take
+$w\in W$ with $wZ=z_i$. The vector $w-e_i$ has at most three
+changes, so it vanishes by the preceding argument with $r=6$.
+Likewise $e_j\in W$. This coordinate plane belongs to
+$\overline C$ precisely for a nonvanishing minor of $C$.
+Indeed one may scale all other columns to zero, whereas a
+vanishing minor remains zero. The nonisolated labels give $S$,
+and nonadjacency, with equality allowed, gives the blocks on $S$.
+\end{proof}
+
+We will show that each $\overline U$ is the image of a single
+closed cell, possibly of higher dimension than its image. We first
+describe the cells that can occur over $B_F$.
+
+\subsection{A line and a polytope}
+Let $t=|F|$, $1\le t\le4$. Take a nonempty list $O$ of distinct
+labels in a single gap between consecutive labels of $F$,
+in cyclic order, and suppose $|O|\ge6-t$. For $t=1$ the gap
+is the whole complement. Denote by $D(F,O)$ the closed image
+of the cell with singleton blocks on $F$ and one further block
+$O$. Cut so that the order on the support is
+$i_1,\ldots,i_t,O$ with $F=\{i_1,\ldots,i_t\}$. Use the
+simultaneous sign change above.
+
+On the open subset of $B_F$ where $Y\not\subset E_F$, specify
+$Y$ by $[x]=\PP(Y\cap E_F)$ and the line $[y\bmod x]$ in
+$\PP(\R^6/\langle x\rangle)$ outside $\PP(E_F/\langle x\rangle)$.
+This chart exhibits the dimension $t+3$ and irreducibility
+over $\C$ by the same construction. Planes contained in $E_F$
+are limits obtained by tilting a generator. They form the singular
+locus when $t\ge2$, since the rank-at-most-one condition on
+projection to $\C^6/E_F$ has zero differential in its minors
+at rank zero. Every nonempty relatively open real subset is
+Zariski dense, by the chart and perturbation.
+
+Over the orthant $x=\sum_{\nu=1}^t x_\nu z_{i_\nu}$, $x_\nu>0$,
+the fiber is the convex hull in a common affine section of the
+following ordered rays modulo $x$, restricted to the chart:
+\begin{equation}\label{rays}
+ s_j=\sum_{\nu>j}x_\nu z_{i_\nu}\quad(1\le j<t),
+ \qquad z_i\quad(i\in O).
+\end{equation}
+Indeed take a source row killing $O$ and a second row positive
+on $O$. On $F$ the first row is positive and the ratios of the
+second row to the first strictly increase. Subtracting the
+initial ratio times the first row gives the suffix coefficients
+as successive positive jumps. Conversely arbitrary positive
+coefficients give such a matrix.
+
+Prepending $x$ to five ordered rays gives a positive determinant.
+Subtract successive selected suffixes from their predecessors
+starting with $x$. The resulting vectors
+are sums on disjoint consecutive intervals with positive
+coefficients, so the expansion uses only positive minors.
+Thus all ordered five-ray determinants are positive. By the
+sign argument in Lemma~\ref{lift} no nontrivial nonnegative
+dependence exists. Strict separation from zero gives a common
+positive functional, which we set equal to one. This yields a
+cyclic four-polytope. Each normalized ray is a vertex,
+since expressing it as a convex combination of the others would
+give a dependence with at most two changes of sign.
+Any four rays span a facet
+exactly when all other rays are on the same side of their
+hyperplane. The side of ray $i$ for a four-set $Q$ of positions
+is given up to common sign by
+\begin{equation}\label{sides}
+             (-1)^{|\{j\in Q:j>i\}|}.
+\end{equation}
+
+The outside rows modulo $E_F$ also have positive maximal minors,
+by prepending the rows on $F$. Thus the omitted part of the
+hull is just the face spanned by the suffixes. The sections can
+be chosen locally uniformly in $[x]$ using a continuous quotient
+frame and a functional positive at the given list. Consequently
+the closed fiber over the open orthant is exactly the indicated
+hull in the chart. The fiber interiors form a connected open
+set, the image of the positive parameters, dense in $D(F,O)$.
+Indeed every interior point has a convex representation with
+all coefficients positive, by extending the segment from the
+barycenter a little beyond that point.
+
+\section{The recursive boundary operation}\label{rules}
+For the first boundary we use Even-Zohar, Lakrec and Tessler
+\cite[Corollary 8.8]{ELT}. For $k=2$, $m=4$ and the given
+positive $Z$, the boundary is the union of $\A\cap B_F$ over
+unions $F$ of two disjoint cyclically adjacent pairs.
+The positive part on each such divisor is
+\begin{equation}\label{start}
+                 \bigcup_{O}D(F,O),
+\end{equation}
+where $O$ runs over the full gaps of $F$ of length at least two.
+An empty union supplies no divisor.
+
+Indeed Cauchy--Binet expands the bracket with $F$ as a sum of
+source minors outside $F$ times maximal minors of $Z$ with
+one common sign, because the four labels are paired. Vanishing
+means that all outside columns have rank at most one.
+At a plane in the line chart with all $x_\nu$ nonzero,
+the outside rank is one and the row killing the outside block
+has no zero on $F$, by independence on $F$. Thus the outside
+columns occur in one gap. If its length is at least two, the
+weak inequalities on scales and ratios give a point of the
+closure in \eqref{start}. A gap of length one contributes at
+most four rays and hence no full-dimensional patch. Planes
+omitted by the chart or by the nonzero coordinate requirement
+also have lower dimension. Conversely each listed piece has
+nonempty interior in the divisor and lies in the boundary.
+The divisors are distinct since $P_{ij}\in B_F$ exactly when
+$\{i,j\}$ meets $F$. This proves \eqref{start} by taking
+closures of the relatively open patches.
+
+\subsection{Base walls}
+For a union on $B_F$ reached from \eqref{start}, the following
+rule gives the child on $B_{F\setminus\{i\}}$ for $t\ge2$.
+Apply it to each list separately, using its own cut.
+\begin{enumerate}
+\item Delete $i$ from $F$. If it was the first or last label
+of $F$ in the cut order, adjoin it to $O$ in cyclic order.
+Otherwise leave $O$ unchanged.
+\item Keep the new list only if it has at least $7-t$ labels.
+Take the union of the surviving closed images, omitting the
+child if none survives.
+\end{enumerate}
+
+To compute the limit at a single zero, fix a generic line
+in the wall, with the remaining coordinates nonzero. At an
+internal deletion the two neighboring suffixes coalesce. At
+the last label divide the last suffix by $x_t$ before taking
+the limit, obtaining $z_{i_t}$. At the first label use
+$s_1\equiv-x_1z_{i_1}\pmod{x}$ and divide by $x_1$.
+The resulting $-z_{i_1}$ is precisely the twisted row moved
+to the end. Thus we obtain \eqref{rays} for the new list,
+after removing a repetition. A list falling short of the
+threshold gives just four independent rays, by independence
+on the remaining five supported labels. A positive functional
+on the limiting rays works nearby after these rescalings,
+even if two limits coincide. Normalized convex coefficients
+lie in a compact simplex, so every limit belongs to the new
+hull and every point of it is attained as a limit. In the old
+line chart we omit planes contained in $E_F$, a proper closed
+subset of the new divisor. The full-dimensional hulls have
+dense open patches outside it.
+
+\subsection{When two lists survive}\label{two}
+Here we verify that the wall limits just computed are genuine
+boundary patches and that each list accounts for exactly one
+component of the smooth interior.
+
+As long as both original adjacent pairs retain a label, the
+two lists occupy distinct gaps and fill them. Indeed a deleted
+member of a still represented pair joins the gap on its side.
+The cuts give different projective orthants, since the
+coordinates on the intervening nonempty proper subset of $F$
+change signs. When the last label of one pair is removed it
+joins both lists. Now $t=2$ or $1$ and the lists lie in the
+same gap. They occupy its initial and final segments with just
+the junction in common. If there is one further deletion, it
+adjoins an extreme label to both lists. These alternatives
+exhaust the possibilities since discarded lists never return.
+
+In a common cut, include all the rays of both lists in one
+ordered sequence. They have positive ordered five-ray
+determinants by \eqref{rays}. The two hulls meet precisely in
+the convex hull of the common rays, at most an edge.
+Indeed subtract two normalized convex representations of a
+common point. The coefficients have one weak sign on the
+first exclusive interval and the opposite weak sign on the
+second. Only the junction and possibly one extreme position
+(a suffix or a shared outside label) have unrestricted signs.
+There are fewer than five changes, so the dependence is zero.
+This argument applies also to the two full-dimensional
+limiting hulls when distinct cuts first coincide.
+
+In an open orthant no common face of two such hulls can
+be interior to their union. A small four-ball in the fiber
+minus that face is connected, whereas the two closed hulls
+would partition it into disjoint nonempty relatively closed
+sets. No other fiber boundary point is interior, by local
+closedness of the hulls. At a base wall, either some neighboring
+orthant is missing, or two pieces approach from opposite sides.
+In the latter case an interior ball would require a fiber
+neighborhood in both limits. This is impossible by the
+intersection calculation or by deficient dimension. At two
+or more zero coordinates there are at least four neighboring
+orthants. The line projection is open, and at most two
+orthants occur. This proves that the connected open sets
+described after \eqref{rays} are exactly the components of
+the smooth interior. It also proves the wall rule. All
+full-dimensional limiting patches belong to the boundary,
+and the exceptional lower-dimensional loci cannot supply
+a relatively open subset of the divisor.
+
+\subsection{Fiber facets}
+Over an open orthant, keep the four rays of any facet in
+\eqref{sides}. Form a pattern by breaking the ordered list
+of $F$ just at the retained suffix positions and taking the
+retained outside labels as one additional block. All other
+labels are omitted. The relative interior of the facet is
+the image of that cell, by the ratio calculation with zero
+jumps allowed. There is at least one outside ray. The four
+rays are independent, and the line and the normalized
+coefficients are recovered from the plane. Hence the image
+has dimension $t-1+3=t+2$ and is a boundary patch. Its
+closure gives the real part on its own divisor, as verified
+below.
+
+If $q$ of the four rays are outside, the support has size
+$t+q$. Above six labels the only block sizes are
+\[
+                      44,\qquad 43,\qquad 331.
+\]
+Here digits are block sizes. For $q=4$ this follows at once.
+For $t=4$ and $q=3$ a lone middle suffix would leave the
+first and third suffixes on opposite sides in \eqref{sides}.
+The surviving break therefore splits $F$ into a singleton
+and a triple.
+
+These wall and facet calculations exhaust the boundary
+divisors. Indeed the contained-plane locus has codimension
+$7-t$ when nonempty. Two base zeros cost at least two
+dimensions. In the other charts the preceding calculation
+describes the entire boundary up to strata of codimension at
+least two. All sets here are semialgebraic, so a lower-dimensional
+exceptional set has Zariski closure of at most that dimension.
+
+\subsection{Smaller cells and distinct divisors}\label{small}
+On at most six supported labels the external map is an
+embedding. The complex cell closure in its supported span
+imposes rank at most one on each block. Its open nonnegative
+cell is connected and relatively open in the smooth locus.
+The codimension-one boundary operations are deleting one
+label of a nonsingleton block and merging two cyclically
+consecutive blocks if at least three blocks remain before
+merging. Indeed the cell dimension is $|S|+d-4$.
+Losing a whole block costs at least two dimensions.
+The two operations give one-sided patches by setting a
+scale or a gap between directions to zero.
+
+For $44,43,331$ let $A,B$ be the large blocks and in type
+$331$ let $o$ be the singleton. Put $U=E_A$, $V=E_B$,
+including $z_o$ in both spans when present. The variety
+consists of planes meeting both $U$ and $V$. Off the locus
+of planes meeting $U\cap V$ the intersection lines are
+unique and distinct, giving the product chart
+\[
+   (\PP(U)\setminus\PP(V))\times(\PP(V)\setminus\PP(U)).
+\]
+The two conditions are disjoint rank-one block conditions
+in a basis adapted to $U\cap V$, since $U+V=\C^6$. Thus
+the variety is irreducible and normal and no proper algebraic
+subset contains a relatively open real set, by \cite[Lemma 2.1]{R}.
+In the order $A,B,o$ or $A,B$, the two lines have positive
+coefficients on the respective blocks and, when present,
+opposite signs at $o$, negative on the first line. These
+orthants lie in the chart. A line of either orthant contained
+in the other span would give a dependence on the seven or
+eight supported rows with a strict constant sign on its
+own triple or quadruple, leaving at most five changes.
+This contradicts Lemma~\ref{lift}. Conversely the two lines
+give the source plane by their coefficients. Thus the
+projection is birational with connected open cell image.
+
+The boundary operations in these three cases are
+\[
+ 44\longrightarrow43,\qquad
+ 43\longrightarrow33,\ 42,\qquad
+ 331\longrightarrow321,\ 43.
+\]
+Use every indicated deletion or cyclic merger. Merging
+the two triples would give $61$, whose image consists of
+planes through $z_o$ and has dimension at most four instead
+of five. To justify the operations on the real parts,
+apply the local argument of \cite[\S5]{R}. The normalized
+projective graph of a birational map to a normal variety
+is an isomorphism over a neighborhood of the generic point
+of each target divisor. A positive-dimensional generic fiber
+there would fill the dimension of the graph, and a finite
+birational map to a normal open subset is an isomorphism.
+At a generic noncollapsed source facet the source is smooth
+and projection is regular. The one-sided source patch thus
+gives a one-sided image patch, with no further sheet by
+compactness. Smaller strata have too small a dimension.
+The same arguments on at most six labels and the product
+charts verify the asserted dimensions for every child.
+
+We detail the check that different candidate divisors of a
+parent have different complex closures. Test membership of
+$P_{ij}$ in the \emph{variety}. On fewer than six labels this
+gives the graph of Lemma~\ref{lift}, since outside rows are
+outside the span. If $|S|=6$, then $P_{ij}$ lies in the complex closure
+exactly when $\{i,j\}$ meets $S\setminus A$ for each nonsingleton
+block $A$. Indeed the rank condition on $A$ says that the
+plane meets $E_{S\setminus A}$, and $|S\setminus A|\le4$.
+Thus independence on six labels gives the test even for
+unused rows. For example, for blocks $1/2/34/56$ and an
+unused label 7, the complex closure contains $P_{17}$ whereas
+the real cell image and its closure omit it.
+In this six-label test the singleton labels are universal vertices. After removing
+them the nontrivial blocks give a complete multipartite graph
+with all unused labels isolated, provided there are at least
+two nontrivial blocks. With just one such block only the
+universal labels and their incident edges remain.
+For $44$ and $43$ the graph is complete bipartite on the
+two blocks. For $331$ the singleton is universal, and
+removing it leaves the complete bipartite graph on the triples
+and isolated unused labels. These descriptions follow by
+testing the two incidences.
+
+For $n\ge7$ any fiber facet on six labels has at least
+two nonsingleton blocks. Indeed $t+q=6$ and the $4-q$
+breaks merge exactly one adjacent pair in $F$, while
+$q\ge2$. The graphs therefore recover the patterns of all
+fiber facets, including their supports. In particular an
+embedded pattern on fewer than six labels has isolated
+vertices and can be distinguished by its support size when
+there are no universal labels. Facets from two different
+lists cannot give the same pattern. For $t\ge3$ their
+outside lists are disjoint, and for $t\le2$ they share at
+most two outside labels while $q\ge3$. A wall variety
+$B_{F\setminus\{i\}}$ lacks every edge from $i$ to an
+outside label, whereas a fiber facet contains such an edge.
+Type $331$ has six nonisolated labels after removing its
+one universal label, which is impossible for a pattern supported
+on six labels with one singleton. For descendants of the
+three product cases the displayed
+operations give distinct graphs by the same tests. Within
+one embedded parent the embedding itself distinguishes
+the source facets, including when $n=6$.
+
+Thus each listed patch closure gives the entire real part
+on its divisor, with the wall pieces grouped as above.
+Indeed a relatively open boundary piece meets the generic
+patches densely since proper algebraic subsets have empty
+real interior on these varieties. For embedded patterns
+this follows also by perturbing the scales and directions.
+This completes the recursion.
+
+\section{Reconstruction and its exact failure for unions}\label{count}
+For the initial pair the image of the strictly positive
+Grassmannian is connected, open and dense in $\A$.
+Indeed projection is a submersion wherever it is defined
+on the full Grassmannian, and strict planes are dense in
+the nonnegative part. Thus the initial smooth interior is
+connected. The same density argument applies to every
+single-cell case in Section~\ref{small}. Section~\ref{two}
+settles unions. Consequently each component closure is
+$\pi(\overline C)$ for one cell $C$. Lemma~\ref{lift}
+recovers the cell from its graph. Take the union of the
+closed images to recover $D$, then its Zariski closure
+to recover $X$.
+
+Every reported vertex survives to a point along some
+continuation of the flag. At the root choose a physical
+four-set of consecutive labels containing one endpoint and
+with the other among the supported labels. In an incidence
+piece, for a pair in $F$ keep a suffix separating its labels.
+For a pair from $F$ to $O$ keep its outside ray. Each ray
+belongs to some facet, so the desired pair occurs in a fiber
+child. In an embedded cell shrink the blocks to one label
+each while retaining the two chosen labels, then merge
+adjacent blocks without joining the chosen labels until two
+remain. In the three product types a deletion avoiding the
+chosen labels is always possible until the support has size
+six. Conversely all points obtained this way belong to the
+initial closed set of the continuation, and the terminal
+patterns are exactly pairs of singleton blocks.
+
+\subsection{Two flags with the same vertices}
+For $n\ge9$ the wall rule gives the following lists in
+\eqref{flags}. Write $[i,j]$ for the integer interval.
+\[
+\begin{array}{ccl@{\qquad}ccl}
+\toprule
+ F&&O& F&&O\\
+\midrule
+1234&&[5,n]&1256&&[3,4],\ [7,n]\\
+123&&[4,n]&126&&[3,5],\ [7,n]\\
+12&&[3,n]&12&&[3,6],\ [6,n]\\
+\bottomrule
+\end{array}
+\]
+For instance, label 5 is first in the cut $5,6,1,2$ and
+internal in $1,2,5,6$. It joins only the first list.
+Label 6 then joins both. All lists meet the size thresholds.
+Both final graphs have all $2n-3$ edges meeting $\{1,2\}$.
+One region has connected smooth interior and the other has
+two components. More explicitly, in the common affine section
+over $x=z_1+z_2$ the segment from ray 3 to ray 7 lies in the
+first hull. Its open segment misses both smaller hulls:
+equality with a convex combination using other vertices would
+give a nonzero relation with positive coefficients possible
+only at 3 and 7, hence at most four sign changes. This contradicts
+the five-ray determinant test. For example the plane
+$\langle z_1+z_2,z_3+z_7\rangle$ belongs only to the first
+region.
+
+\subsection{All ambiguities}
+A single component gives a graph whose blocks are cyclic
+intervals on its support. Two lists in different gaps give
+a complete multipartite graph with one noninterval block,
+the union of the outside lists. Its two runs in the supported
+cyclic order recover the two lists. Thus ambiguity is possible
+only when two lists occupy the same gap. At their first
+coincidence in a gap, all labels remain supported, since each
+deletion has added the removed label to at least one list.
+The surviving $F$ is an adjacent pair or a singleton.
+The graph consists of all pairs meeting $F$.
+The one-list alternative with this graph occurs by starting
+with four consecutive labels and deleting endpoints.
+
+For a fixed adjacent pair number the outside labels
+$r_1,\ldots,r_N$ in order, $N=n-2$. Two lists in the same
+gap must have index intervals $[1,m]$ and $[m,N]$,
+where $4\le m\le N-3$. Every choice occurs. Adjoin
+$r_{m-1},r_m$ as the second initial pair, then delete them
+in that order. The initial lengths $m-2,N-m$ are at least
+two and the intermediate lengths $m-1,N-m$ are at least
+three. This gives $n-8$ choices when $n\ge9$.
+
+For a fixed singleton start numbering just after it, with
+$N=n-1$. If the gaps first agree at this last step, the
+intervals $[1,m]$ and $[m,N]$ require $5\le m\le N-4$.
+Adjoin $r_1$ to the singleton and use the second pair
+$r_{m-1},r_m$. Delete $r_1,r_{m-1},r_m$ in order. Before
+the last deletion the successive lengths are
+\[
+ (m-3,N-m),\qquad (m-2,N-m),\qquad (m-1,N-m),
+\]
+which meet all thresholds. This gives $n-9$ choices for
+$n\ge9$. If the lists already occupied the same gap at
+$t=2$, either neighbor of the singleton can be the last
+deleted label. It joins both lists as a shared extreme,
+giving $2(n-8)$ further choices. The distinct component
+graphs distinguish the junction and any shared extreme.
+Adding the single-component choice proves the two
+multiplicities. For $n\le8$ the two interval ranges are
+empty, so the unsplit graph suffices. This proves
+Theorem~\ref{main}.
+
+The individual vertex tests in the component description
+are indispensable if the same subset is retained for every
+component. Continue to any given point. The last edge has
+two endpoints, since a one-dimensional cell has one doubleton
+and one singleton. Omitting the given point identifies the
+edge with its other endpoint.
+
+\subsection{Recovery from vertices and edges}
+There is a way to use the refinement without first finding
+the connected components. Call the one-dimensional pairs
+reached by continuing a flag its edges, recorded by their
+two endpoints.
+
+\begin{proposition}
+For every $n\ge6$ the vertices and edges determine the boundary
+pair. One can also supplement the vertex tests by membership
+tests at the planes
+\[
+          L_{i;jk}=\langle z_i,z_j+z_k\rangle
+\]
+written in the twisted order starting at $i$, for distinct
+$i,j,k$.
+\end{proposition}
+\begin{proof}
+Only the ambiguous sets require further tests. Read their
+center $F$ as the universal vertices of the graph on labels,
+and choose $i\in F$. On the complement of $F$ join $j,k$
+when there is an edge with endpoints $P_{ij},P_{ik}$.
+
+Adjacency means exactly that $j,k$ occur in one outside list.
+Indeed every child piece lies in its parent piece by the wall
+and facet constructions, so any edge belongs to one original
+piece. Conversely, in the fiber on a list containing both
+labels, their two rays span an exposed edge. Modulo their span
+the other rays admit no nonzero nonnegative dependence, since
+lifting one would give a relation with at most four changes
+of sign. A strictly positive functional on these quotient
+rays therefore exposes the edge upstairs. Some facet contains
+it. Since $|F|\le2$, the facet pattern is embedded on at
+most six labels. Reduce its outside block to $\{j,k\}$ by
+deletions. If a second label of $F$ remains, delete it from
+the block of $i$, or first merge the two singleton blocks
+on $F$ and then delete it. The result is the required edge.
+
+The test at $L_{i;jk}$ gives exactly the same adjacency.
+Its unique nonnegative lift is spanned by $e_i,e_j+e_k$
+in the twisted order. Indeed changing two coordinates adds
+at most four sign changes, so the argument of
+Lemma~\ref{lift} applies. The lift belongs to a component
+cell closure exactly when both outside labels are in that
+list. Necessity follows from the support. For sufficiency,
+rescale the two proportional columns to agree and let all
+columns other than $i,j,k$ tend to zero.
+
+Finally the maximal cliques of the graph are the outside
+lists. For two lists their exclusive parts are nonempty and
+no edge joins one exclusive part to the other. Thus the lists
+are recovered and determine the real part.
+\end{proof}
+
+\section{Finite checks}
+The accompanying program \texttt{boundaries.py} starts at the
+first boundary and uses the wall rule, \eqref{sides}, and the
+cell operations in Section~\ref{small}. It identifies pairs
+by $\mathcal V(D)$ and checks that repeated representatives
+give the same immediate children. The variety column counts
+distinct complex closures by the membership tests of
+Section~\ref{small}. If a six-label pattern has only one
+nonsingleton block, its variety is exactly the incidence locus
+on the singleton labels. Thus equal tests in this case do
+describe the same variety. The following counts exclude the
+initial pair.
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule
+$n$&Varieties&Real pairs&Distinct $V(D)$\\
+\midrule
+6&472&472&472\\
+7&1246&1309&1309\\
+8&2636&2852&2852\\
+9&4866&5343&5316\\
+10&8200&9010&8940\\
+\bottomrule
+\end{tabular}
+\end{center}
+At nine labels there are nine double and nine triple
+vertex sets. Their excess is $9+18=27$ pairs.
+The additional check \texttt{compare\_eight.py} compares the
+entire relation at eight labels with the signed boundary
+calculation in \cite{R}. All 15,292 immediate incidences agree.
+The program \texttt{edges.py} compares the clique construction
+with actual one-dimensional descendants in every ambiguous
+case for $n=9,10,11$.
+The proof for arbitrary $n$ uses no numerical specialization
+of $Z$ and no bound on the length of the outside lists.
+
+\begin{thebibliography}{9}\raggedright
+\bibitem{ABL} N. Arkani-Hamed, Y. Bai and T. Lam,
+\href{https://arxiv.org/abs/1703.04541}{Positive geometries and canonical forms},
+JHEP 11 (2017), 039.
+\bibitem{ELT} C. Even-Zohar, T. Lakrec and R. J. Tessler,
+\href{https://arxiv.org/abs/2112.02703v6}{The amplituhedron BCFW triangulation},
+arXiv:2112.02703v6.
+\bibitem{R}
+\href{https://github.com/flengyel/SimplicialTensors/blob/ce4711e915c3b753ee6f9f924af9786803bcc569/tex/Amplituhedra/RecursiveGeometry/RecursiveGeometry.pdf}{The eight-label amplituhedron as a positive geometry},
+\S\S2--5.
+\bibitem{V}
+\href{https://github.com/flengyel/SimplicialTensors/blob/ce4711e915c3b753ee6f9f924af9786803bcc569/tex/Amplituhedra/RecursiveGeometry/Vertices.md}{Which real region does a residue flag determine?}
+\end{thebibliography}
+\end{document}

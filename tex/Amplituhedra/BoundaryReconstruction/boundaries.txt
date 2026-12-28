@@ -1,0 +1,62 @@
+n = 6
+dim  varieties  regions  vertex sets  largest multiplicity
+  8          1        1            1                     1
+  7          6        6            6                     1
+  6         21       21           21                     1
+  5         50       50           50                     1
+  4         90       90           90                     1
+  3        120      120          120                     1
+  2        110      110          110                     1
+  1         60       60           60                     1
+  0         15       15           15                     1
+Proper totals: {'varieties': 472, 'regions': 472, 'sets': 472}
+n = 7
+dim  varieties  regions  vertex sets  largest multiplicity
+  8          1        1            1                     1
+  7         14       14           14                     1
+  6         70       70           70                     1
+  5        168      189          189                     1
+  4        280      322          322                     1
+  3        343      343          343                     1
+  2        245      245          245                     1
+  1        105      105          105                     1
+  0         21       21           21                     1
+Proper totals: {'varieties': 1246, 'regions': 1309, 'sets': 1309}
+n = 8
+dim  varieties  regions  vertex sets  largest multiplicity
+  8          1        1            1                     1
+  7         20       20           20                     1
+  6        152      152          152                     1
+  5        392      456          456                     1
+  4        648      800          800                     1
+  3        760      760          760                     1
+  2        468      468          468                     1
+  1        168      168          168                     1
+  0         28       28           28                     1
+Proper totals: {'varieties': 2636, 'regions': 2852, 'sets': 2852}
+n = 9
+dim  varieties  regions  vertex sets  largest multiplicity
+  8          1        1            1                     1
+  7         27       27           27                     1
+  6        270      270          270                     1
+  5        768      903          894                     2
+  4       1269     1611         1593                     3
+  3       1440     1440         1440                     1
+  2        804      804          804                     1
+  1        252      252          252                     1
+  0         36       36           36                     1
+Proper totals: {'varieties': 4866, 'regions': 5343, 'sets': 5316}
+The two flags have 15 common vertices.
+n = 10
+dim  varieties  regions  vertex sets  largest multiplicity
+  8          1        1            1                     1
+  7         35       35           35                     1
+  6        445      445          445                     1
+  5       1345     1555         1535                     3
+  4       2230     2830         2780                     6
+  3       2460     2460         2460                     1
+  2       1280     1280         1280                     1
+  1        360      360          360                     1
+  0         45       45           45                     1
+Proper totals: {'varieties': 8200, 'regions': 9010, 'sets': 8940}
+The two flags have 17 common vertices.

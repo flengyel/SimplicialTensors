@@ -1,0 +1,3 @@
+9 labels, 45 regions with ambiguous vertex sets verified.
+10 labels, 90 regions with ambiguous vertex sets verified.
+11 labels, 143 regions with ambiguous vertex sets verified.
